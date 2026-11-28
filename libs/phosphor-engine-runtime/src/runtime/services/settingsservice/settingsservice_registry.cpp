@@ -29,6 +29,7 @@
 // split, e.g. settingscontroller_pagestate.cpp). The registry contents are
 // otherwise unchanged by the split itself.
 
+#include <PhosphorEngineRuntime/SettingsSchema.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include <PhosphorEngineRuntime/Interfaces.h>
 #include <PhosphorEngineRuntime/Settings.h> // For concrete Settings type
@@ -266,6 +267,11 @@ void SettingsService::initializeRegistry()
         return QVariant::fromValue(m_settings->dragActivationTriggers());
     };
     m_setters[QStringLiteral("dragActivationTriggers")] = [this](const QVariant& v) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalTriggerList)) {
+            return false;
+        }
         m_settings->setDragActivationTriggers(v.toList());
         return true;
     };

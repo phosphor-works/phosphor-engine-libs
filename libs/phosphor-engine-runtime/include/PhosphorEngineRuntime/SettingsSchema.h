@@ -125,6 +125,15 @@ PHOSPHORENGINERUNTIME_EXPORT QVariant canonicalTriggerList(const QVariant& v);
 /// for why the sentinel cannot travel that path.
 PHOSPHORENGINERUNTIME_EXPORT QVariant canonicalWheelTriggerList(const QVariant& v);
 
+/// Whether a setter may store @p v as a trigger list: @p v is a list, and
+/// @p canonical (canonicalTriggerList or canonicalWheelTriggerList) keeps
+/// every entry of it. The store runs the same canonicalization on the write,
+/// so a list it would shrink (a malformed entry, a wheel entry with neither
+/// half, more entries than the cap) is refused here instead of being stored
+/// without the dropped entries while the setter reports success. An empty
+/// list is accepted: it clears the binding on purpose.
+PHOSPHORENGINERUNTIME_EXPORT bool isWholeTriggerList(const QVariant& v, QVariant (*canonical)(const QVariant&));
+
 /// Canonicalize a theme-fallback colour: keep EMPTY (the "follow the colour
 /// scheme" sentinel) and any string QColor can parse, and drop anything else
 /// back to empty. The D-Bus boundary already refuses an unparseable colour,

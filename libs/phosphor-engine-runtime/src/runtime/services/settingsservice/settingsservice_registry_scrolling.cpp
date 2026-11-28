@@ -28,6 +28,7 @@
 // boilerplate; a change to one spelling must land in every TU that carries
 // that form, in the same commit).
 
+#include <PhosphorEngineRuntime/SettingsSchema.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include <PhosphorEngineRuntime/Settings.h> // For concrete Settings type
 #include <PhosphorEngineRuntime/ConfigDefaults.h> // ConfigDefaults::isValidScrolling* validators
@@ -222,7 +223,9 @@ void SettingsService::initializeRegistryScrolling()
         // coerce posture as the enum setters below. QStringList is refused
         // too: this key's payload is a list of trigger MAPS, so a string
         // list is the same coerced garbage in different clothing.
-        if (v.typeId() != QMetaType::QVariantList) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalTriggerList)) {
             return false;
         }
         m_settings->setScrollingDragInsertTriggers(v.toList());
@@ -245,7 +248,9 @@ void SettingsService::initializeRegistryScrolling()
     // for the same reason: toList() on a non-list yields an empty list, which
     // here would clear the scroll key while reporting success.
     m_setters[QStringLiteral("scrollingWheelFocusTriggers")] = [this](const QVariant& v) {
-        if (v.typeId() != QMetaType::QVariantList) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalWheelTriggerList)) {
             return false;
         }
         m_settings->setScrollingWheelFocusTriggers(v.toList());
@@ -256,7 +261,9 @@ void SettingsService::initializeRegistryScrolling()
         return QVariant::fromValue(m_settings->scrollingWheelViewTriggers());
     };
     m_setters[QStringLiteral("scrollingWheelViewTriggers")] = [this](const QVariant& v) {
-        if (v.typeId() != QMetaType::QVariantList) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalWheelTriggerList)) {
             return false;
         }
         m_settings->setScrollingWheelViewTriggers(v.toList());

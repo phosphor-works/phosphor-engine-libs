@@ -1072,8 +1072,8 @@ void appendBehaviorSchema(PhosphorConfig::Schema& schema)
          QStringLiteral("When an app reopens, during the session or after a logout, return it to the zone it was last "
                         "snapped in.")},
         {CD::restoreFloatedOnLoginKey(), CD::snappingRestoreFloatedWindowsOnLogin(), QMetaType::Bool,
-         QStringLiteral("When an unsnapped window reopens after a logout, return it to the position and monitor it was "
-                        "on. A rule can opt individual windows in or out.")},
+         QStringLiteral("When an unsnapped window reopens, in the same session or after a logout, give it back the "
+                        "position, size and monitor it last had. A rule can opt individual windows in or out.")},
         {CD::keepFloatingAboveKey(), CD::snappingKeepFloatingAbove(), QMetaType::Bool,
          QStringLiteral("Keep the windows you float stacked above the windows snapped into zones. A rule that sets a "
                         "window layer takes precedence for the windows it matches.")},

@@ -1835,6 +1835,11 @@ public:
                                            int targetDesktop);
 
 private:
+    /// Apply a size an engine asks to restore on a reopen (sizeRestoreRequested),
+    /// when @p mode's floated-restore policy allows it: the same setting and
+    /// RestorePosition rules that decide the move back to the old position.
+    void relaySizeRestore(PhosphorZones::AssignmentEntry::Mode mode, const QString& windowId, const QSize& size,
+                          const QString& screenId);
     /// Whether moveWindowToWorkspaceVerb refuses @p windowId (a canonical id) outright: a sticky window or the
     /// window being dragged. The scroll stash helpers apply the same gate, so a record names only windows that move.
     bool refusesWorkspaceMove(const QString& windowId) const;

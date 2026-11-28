@@ -99,8 +99,8 @@ void appendAutotilingSchema(PhosphorConfig::Schema& schema)
         {CD::respectMinimumSizeKey(), CD::autotileRespectMinimumSize(), QMetaType::Bool,
          QStringLiteral("Stop windows being resized below their minimum size, which may leave gaps in the layout.")},
         {CD::restoreFloatedOnLoginKey(), CD::autotileRestoreFloatedWindowsOnLogin(), QMetaType::Bool,
-         QStringLiteral("Return a floated window to the position and monitor it was on when it reopens after a logout. "
-                        "A rule can opt individual windows in or out.")},
+         QStringLiteral("When a floated window reopens, in the same session or after a logout, give it back the "
+                        "position, size and monitor it last had. A rule can opt individual windows in or out.")},
         {CD::keepFloatingAboveKey(), CD::autotileKeepFloatingAbove(), QMetaType::Bool,
          QStringLiteral("Keep the windows you float stacked above the tiled windows. A rule that sets a window layer "
                         "takes precedence for the windows it matches.")},

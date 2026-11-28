@@ -485,31 +485,22 @@ void WindowTracker::setEngines(PhosphorEngine::PlacementEngineBase* snapEngine,
     // Size-only twin: every engine gives a window it leaves floating at open
     // its remembered free size back (a second instance that inherited a
     // managed sibling's zone, tile or column size from the app's own config,
-    // #1106). sizeOnly=true makes the effect keep the window where KWin
-    // placed it.
-    const auto sizeRestoreRelay = [this](const QString& windowId, const QSize& size, const QString& screenId) {
-        if (size.isEmpty()) {
-            return;
-        }
-        // Same reasoning as the float relay above: the open-time RouteToScreen
-        // translation reads the frame NEXT, and without this a routed window
-        // carried the un-restored managed size onto its target monitor. Only
-        // the size is what this relay restored; the position is the effect's
-        // to decide (it keeps the top-left for a drag-out and recentres a
-        // fresh open), so only the size is remembered, and the shadow itself
-        // stays what the effect last reported.
-        m_pendingOpenSize.insert(shadowWindowId(windowId), size);
-        Q_EMIT applyGeometryRequested(windowId, 0, 0, size.width(), size.height(), QString(), screenId, true,
-                                      static_cast<int>(PhosphorProtocol::PlacementPurpose::UserVerb));
-    };
+    // #1106). relaySizeRestore answers it, each engine naming its own mode so
+    // the restore setting of that mode decides.
     if (m_snapEngine) {
         connect(m_snapEngine, &PhosphorEngine::PlacementEngineBase::geometryRestoreRequested, this, floatRestoreRelay);
-        connect(m_snapEngine, &PhosphorEngine::PlacementEngineBase::sizeRestoreRequested, this, sizeRestoreRelay);
+        connect(m_snapEngine, &PhosphorEngine::PlacementEngineBase::sizeRestoreRequested, this,
+                [this](const QString& windowId, const QSize& size, const QString& screenId) {
+                    relaySizeRestore(PhosphorZones::AssignmentEntry::Mode::Snapping, windowId, size, screenId);
+                });
     }
     if (m_autotileEngine) {
         connect(m_autotileEngine, &PhosphorEngine::PlacementEngineBase::geometryRestoreRequested, this,
                 floatRestoreRelay);
-        connect(m_autotileEngine, &PhosphorEngine::PlacementEngineBase::sizeRestoreRequested, this, sizeRestoreRelay);
+        connect(m_autotileEngine, &PhosphorEngine::PlacementEngineBase::sizeRestoreRequested, this,
+                [this](const QString& windowId, const QSize& size, const QString& screenId) {
+                    relaySizeRestore(PhosphorZones::AssignmentEntry::Mode::Autotile, windowId, size, screenId);
+                });
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -541,7 +532,10 @@ void WindowTracker::setEngines(PhosphorEngine::PlacementEngineBase* snapEngine,
                 &WindowTracker::handleCrossModeFocus, Qt::DirectConnection);
         connect(m_scrollEngine, &PhosphorEngine::PlacementEngineBase::geometryRestoreRequested, this,
                 floatRestoreRelay);
-        connect(m_scrollEngine, &PhosphorEngine::PlacementEngineBase::sizeRestoreRequested, this, sizeRestoreRelay);
+        connect(m_scrollEngine, &PhosphorEngine::PlacementEngineBase::sizeRestoreRequested, this,
+                [this](const QString& windowId, const QSize& size, const QString& screenId) {
+                    relaySizeRestore(PhosphorZones::AssignmentEntry::Mode::Scrolling, windowId, size, screenId);
+                });
         if (auto* scroll = m_cachedScrollEngine.data()) {
             // DELIBERATE SCOPE NOTE: of the injections the scroll engine
             // takes, THIS seam owns three — the float predicate, the
@@ -609,6 +603,37 @@ void WindowTracker::setEngines(PhosphorEngine::PlacementEngineBase* snapEngine,
 
     // The evacuee park's touch watches, rewired on the new engines.
     wireEvacueeTouches();
+}
+
+void WindowTracker::relaySizeRestore(PhosphorZones::AssignmentEntry::Mode mode, const QString& windowId,
+                                     const QSize& size, const QString& screenId)
+{
+    if (size.isEmpty()) {
+        return;
+    }
+    // A remembered size is half of a reopen restore, and the move back to the
+    // old position is the other half. Both answer to the same policy: the
+    // mode's Restore...OnLogin setting and any RestorePosition rule. Asked the
+    // way that mode's engine asks its own restore predicate (setEngines):
+    // autotile without the memo and with the screen as hint, because it gets
+    // here from insertWindow at any time in the session, and snapping and
+    // scrolling through the open path's memo, which routing has stamped by
+    // then. Without this, a window reopened at its old size with the setting
+    // turned off.
+    const bool autotile = mode == PhosphorZones::AssignmentEntry::Mode::Autotile;
+    if (!shouldRestoreFloatedPosition(windowId, mode, /*useCache=*/!autotile, autotile ? screenId : QString())) {
+        return;
+    }
+    // Same reasoning as the float relay in setEngines: the open-time
+    // RouteToScreen translation reads the frame NEXT, and without this a
+    // routed window carried the un-restored managed size onto its target
+    // monitor. Only the size is restored here, and the position stays the
+    // effect's to decide (it keeps the top-left for a drag-out and recentres a
+    // fresh open), so only the size is remembered. The shadow stays what the
+    // effect last reported. sizeOnly=true keeps the window where KWin put it.
+    m_pendingOpenSize.insert(shadowWindowId(windowId), size);
+    Q_EMIT applyGeometryRequested(windowId, 0, 0, size.width(), size.height(), QString(), screenId, true,
+                                  static_cast<int>(PhosphorProtocol::PlacementPurpose::UserVerb));
 }
 
 void WindowTracker::setRuleStore(PhosphorRules::RuleStore* store)

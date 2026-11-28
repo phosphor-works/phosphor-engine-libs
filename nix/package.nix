@@ -38,11 +38,11 @@ let
   depsArchives = linkFarm "phosphor-engine-libs-deps-archives" (
     [
       {
-        name = "phosphor-libs-8b845199dedebbede06e6de24304cfc54a84d102.tar.gz";
+        name = "phosphor-libs-6d99ac0393ceb544ffc574bc7c5e7e86b848b336.tar.gz";
         path = fetchurl {
-          url = "https://github.com/phosphor-works/phosphor-libs/archive/8b845199dedebbede06e6de24304cfc54a84d102.tar.gz";
-          # sha256 1ae994dde75928b402d41ff87f586bf18be7294ffd1cf3e010901998ea90de18
-          hash = "sha256-GumU3edZKLQC1B/4f1hr8YvnKU/9HPPgEJAZmOqQ3hg=";
+          url = "https://github.com/phosphor-works/phosphor-libs/archive/6d99ac0393ceb544ffc574bc7c5e7e86b848b336.tar.gz";
+          # sha256 99241b92e3b1945f9da2c5f4ffc1fe728d757c82166e3a7c2d66aa17cc40e251
+          hash = "sha256-mSQbkuOxlF+dosX0/8H+co11fIIWbjp8LWaqF8xA4lE=";
         };
       }
       {
@@ -64,11 +64,11 @@ let
     ]
     ++ lib.optionals withTests [
       {
-        name = "phosphor-surface-packs-572e2240ef306d48650ed45ba6672af5ab31e75f.tar.gz";
+        name = "phosphor-surface-packs-4bfafba9a71c93d938fe081c9054b8c072245c3b.tar.gz";
         path = fetchurl {
-          url = "https://github.com/phosphor-works/phosphor-surface-packs/archive/572e2240ef306d48650ed45ba6672af5ab31e75f.tar.gz";
-          # sha256 2fb063f95503dcca9b23c2905213940f1f4aa8701623f1020c695335dd90475e
-          hash = "sha256-L7Bj+VUD3MqbI8KQUhOUDx9KqHAWI/ECDGlTNd2QR14=";
+          url = "https://github.com/phosphor-works/phosphor-surface-packs/archive/4bfafba9a71c93d938fe081c9054b8c072245c3b.tar.gz";
+          # sha256 1dd144a23c6828a67fb42d61b51eacb78be9c84eab4aa328b8a9589b0db4c9f3
+          hash = "sha256-HdFEojxoKKZ/tC1htR6st4vpyE6rSqMouKlYmw20yfM=";
         };
       }
     ]

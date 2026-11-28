@@ -49,6 +49,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: the trigger-list setters of `SettingsService` (`dragActivationTriggers`,
+  `zoneSpanTriggers`, `snapAssistTriggers`, `autotileDragInsertTriggers`, `scrollingDragInsertTriggers`,
+  `scrollingWheelFocusTriggers` and `scrollingWheelViewTriggers`) refuse a value that is not a list, and a list that
+  the schema would shrink: a malformed entry, a wheel entry with no modifier and no button, or more entries than the
+  cap. Before, they stored what was left and answered true, so a bad write cleared the binding. Two of them accepted
+  a value that was not a list at all. The new `isWholeTriggerList` is the shared check.
 - `phosphor-tile-engine`: a tiling state made for a context that is not in view (a desktop the screen does not show,
   as after a daemon restart) starts with the screen's split ratio and master count: its override, or the default of the
   algorithm the screen is pinned to. It took the global values, so such a desktop came back with another ratio.

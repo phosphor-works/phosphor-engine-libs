@@ -28,6 +28,7 @@
 // boilerplate; a change to one spelling must land in every TU that carries
 // that form, in the same commit).
 
+#include <PhosphorEngineRuntime/SettingsSchema.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include <PhosphorEngineRuntime/Interfaces.h>
 #include <PhosphorEngineRuntime/Settings.h> // For concrete Settings type
@@ -96,7 +97,9 @@ void SettingsService::initializeRegistrySnapping()
         // Refuse non-QVariantList payloads rather than coercing: toList() on an
         // int, bool, map or string yields an EMPTY list, which writes straight
         // through and wipes the user's binding while reporting success.
-        if (v.typeId() != QMetaType::QVariantList) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalTriggerList)) {
             return false;
         }
         m_settings->setZoneSpanTriggers(v.toList());
@@ -163,7 +166,9 @@ void SettingsService::initializeRegistrySnapping()
     };
     m_setters[QStringLiteral("snapAssistTriggers")] = [this](const QVariant& v) {
         // Refuse rather than coerce, same as zoneSpanTriggers above.
-        if (v.typeId() != QMetaType::QVariantList) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalTriggerList)) {
             return false;
         }
         m_settings->setSnapAssistTriggers(v.toList());

@@ -49,6 +49,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: the size an engine restores when a floated window reopens (`sizeRestoreRequested`) follows
+  the same policy as the move back to the old position: the mode's `RestoreFloatedWindowsOnLogin` setting and any
+  `RestorePosition` rule. It was applied in every case, so a window came back at its old size with the setting off.
+  The snapping and tiling descriptions of that setting now name the size and the in-session reopen. Reported in
+  PlasmaZones#1241.
 - `phosphor-engine-runtime`: the trigger-list setters of `SettingsService` (`dragActivationTriggers`,
   `zoneSpanTriggers`, `snapAssistTriggers`, `autotileDragInsertTriggers`, `scrollingDragInsertTriggers`,
   `scrollingWheelFocusTriggers` and `scrollingWheelViewTriggers`) refuse a value that is not a list, and a list that

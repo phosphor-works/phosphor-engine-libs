@@ -44,6 +44,7 @@ function(phosphorengineruntime_add_test name)
 endfunction()
 
 phosphorengineruntime_add_test(test_settings_model)
+phosphorengineruntime_add_test(test_trigger_list_setters)
 phosphorengineruntime_add_test(test_core_helpers)
 phosphorengineruntime_add_test(test_drag_activation)
 phosphorengineruntime_add_test(test_adopt_previous_locations)

@@ -26,6 +26,7 @@
 // boilerplate; a change to one spelling must land in every TU that carries
 // that form, in the same commit).
 
+#include <PhosphorEngineRuntime/SettingsSchema.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include <PhosphorEngineRuntime/Interfaces.h>
 #include <PhosphorEngineRuntime/Settings.h> // For concrete Settings type
@@ -120,6 +121,11 @@ void SettingsService::initializeRegistryAutotile()
         return QVariant::fromValue(m_settings->autotileDragInsertTriggers());
     };
     m_setters[QStringLiteral("autotileDragInsertTriggers")] = [this](const QVariant& v) {
+        // Refuse rather than store less than was sent: isWholeTriggerList
+        // turns away a non-list and a list the schema would shrink.
+        if (!PhosphorEngineRuntime::isWholeTriggerList(v, &PhosphorEngineRuntime::canonicalTriggerList)) {
+            return false;
+        }
         m_settings->setAutotileDragInsertTriggers(v.toList());
         return true;
     };

@@ -291,6 +291,14 @@ QVariant canonicalWheelTriggerList(const QVariant& v)
     return canonicalTriggerListFiltered(v, &isWheelChord);
 }
 
+bool isWholeTriggerList(const QVariant& v, QVariant (*canonical)(const QVariant&))
+{
+    if (v.typeId() != QMetaType::QVariantList) {
+        return false;
+    }
+    return canonical(v).toList().size() == v.toList().size();
+}
+
 // ─── Shaders ────────────────────────────────────────────────────────────────
 // Controls: frame rate, plus the full audio-spectrum parameter set in the
 // Shaders.Audio sub-group. String choices are coerced by the ConfigDefaults

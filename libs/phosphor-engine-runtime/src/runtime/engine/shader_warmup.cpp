@@ -81,8 +81,8 @@ void EngineRuntime::setupSurfaceShaderEffects()
     // first registered is the lowest-priority system dir — the loader applies
     // first-registration-wins, yielding `user > sys-highest > ... > sys-lowest`
     // after the user dir is appended last. Surface packs install where
-    // phosphor-surface-packs puts them, shared with the other apps that draw
-    // them, rather than under `plasmazones/` beside the overlays and animations.
+    // phosphor-shader-packs puts them, beside the other families, shared with
+    // the other apps that draw them.
     const QString surfacePackSubdir = ConfigDefaults::surfacePacksSubdir();
     QStringList surfaceDirs = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, surfacePackSubdir,
                                                         QStandardPaths::LocateDirectory);

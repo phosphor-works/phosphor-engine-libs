@@ -138,6 +138,19 @@ QStringList ScrollingService::scrollingScreens() const
     return out;
 }
 
+QVariantMap ScrollingService::stripEpochs() const
+{
+    if (!m_engine) {
+        return {};
+    }
+    QVariantMap out;
+    const QHash<QString, QString> epochs = m_engine->announcedStripEpochs();
+    for (auto it = epochs.constBegin(); it != epochs.constEnd(); ++it) {
+        out.insert(it.key(), it.value());
+    }
+    return out;
+}
+
 QVariantMap ScrollingService::scrollEffectBehaviour() const
 {
     // No engine gate, unlike scrollingScreens above: this map is daemon-built

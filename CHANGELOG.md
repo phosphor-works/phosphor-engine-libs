@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-scroll-engine`: `ScrollEngine::announcedStripEpochs()` gives the strip epoch that `stripContextChanged`
+  last announced for each screen. `phosphor-engine-runtime`: `ScrollingService` publishes it as the `stripEpochs`
+  property, so a consumer that connects late can read each epoch before the next switch.
+  ([workspace#29](https://github.com/phosphor-works/workspace/issues/29))
 - `phosphor-tiles`: shared split-scheme parameters for the algorithms that build a layout from successive splits.
   `pluau.splitSchemeParam`, `splitOrderParam` and `mirrorParam` give the `customParams` definitions, and
   `pluau.splitScheme`, `splitOrder` and `mirrored` read the saved value with a fallback to the default.

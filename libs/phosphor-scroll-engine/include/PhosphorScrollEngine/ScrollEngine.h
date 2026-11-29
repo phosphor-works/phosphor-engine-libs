@@ -104,6 +104,17 @@ public:
     {
         return m_scrollingScreens;
     }
+    /// The strip epoch last announced for each screen, keyed by screen id.
+    ///
+    /// This is the bring-up seed of stripContextChanged: a consumer that
+    /// attaches late reads it once and then compares each announcement against
+    /// it. It holds exactly the values the signal carried, so a read and the
+    /// signal stream never disagree. A screen that left the scrolling set has
+    /// no entry, because its next announcement is a first one.
+    QHash<QString, QString> announcedStripEpochs() const
+    {
+        return m_announcedStripEpoch;
+    }
     /// Set which screens use scrolling. Retiles newly-added screens; tears
     /// down (and releases the windows of) removed ones. Mirrors
     /// AutotileEngine::setAutotileScreens, including the identical-set
@@ -1187,9 +1198,9 @@ Q_SIGNALS:
     /// screen push rather than by the setters themselves: a key change with no
     /// such push behind it is not announced.
     ///
-    /// There is no bring-up seed. The epoch is announce-only, with nothing to
-    /// read it from, so a consumer that attaches after a screen was announced
-    /// holds no epoch for it and must treat its first announcement as a record
+    /// announcedStripEpochs() is the bring-up seed. A consumer that attaches
+    /// after a screen was announced reads the epoch from it. A consumer that
+    /// holds no epoch for a screen treats its first announcement as a record
     /// rather than a comparison.
     ///
     /// The value is deterministic across processes — the one-argument qHash

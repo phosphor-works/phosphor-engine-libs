@@ -35,6 +35,13 @@ The engine libraries hold the authoritative placement state and do not use the Q
 if one of them reaches `Qt6::Qml` or `Qt6::Quick` through its link closure. `CMakeLists.txt` has the check and the
 reason for it.
 
+`tools/phosphor-pack-validate/` is a program, not a library. It checks the shader packs of
+[phosphor-shader-packs](https://github.com/phosphor-works/phosphor-shader-packs) and the packs that users write. It
+parses each pack's metadata with the parser of its runtime and compiles each stage of the pack. A stage that the
+compositor runs compiles through `glslangValidator`, which must be on `PATH`. Run
+`phosphor-pack-validate <pack or pack folder>...`. The program finds the family of each pack from its `shared/`
+folder, and `--surface`, `--animation`, `--overlay` or `--pointer` sets the family.
+
 ## Build
 
 The build needs what phosphor-libs needs: CMake 3.23 (3.25 for the presets below), Qt 6.10 with its private headers,

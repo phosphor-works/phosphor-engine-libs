@@ -45,6 +45,11 @@ were split out of phosphor-libs, with their history, in November 2026.
   for the user-facing text, and `luau-analyze` in its CI. The layout contract itself (`ILayoutSource`,
   `LayoutPreview`, the zone JSON keys) is `phosphor-layout-api` in phosphor-libs.
 - The layouts, algorithms and templates are user-facing text: names and descriptions follow the writing rules.
+- `tools/phosphor-pack-validate/` is the checker of the shader packs of every family. It lives here because its overlay
+  arm needs `phosphor-zone-rendering`. Its sources are the object library `phosphor_pack_validators`, which the
+  program and the tests link. Its tests build broken fixture packs on the shared contracts of the pinned
+  phosphor-shader-packs commit (`PHOSPHOR_<FAMILY>_PACKS_DIR`). phosphor-shader-packs runs the program over its packs
+  in its own CI. It installs as a developer program, and an app that embeds this tree and ships it installs it itself.
 
 ## Build and test
 
@@ -88,8 +93,10 @@ were split out of phosphor-libs, with their history, in November 2026.
 
 ### Pins and ABI
 
-- `cmake/PhosphorEngineLibsDependencies.cmake` pins only the phosphor-libs commit (and CPM.cmake). Luau and jsoncons
-  come from phosphor-libs' own pins at that commit. `nix/package.nix` repeats the phosphor-libs archive.
+- `cmake/PhosphorEngineLibsDependencies.cmake` pins the phosphor-libs commit and CPM.cmake. For the tests only, it
+  also pins a phosphor-shader-packs commit (`PHOSPHOR_ENGINE_LIBS_TEST_DEPS`) and the glslang release that
+  `phosphor_engine_libs_put_glslang_on_test_path()` puts on `PATH`. Luau and jsoncons come from phosphor-libs' own
+  pins at that commit. `nix/package.nix` repeats the phosphor-libs and phosphor-shader-packs archives.
 - `-DCPM_phosphor-libs_SOURCE=<dir>` builds against a local phosphor-libs, `-DPHOSPHOR_LIBS_GIT_REF=<ref>` clones a
   branch or commit, and `-DPHOSPHOR_DEPS_ARCHIVES=<dir>` builds offline (fill it with
   `cmake -DPHOSPHOR_DEPS_FETCH=<dir> -P cmake/PhosphorEngineLibsDependencies.cmake`).

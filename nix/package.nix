@@ -21,6 +21,7 @@
   wayland-scanner,
   vulkan-headers,
   dbus,
+  glslang,
   src,
   version,
   withTests ? false,
@@ -29,8 +30,8 @@
 let
   # The pinned phosphor-libs commit (cmake/PhosphorEngineLibsDependencies.cmake)
   # and the Luau and jsoncons archives that commit pins in its
-  # cmake/PhosphorDependencies.cmake, with its test data (the surface packs)
-  # when the tests are built. The sandbox has no network, so they
+  # cmake/PhosphorDependencies.cmake, with the test data of both trees (the
+  # shader packs here, the surface packs there) when the tests are built. The sandbox has no network, so they
   # are fetched here as fixed-output derivations and handed to CMake as one
   # directory (PHOSPHOR_DEPS_ARCHIVES), each under the FILE name its pin gives
   # it. CMake checks each against the pin's hash again before unpacking it.
@@ -63,6 +64,14 @@ let
       }
     ]
     ++ lib.optionals withTests [
+      {
+        name = "phosphor-shader-packs-45011e148981bfdb9ba6990786bbad9009c4bcc1.tar.gz";
+        path = fetchurl {
+          url = "https://github.com/phosphor-works/phosphor-shader-packs/archive/45011e148981bfdb9ba6990786bbad9009c4bcc1.tar.gz";
+          # sha256 2f26ca8acb25fb64600909f95edccbbcf3c149c172a1ce35d37a850bf8c528a2
+          hash = "sha256-LybKissl+2RgCQn5XtzLvPPBScFyoc4103qFC/jFKKI=";
+        };
+      }
       {
         name = "phosphor-surface-packs-4bfafba9a71c93d938fe081c9054b8c072245c3b.tar.gz";
         path = fetchurl {
@@ -113,8 +122,12 @@ stdenv.mkDerivation {
   ];
 
   # dbus-run-session gives each test a private session bus
-  # (cmake/PhosphorTestIsolation.cmake).
-  nativeCheckInputs = [ dbus ];
+  # (cmake/PhosphorTestIsolation.cmake). glslang compiles the compositor's
+  # stages in the phosphor-pack-validate tests, which skip them without it.
+  nativeCheckInputs = [
+    dbus
+    glslang
+  ];
 
   cmakeFlags = [
     "-DCMAKE_BUILD_TYPE=Release"

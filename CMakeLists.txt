@@ -84,6 +84,8 @@ if(PHOSPHOR_ENGINE_LIBS_TOP_LEVEL)
         ${CMAKE_CURRENT_SOURCE_DIR}/libs/*.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/libs/*.h
         ${CMAKE_CURRENT_SOURCE_DIR}/libs/*.hpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tools/*.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/tools/*.h
     )
     kde_clang_format(${PHOSPHOR_ENGINE_LIBS_CLANG_FORMAT_FILES})
 endif()
@@ -180,6 +182,15 @@ add_subdirectory(libs/phosphor-scroll-engine)    # niri-style scrolling placemen
 add_subdirectory(libs/phosphor-placement)        # window placement state tracking
 add_subdirectory(libs/phosphor-zone-rendering)   # zone overlays drawn with shader packs (ZoneShaderItem) - depends on rendering/shaders/zones
 add_subdirectory(libs/phosphor-engine-runtime)   # the placement engine runtime a host embeds - depends on the engines, zones, screens, config, animation, layer/overlay/surfaces and zone rendering
+
+# The shader packs, for the phosphor-pack-validate tests that build their
+# fixture packs on the shared contracts. Test data only, so fetched only when
+# this repository's tests are built.
+if(PHOSPHOR_ENGINE_LIBS_TESTS)
+    phosphor_engine_libs_fetch_test_dependency(phosphor-shader-packs)
+    include("${phosphor-shader-packs_SOURCE_DIR}/cmake/PhosphorShaderPacks.cmake")
+endif()
+add_subdirectory(tools/phosphor-pack-validate)   # the shader pack checker - depends on zone rendering, surface, animation, pointer and shaders
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Data

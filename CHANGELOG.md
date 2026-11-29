@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-pack-validate`, in `tools/phosphor-pack-validate/`: the offline checker of the surface, animation, overlay
+  and pointer shader packs, moved from PlasmaZones (`plasmazones-shader-validate`) and relicensed as
+  LGPL-2.1-or-later. It parses each pack's metadata with its runtime's parser and compiles each stage for the Qt RHI
+  and, through glslang, for the compositor.
+
 - `phosphor-scroll-engine`: `ScrollEngine::announcedStripEpochs()` gives the strip epoch that `stripContextChanged`
   last announced for each screen. `phosphor-engine-runtime`: `ScrollingService` publishes it as the `stripEpochs`
   property, so a consumer that connects late can read each epoch before the next switch.

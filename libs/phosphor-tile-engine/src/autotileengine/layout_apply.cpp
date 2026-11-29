@@ -190,6 +190,11 @@ bool AutotileEngine::recalculateLayout(const QString& screenId)
     // unless the tree still matches them.
     restoreStashedSplitTree(currentKeyForScreen(screenId), state, algo);
 
+    // The orientation the split tree takes its root axis from, and that
+    // ctx.portrait and the hooks' HookState.portrait report. From the same
+    // screen rect the layout fills, before any tree is built below.
+    state->setScreenPortrait(screen.height() > screen.width());
+
     // Let memory-based algorithms prepare their state (e.g., lazily create a PhosphorTiles::SplitTree)
     // before calculateZones(). Virtual dispatch avoids concrete type casts here.
     algo->prepareTilingState(state);

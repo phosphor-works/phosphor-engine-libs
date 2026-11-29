@@ -57,21 +57,28 @@ local function computeSubtreeMinDims(node, minSizes, leafStartIdx, innerGap, dep
     end
 end
 
-local function findLargestLeaf(node, depth)
-    if not node or depth > pluau.MAX_TREE_DEPTH then return nil end
-    if isLeaf(node) then return node end
-    local left = findLargestLeaf(node.first, depth + 1)
-    local right = findLargestLeaf(node.second, depth + 1)
-    if not left then return right end
-    if not right then return left end
+-- Two areas this close count as the same size, so a split that floors an odd
+-- extent (one child a pixel larger) still leaves the tie to `order`.
+local TIE_TOLERANCE = 0.01
+
+-- The leaf to split next and its depth. Of two leaves the same size, "First"
+-- takes the earlier one (left or top) and "Last" the later one.
+local function findLargestLeaf(node, depth, order)
+    if not node or depth > pluau.MAX_TREE_DEPTH then return nil, depth end
+    if isLeaf(node) then return node, depth end
+    local left, leftDepth = findLargestLeaf(node.first, depth + 1, order)
+    local right, rightDepth = findLargestLeaf(node.second, depth + 1, order)
+    if not left then return right, rightDepth end
+    if not right then return left, leftDepth end
     local leftArea = left.cachedArea
     local rightArea = right.cachedArea
-    if leftArea == 0 and rightArea == 0 then return right end
-    return (leftArea >= rightArea) and left or right
-end
-
-local function chooseSplitDirection(geometry)
-    return geometry.height > geometry.width
+    if leftArea == 0 and rightArea == 0 then return right, rightDepth end
+    if math.abs(leftArea - rightArea) <= TIE_TOLERANCE * math.max(leftArea, rightArea) then
+        if order == pluau.SPLIT_LAST then return right, rightDepth end
+        return left, leftDepth
+    end
+    if leftArea > rightArea then return left, leftDepth end
+    return right, rightDepth
 end
 
 local function zeroLeaves(node)
@@ -154,14 +161,14 @@ local function bspApplyGeometry(node, rect, innerGap, minSizes, leafStartIdx, de
     end
 end
 
-local function growTree(root, defaultRatio)
+local function growTree(root, defaultRatio, scheme, order, buildRect)
     if not root then return false end
-    local leaf = findLargestLeaf(root, 0)
+    local leaf, depth = findLargestLeaf(root, 0, order)
     if not leaf or not isLeaf(leaf) then return false end
     leaf.first = makeNode()
     leaf.second = makeNode()
     if leaf.geometry.width > 0 and leaf.geometry.height > 0 then
-        leaf.splitHorizontal = chooseSplitDirection(leaf.geometry)
+        leaf.splitHorizontal = pluau.splitHorizontally(leaf.geometry, depth, scheme, buildRect)
     else
         leaf.splitHorizontal = false
     end
@@ -169,7 +176,7 @@ local function growTree(root, defaultRatio)
     return true
 end
 
-local function buildTree(windowCount, defaultRatio, refRect)
+local function buildTree(windowCount, defaultRatio, refRect, scheme, order)
     if windowCount <= 0 then return nil end
     local ratio = math.min(math.max(defaultRatio, pluau.MIN_SPLIT), pluau.MAX_SPLIT)
     local root = makeNode()
@@ -185,7 +192,7 @@ local function buildTree(windowCount, defaultRatio, refRect)
     while leafCount < windowCount and iterations < maxIterations do
         iterations = iterations + 1
         bspApplyGeometry(root, buildRect, 0, {}, 0, 0)
-        local result = growTree(root, ratio)
+        local result = growTree(root, ratio, scheme, order, buildRect)
         if not result then break end
         leafCount = leafCount + 1
     end
@@ -216,6 +223,10 @@ return pluau.algorithm {
         minimumWindows = 1,
         zoneNumberDisplay = "all",
         supportsMemory = false,
+        customParams = {
+            pluau.splitSchemeParam(pluau.SPLIT_LONGEST_SIDE),
+            pluau.splitOrderParam(),
+        },
     },
 
     tile = function(ctx)
@@ -228,7 +239,8 @@ return pluau.algorithm {
         local early = pluau.guardArea(area, count)
         if early then return early end
 
-        local root = buildTree(count, splitRatio, area)
+        local root = buildTree(count, splitRatio, area, pluau.splitScheme(ctx, pluau.SPLIT_LONGEST_SIDE),
+            pluau.splitOrder(ctx))
         bspApplyGeometry(root, area, gap, minSizes, 0, 0)
 
         local zones = {}

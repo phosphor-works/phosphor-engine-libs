@@ -125,6 +125,18 @@ public:
      */
     QStringList leafOrder() const;
 
+    /**
+     * @brief Whether a split of the root leaf is top/bottom
+     *
+     * Every other new split turns from its parent's direction, so this sets the
+     * axis the whole tree alternates from. The owner sets it from the screen's
+     * shape (TilingState::setScreenPortrait): top/bottom first on a portrait
+     * screen, side by side otherwise. It only decides a new root split, so the
+     * directions an existing tree already holds are kept.
+     */
+    bool rootSplitHorizontal() const noexcept;
+    void setRootSplitHorizontal(bool horizontal) noexcept;
+
     // ═══════════════════════════════════════════════════════════════════════
     // Mutations
     // ═══════════════════════════════════════════════════════════════════════
@@ -291,6 +303,7 @@ private:
     void insertAtEndImpl(const QString& windowId, qreal initialRatio);
 
     std::unique_ptr<SplitNode> m_root;
+    bool m_rootSplitHorizontal = false;
 
     SplitNode* findLeaf(SplitNode* node, const QString& windowId, int depth = 0) const;
     const SplitNode* findLeaf(const SplitNode* node, const QString& windowId, int depth = 0) const;
@@ -304,7 +317,7 @@ private:
                                 int depth = 0) const;
 
     static int subtreeHeight(const SplitNode* node, int depth = 0);
-    static void splitLeaf(SplitNode* leaf, const QString& newId, qreal ratio);
+    void splitLeaf(SplitNode* leaf, const QString& newId, qreal ratio) const;
 };
 
 } // namespace PhosphorTiles

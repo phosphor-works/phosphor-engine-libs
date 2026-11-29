@@ -16,6 +16,9 @@ return pluau.algorithm {
         minimumWindows = 1,
         zoneNumberDisplay = "all",
         supportsMemory = false,
+        customParams = {
+            pluau.mirrorParam(),
+        },
     },
 
     tile = function(ctx)
@@ -38,6 +41,7 @@ return pluau.algorithm {
 
         local remaining = { x = area.x, y = area.y, width = area.width, height = area.height }
         local zones = {}
+        local startDir = (area.height > area.width) and 1 or 0
 
         for i = 0, count - 1 do
             if i == count - 1 or remaining.width < pluau.MIN_ZONE_SIZE or remaining.height < pluau.MIN_ZONE_SIZE then
@@ -47,7 +51,9 @@ return pluau.algorithm {
                 break
             end
 
-            local dir = i % 4
+            -- A portrait area starts with the top/bottom split (Down) and
+            -- turns from there, so the spiral runs the same way round.
+            local dir = (i + startDir) % 4
 
             if dir == 0 or dir == 2 then
                 local contentWidth = remaining.width - gap
@@ -110,6 +116,9 @@ return pluau.algorithm {
             end
         end
 
+        if pluau.mirrored(ctx) then
+            pluau.mirrorZones(zones, area)
+        end
         return zones
     end,
 }

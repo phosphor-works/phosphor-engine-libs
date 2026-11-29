@@ -183,6 +183,23 @@ SplitTree* TilingState::splitTree() const
 void TilingState::setSplitTree(std::unique_ptr<SplitTree> tree)
 {
     m_splitTree = std::move(tree);
+    if (m_splitTree) {
+        m_splitTree->setRootSplitHorizontal(m_screenPortrait);
+    }
+}
+
+bool TilingState::screenPortrait() const noexcept
+{
+    return m_screenPortrait;
+}
+
+void TilingState::setScreenPortrait(bool portrait)
+{
+    // No notify: the engine sets this before the retile that reads it.
+    m_screenPortrait = portrait;
+    if (m_splitTree) {
+        m_splitTree->setRootSplitHorizontal(portrait);
+    }
 }
 
 QJsonObject TilingState::scriptState() const
@@ -316,6 +333,7 @@ void TilingState::syncTreeLazyCreate()
     const qreal ratio =
         (std::abs(m_splitRatio - DefaultSplitRatio) <= SplitRatioHysteresis) ? m_splitRatio : DefaultSplitRatio;
     m_splitTree = std::make_unique<SplitTree>();
+    m_splitTree->setRootSplitHorizontal(m_screenPortrait);
     const auto tiled = tiledWindows();
     for (const auto& id : tiled) {
         m_splitTree->insertAtEnd(id, ratio);

@@ -1130,7 +1130,7 @@ public:
     // concatenation needs, derived from these. The algorithms directory is
     // spelled by scriptedAlgorithmSubdir() (core/types/constants.h).
     // The surface packs are shared with the other apps that draw them and live
-    // where phosphor-surface-packs installs them, which the host hands to
+    // where phosphor-shader-packs installs them, which the host hands to
     // PhosphorSurfaceShaders::setSurfacePackDataSubdir() at startup.
     // ═══════════════════════════════════════════════════════════════════════════
     static QString layoutsSubdir()

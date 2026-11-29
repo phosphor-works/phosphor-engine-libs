@@ -317,6 +317,29 @@ void Settings::setAutotileInsertPositionInt(int position)
     }
 }
 
+PhosphorTiles::AutotileSingleWindowAspect Settings::autotileSingleWindowAspect() const
+{
+    return static_cast<PhosphorTiles::AutotileSingleWindowAspect>(autotileSingleWindowAspectInt());
+}
+int Settings::autotileSingleWindowAspectInt() const
+{
+    return m_store->read<int>(ConfigDefaults::tilingAlgorithmGroup(), ConfigDefaults::singleWindowAspectKey());
+}
+void Settings::setAutotileSingleWindowAspectInt(int aspect)
+{
+    if (aspect < ConfigDefaults::autotileSingleWindowAspectMin()
+        || aspect > ConfigDefaults::autotileSingleWindowAspectMax()) {
+        return;
+    }
+    const int before = autotileSingleWindowAspectInt();
+    m_store->write(ConfigDefaults::tilingAlgorithmGroup(), ConfigDefaults::singleWindowAspectKey(), aspect);
+    if (autotileSingleWindowAspectInt() == before) {
+        return;
+    }
+    Q_EMIT autotileSingleWindowAspectChanged();
+    Q_EMIT settingsChanged();
+}
+
 StickyWindowHandling Settings::autotileStickyWindowHandling() const
 {
     return static_cast<StickyWindowHandling>(

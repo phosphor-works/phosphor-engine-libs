@@ -398,6 +398,8 @@ void AutotileEngine::refreshConfigFromSettings()
         }
     }
 
+    SYNC_FIELD(singleWindowAspect, autotileSingleWindowAspect);
+
     {
         const auto newOverflow = s->autotileOverflowBehavior();
         if (m_config->overflowBehavior != newOverflow) {
@@ -573,6 +575,11 @@ int AutotileEngine::effectiveInnerGap(const QString& screenId) const
 bool AutotileEngine::effectiveSmartGaps(const QString& screenId) const
 {
     return m_configResolver->effectiveSmartGaps(screenId);
+}
+
+PhosphorTiles::AutotileSingleWindowAspect AutotileEngine::effectiveSingleWindowAspect(const QString& screenId) const
+{
+    return m_configResolver->effectiveSingleWindowAspect(screenId);
 }
 
 bool AutotileEngine::effectiveRespectMinimumSize(const QString& screenId) const

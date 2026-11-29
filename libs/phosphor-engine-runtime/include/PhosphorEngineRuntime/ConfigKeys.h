@@ -447,6 +447,7 @@ public:
     P_CONFIG_KEY(masterCountKey, "MasterCount")
     P_CONFIG_KEY(maxWindowsKey, "MaxWindows")
     P_CONFIG_KEY(perAlgorithmSettingsKey, "PerAlgorithmSettings")
+    P_CONFIG_KEY(singleWindowAspectKey, "SingleWindowAspect")
 
     // ═══════════════════════════════════════════════════════════════════════════
     // Config Keys — Scrolling

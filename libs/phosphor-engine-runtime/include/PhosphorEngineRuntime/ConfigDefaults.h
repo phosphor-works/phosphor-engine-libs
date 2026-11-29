@@ -568,6 +568,20 @@ public:
     {
         return 0;
     }
+    /// The shape of a lone tiled window (PhosphorTiles::AutotileSingleWindowAspect).
+    /// Fill by default: the window fills the screen, as it always has.
+    static constexpr int autotileSingleWindowAspect()
+    {
+        return static_cast<int>(PhosphorTiles::AutotileSingleWindowAspect::Fill);
+    }
+    static constexpr int autotileSingleWindowAspectMin()
+    {
+        return PhosphorTiles::MinSingleWindowAspect;
+    }
+    static constexpr int autotileSingleWindowAspectMax()
+    {
+        return PhosphorTiles::MaxSingleWindowAspect;
+    }
     static constexpr int autotileInsertPositionMin()
     {
         return PhosphorTiles::AutotileDefaults::MinInsertPosition;
@@ -1242,6 +1256,9 @@ static_assert(ConfigDefaults::editorSnapIntervalX() >= ConfigDefaults::editorSna
 static_assert(ConfigDefaults::editorBackgroundOpacity() >= ConfigDefaults::editorBackgroundOpacityMin()
                   && ConfigDefaults::editorBackgroundOpacity() <= ConfigDefaults::editorBackgroundOpacityMax(),
               "ConfigDefaults::editorBackgroundOpacity() outside declared [min, max] range");
+static_assert(ConfigDefaults::autotileSingleWindowAspect() >= ConfigDefaults::autotileSingleWindowAspectMin()
+                  && ConfigDefaults::autotileSingleWindowAspect() <= ConfigDefaults::autotileSingleWindowAspectMax(),
+              "ConfigDefaults::autotileSingleWindowAspect() outside declared [min, max] range");
 static_assert(ConfigDefaults::autotileInsertPosition() >= ConfigDefaults::autotileInsertPositionMin()
                   && ConfigDefaults::autotileInsertPosition() <= ConfigDefaults::autotileInsertPositionMax(),
               "ConfigDefaults::autotileInsertPosition() outside declared [min, max] range");

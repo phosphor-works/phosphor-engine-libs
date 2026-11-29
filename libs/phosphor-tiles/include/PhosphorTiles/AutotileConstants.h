@@ -180,6 +180,7 @@ inline constexpr QLatin1String InsertPosition{"insertPosition"};
 inline constexpr QLatin1String RespectMinimumSize{"respectMinimumSize"};
 inline constexpr QLatin1String MaxWindows{"maxWindows"};
 inline constexpr QLatin1String OverflowBehavior{"overflowBehavior"};
+inline constexpr QLatin1String SingleWindowAspect{"singleWindowAspect"};
 } // namespace AutotileJsonKeys
 
 /**

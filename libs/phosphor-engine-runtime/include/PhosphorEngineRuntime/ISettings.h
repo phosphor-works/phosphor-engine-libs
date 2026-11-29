@@ -1047,6 +1047,7 @@ Q_SIGNALS:
     // Autotile inner/outer gap change signals are unified with snapping —
     // listeners use innerGapChanged / outerGap*Changed above.
     void autotileSmartGapsChanged();
+    void autotileSingleWindowAspectChanged();
     void autotileMaxWindowsChanged();
     void autotileFocusNewWindowsChanged();
     void autotileInsertPositionChanged();

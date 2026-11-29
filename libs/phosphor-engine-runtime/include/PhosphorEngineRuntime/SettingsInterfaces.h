@@ -91,6 +91,7 @@ inline constexpr const char OuterGapLeft[] = "AutotileOuterGapLeft";
 inline constexpr const char OuterGapRight[] = "AutotileOuterGapRight";
 inline constexpr const char FocusNewWindows[] = "AutotileFocusNewWindows";
 inline constexpr const char SmartGaps[] = "AutotileSmartGaps";
+inline constexpr const char SingleWindowAspect[] = "AutotileSingleWindowAspect";
 inline constexpr const char MaxWindows[] = "AutotileMaxWindows";
 inline constexpr const char InsertPosition[] = "AutotileInsertPosition";
 inline constexpr const char FocusFollowsMouse[] = "AutotileFocusFollowsMouse";

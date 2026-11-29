@@ -151,7 +151,7 @@ bool AutotileConfig::operator==(const AutotileConfig& other) const
         && insertPosition == other.insertPosition && focusFollowsMouse == other.focusFollowsMouse
         && focusNewWindows == other.focusNewWindows && smartGaps == other.smartGaps
         && respectMinimumSize == other.respectMinimumSize && maxWindows == other.maxWindows
-        && overflowBehavior == other.overflowBehavior;
+        && overflowBehavior == other.overflowBehavior && singleWindowAspect == other.singleWindowAspect;
 }
 
 bool AutotileConfig::operator!=(const AutotileConfig& other) const
@@ -184,6 +184,7 @@ QJsonObject AutotileConfig::toJson() const
     json[RespectMinimumSize] = respectMinimumSize;
     json[MaxWindows] = maxWindows;
     json[OverflowBehavior] = overflowBehaviorToString(overflowBehavior);
+    json[PhosphorTiles::AutotileJsonKeys::SingleWindowAspect] = static_cast<int>(singleWindowAspect);
     return json;
 }
 
@@ -251,6 +252,12 @@ AutotileConfig AutotileConfig::fromJson(const QJsonObject& json)
     }
     if (json.contains(SmartGaps)) {
         config.smartGaps = json[SmartGaps].toBool(config.smartGaps);
+    }
+    if (json.contains(PhosphorTiles::AutotileJsonKeys::SingleWindowAspect)) {
+        config.singleWindowAspect = static_cast<PhosphorTiles::AutotileSingleWindowAspect>(
+            std::clamp(json[PhosphorTiles::AutotileJsonKeys::SingleWindowAspect].toInt(
+                           static_cast<int>(config.singleWindowAspect)),
+                       PhosphorTiles::MinSingleWindowAspect, PhosphorTiles::MaxSingleWindowAspect));
     }
     if (json.contains(RespectMinimumSize)) {
         config.respectMinimumSize = json[RespectMinimumSize].toBool(config.respectMinimumSize);

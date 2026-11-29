@@ -92,6 +92,11 @@ const QString& kSmartGaps()
     static const QString k = QString(PerScreenKeys::SmartGaps);
     return k;
 }
+const QString& kSingleWindowAspect()
+{
+    static const QString k = QString(PerScreenKeys::SingleWindowAspect);
+    return k;
+}
 const QString& kSplitRatio()
 {
     static const QString k = QString(PerScreenKeys::SplitRatio);
@@ -262,8 +267,9 @@ void PerScreenConfigResolver::applyPerScreenConfig(const QString& screenId, cons
 
     // The remaining overrides are NOT written to the state here — they are
     // resolved at retile time via effective*() helpers in recalculateLayout():
-    // gaps (InnerGap, OuterGap, SmartGaps), RespectMinimumSize, MaxWindows,
-    // InsertPosition, OverflowBehavior, and CustomParams. Only SplitRatio and
+    // gaps (InnerGap, OuterGap, SmartGaps), SingleWindowAspect,
+    // RespectMinimumSize, MaxWindows, InsertPosition, OverflowBehavior, and
+    // CustomParams. Only SplitRatio and
     // MasterCount are stateful (handled above), which is why only those two need
     // an explicit revert-on-removal.
 
@@ -665,6 +671,18 @@ bool PerScreenConfigResolver::effectiveSmartGaps(const QString& screenId) const
     if (auto v = perScreenOverride(screenId, kSmartGaps()))
         return v->toBool();
     return m_engine->config()->smartGaps;
+}
+
+PhosphorTiles::AutotileSingleWindowAspect
+PerScreenConfigResolver::effectiveSingleWindowAspect(const QString& screenId) const
+{
+    // Per-screen override → global config, clamped like the other enum keys.
+    if (auto v = perScreenOverride(screenId, kSingleWindowAspect())) {
+        const int clamped =
+            qBound(PhosphorTiles::MinSingleWindowAspect, v->toInt(), PhosphorTiles::MaxSingleWindowAspect);
+        return static_cast<PhosphorTiles::AutotileSingleWindowAspect>(clamped);
+    }
+    return m_engine->config()->singleWindowAspect;
 }
 
 QVariantMap PerScreenConfigResolver::effectiveCustomParamsOverride(const QString& screenId) const

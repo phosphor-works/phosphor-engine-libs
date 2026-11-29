@@ -367,6 +367,8 @@ public:
     Q_PROPERTY(bool autotileFocusNewWindows READ autotileFocusNewWindows WRITE setAutotileFocusNewWindows NOTIFY
                    autotileFocusNewWindowsChanged)
     Q_PROPERTY(bool autotileSmartGaps READ autotileSmartGaps WRITE setAutotileSmartGaps NOTIFY autotileSmartGapsChanged)
+    Q_PROPERTY(int autotileSingleWindowAspect READ autotileSingleWindowAspectInt WRITE setAutotileSingleWindowAspectInt
+                   NOTIFY autotileSingleWindowAspectChanged)
     Q_PROPERTY(
         int autotileMaxWindows READ autotileMaxWindows WRITE setAutotileMaxWindows NOTIFY autotileMaxWindowsChanged)
     Q_PROPERTY(int autotileInsertPosition READ autotileInsertPositionInt WRITE setAutotileInsertPositionInt NOTIFY
@@ -1458,6 +1460,11 @@ public:
     void setAutotileFocusNewWindows(bool focus);
     bool autotileSmartGaps() const override;
     void setAutotileSmartGaps(bool smart);
+    PhosphorTiles::AutotileSingleWindowAspect autotileSingleWindowAspect() const override;
+    int autotileSingleWindowAspectInt() const;
+    /// Out-of-range values are refused (no write, no signal), like
+    /// setAutotileInsertPositionInt.
+    void setAutotileSingleWindowAspectInt(int aspect);
     int autotileMaxWindows() const override;
     void setAutotileMaxWindows(int count) override;
 

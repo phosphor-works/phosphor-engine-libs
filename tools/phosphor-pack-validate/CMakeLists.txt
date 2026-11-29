@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 Phosphor Works Team
+# SPDX-License-Identifier: LGPL-2.1-or-later
+#
+# phosphor-pack-validate: the offline checker of the shader packs of every
+# family (surface, animation, overlay, pointer). It parses metadata.json with
+# the parsers the runtimes use, reproduces the runtime GLSL assembly (entry
+# scaffold, p_<id> preamble, includes) and bakes every stage through headless
+# glslang (QShaderBaker, CPU only, no GPU or Wayland). phosphor-shader-packs
+# runs it in CI, and pack authors run it before a commit. It links
+# PhosphorZoneRendering for the zone entry scaffold of the overlay family,
+# which is why it lives in this repository and not in phosphor-libs.
+#
+# The validator sources are an object library, so that the tests link the same
+# objects the program runs.
+
+add_library(phosphor_pack_validators OBJECT
+    packvalidator_overlay.cpp
+    packvalidator_animation.cpp
+    packvalidator_surface.cpp
+    packvalidator_surface_lints.cpp
+    packvalidator_surface_buffer_lints.cpp
+    packvalidator_pointer.cpp
+    packvalidatorcommon.cpp
+    packvalidator_compositor.cpp
+)
+target_include_directories(phosphor_pack_validators PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(phosphor_pack_validators
+    PUBLIC
+        PhosphorPaths::PhosphorPaths
+        PhosphorFsLoader::PhosphorFsLoader
+        PhosphorZoneRendering::PhosphorZoneRendering
+        PhosphorRendering::PhosphorRendering
+        PhosphorShaders::PhosphorShaders
+        PhosphorAnimation::PhosphorAnimation
+        PhosphorSurface::PhosphorSurface
+        PhosphorPointer::PhosphorPointer
+        Qt6::Core
+        Qt6::GuiPrivate
+        Qt6::ShaderToolsPrivate
+)
+
+add_executable(phosphor-pack-validate main.cpp)
+target_link_libraries(phosphor-pack-validate PRIVATE phosphor_pack_validators)
+
+# A developer program: installed with the libraries' developer files. An app
+# that embeds this tree and ships the program installs it itself.
+phosphor_install_devel(TARGETS phosphor-pack-validate RUNTIME DESTINATION ${KDE_INSTALL_BINDIR})
+
+if(PHOSPHOR_ENGINE_LIBS_TESTS)
+    add_subdirectory(tests)
+endif()

@@ -3,7 +3,9 @@
 #
 # What the engine libraries build from that is not in this repository: the
 # phosphor-libs commit they build against, pinned to its archive by version,
-# URL and SHA-256. This file is the only place the pin lives. The phosphor-libs
+# URL and SHA-256. The test suite also reads a pinned phosphor-shader-packs
+# commit and runs a pinned glslang release. This file is the only place the
+# pins live. The phosphor-libs
 # tree pins its own third-party sources (Luau, jsoncons) in its
 # cmake/PhosphorDependencies.cmake, at the commit pinned here.
 #
@@ -33,8 +35,8 @@
 #
 # downloads the phosphor-libs archive and every archive that tree pins into
 # <dir>, so <dir> can be handed to PHOSPHOR_DEPS_ARCHIVES. With
-# PHOSPHOR_DEPS_FETCH_TESTS it also downloads the archives only that tree's
-# test suite reads, for an offline build that runs the tests.
+# PHOSPHOR_DEPS_FETCH_TESTS it also downloads the archives only the test suites
+# of this tree and of that tree read, for an offline build that runs the tests.
 #
 # Bumping the pin: change its VERSION, URL, FILE and SHA256 together, with the
 # hash taken from a download you checked.
@@ -51,6 +53,30 @@ set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_VERSION "6d99ac0393ceb544ffc574bc7c5e
 set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_URL "https://github.com/phosphor-works/phosphor-libs/archive/6d99ac0393ceb544ffc574bc7c5e7e86b848b336.tar.gz")
 set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_FILE "phosphor-libs-6d99ac0393ceb544ffc574bc7c5e7e86b848b336.tar.gz")
 set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_SHA256 "99241b92e3b1945f9da2c5f4ffc1fe728d757c82166e3a7c2d66aa17cc40e251")
+
+# Test data: read by the test suite and by nothing that is built or installed,
+# so fetched only when this repository's tests are built, and not part of
+# PHOSPHOR_ENGINE_LIBS_DEPS. A packaging build that skips the tests never needs
+# these.
+set(PHOSPHOR_ENGINE_LIBS_TEST_DEPS phosphor-shader-packs)
+
+# The shader packs (LGPL-2.1-or-later with some GPL-3.0-or-later shaders,
+# phosphor-works/phosphor-shader-packs), whose shared contracts the
+# phosphor-pack-validate tests build their fixture packs on. A commit, not a
+# release, so VERSION is the commit hash.
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_VERSION "45011e148981bfdb9ba6990786bbad9009c4bcc1")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_URL "https://github.com/phosphor-works/phosphor-shader-packs/archive/45011e148981bfdb9ba6990786bbad9009c4bcc1.tar.gz")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-45011e148981bfdb9ba6990786bbad9009c4bcc1.tar.gz")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_SHA256 "2f26ca8acb25fb64600909f95edccbbcf3c149c172a1ce35d37a850bf8c528a2")
+
+# glslang's prebuilt tools, a test-time program and not a source dependency:
+# phosphor-pack-validate runs glslangValidator to compile the compositor's
+# stages. Khronos publishes a Linux build for x86-64 only. See
+# phosphor_engine_libs_put_glslang_on_test_path().
+set(PHOSPHOR_ENGINE_LIBS_GLSLANG_VERSION "16.6.0")
+set(PHOSPHOR_ENGINE_LIBS_GLSLANG_URL
+    "https://github.com/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.tar.gz")
+set(PHOSPHOR_ENGINE_LIBS_GLSLANG_SHA256 "2c34071f56ecf39d16233294d3739cf43f981fd39080f2fd9dccb782101191ce")
 
 # CPM.cmake itself, the same release phosphor-libs pins, so that tree uses
 # this copy.
@@ -105,6 +131,28 @@ if(CMAKE_SCRIPT_MODE_FILE)
         file(RENAME "${_file}.part" "${_file}")
     endif()
     message(STATUS "${PHOSPHOR_ENGINE_LIBS_DEP_${_name}_FILE}: ok")
+    if(PHOSPHOR_DEPS_FETCH_TESTS)
+        foreach(_test_name IN LISTS PHOSPHOR_ENGINE_LIBS_TEST_DEPS)
+            set(_test_file "${_dir}/${PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_FILE}")
+            set(_have "")
+            if(EXISTS "${_test_file}")
+                file(SHA256 "${_test_file}" _have)
+            endif()
+            if(NOT _have STREQUAL PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_SHA256)
+                message(STATUS "Downloading ${PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_URL}")
+                file(DOWNLOAD "${PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_URL}" "${_test_file}.part"
+                     EXPECTED_HASH SHA256=${PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_SHA256} STATUS _status)
+                list(GET _status 0 _code)
+                if(NOT _code EQUAL 0)
+                    file(REMOVE "${_test_file}.part")
+                    list(GET _status 1 _why)
+                    message(FATAL_ERROR "Could not download ${PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_URL}: ${_why}")
+                endif()
+                file(RENAME "${_test_file}.part" "${_test_file}")
+            endif()
+            message(STATUS "${PHOSPHOR_ENGINE_LIBS_DEP_${_test_name}_FILE}: ok")
+        endforeach()
+    endif()
     # The library tree's own pins, read from the pinned tree itself.
     set(_libs_tmp "${_dir}/.phosphor-libs-${PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_VERSION}")
     _phosphor_engine_libs_extract("${_file}" "${_libs_tmp}" "${_libs_tmp}.stamp")
@@ -198,3 +246,76 @@ macro(phosphor_engine_libs_add_phosphor_libs)
     endif()
     get_filename_component(PHOSPHOR_LIBS_SOURCE_DIR "${PHOSPHOR_LIBS_CMAKE_DIR}/.." ABSOLUTE)
 endmacro()
+
+# phosphor_engine_libs_fetch_test_dependency(<name>)
+#
+# Makes the pinned test archive <name> (one of PHOSPHOR_ENGINE_LIBS_TEST_DEPS)
+# available and sets <name>_SOURCE_DIR in the caller's scope to its unpacked
+# tree, with its single top-level directory removed. Call it after
+# phosphor_engine_libs_add_phosphor_libs(), which loads CPM.
+function(phosphor_engine_libs_fetch_test_dependency name)
+    if(NOT name IN_LIST PHOSPHOR_ENGINE_LIBS_TEST_DEPS)
+        message(FATAL_ERROR "phosphor_engine_libs_fetch_test_dependency: '${name}' is not pinned in "
+                            "${CMAKE_CURRENT_FUNCTION_LIST_FILE}")
+    endif()
+    set(_version "${PHOSPHOR_ENGINE_LIBS_DEP_${name}_VERSION}")
+    set(_sha "${PHOSPHOR_ENGINE_LIBS_DEP_${name}_SHA256}")
+    if(PHOSPHOR_DEPS_ARCHIVES)
+        set(_archive "${PHOSPHOR_DEPS_ARCHIVES}/${PHOSPHOR_ENGINE_LIBS_DEP_${name}_FILE}")
+        if(NOT EXISTS "${_archive}")
+            message(FATAL_ERROR
+                "PHOSPHOR_DEPS_ARCHIVES is ${PHOSPHOR_DEPS_ARCHIVES}, which has no ${PHOSPHOR_ENGINE_LIBS_DEP_${name}_FILE}. "
+                "Fill it with cmake -DPHOSPHOR_DEPS_FETCH=<dir> -DPHOSPHOR_DEPS_FETCH_TESTS=ON "
+                "-P cmake/PhosphorEngineLibsDependencies.cmake")
+        endif()
+        file(SHA256 "${_archive}" _have)
+        if(NOT _have STREQUAL _sha)
+            message(FATAL_ERROR "${_archive} does not match its pin:\n  expected ${_sha}\n  got      ${_have}")
+        endif()
+        set(_root "${CMAKE_BINARY_DIR}/_phosphor_deps")
+        set(_dest "${_root}/${name}-${_version}")
+        _phosphor_engine_libs_extract("${_archive}" "${_dest}" "${_root}/.${name}-${_version}-${_sha}")
+        set(${name}_SOURCE_DIR "${_dest}" PARENT_SCOPE)
+        return()
+    endif()
+    CPMAddPackage(NAME ${name} VERSION ${_version}
+                  URL "${PHOSPHOR_ENGINE_LIBS_DEP_${name}_URL}"
+                  URL_HASH SHA256=${_sha}
+                  DOWNLOAD_ONLY YES)
+    set(${name}_SOURCE_DIR "${${name}_SOURCE_DIR}" PARENT_SCOPE)
+endfunction()
+
+# phosphor_engine_libs_put_glslang_on_test_path(<test>...)
+#
+# Puts a directory holding glslangValidator at the front of PATH for each named
+# test, for the tests that run phosphor-pack-validate, which looks it up on
+# PATH. The directory is PHOSPHOR_GLSLANG_DIR when that is set. Otherwise, on an
+# x86-64 Linux host and outside an offline build (which must not download), it
+# is Khronos's release build pinned above, fetched with CPM. Anywhere else PATH
+# is left alone: the system's glslang package then has to be installed, and the
+# tests that need it fail or skip and say so when it is not.
+function(phosphor_engine_libs_put_glslang_on_test_path)
+    set(PHOSPHOR_GLSLANG_DIR "" CACHE PATH
+        "Directory with glslangValidator for the shader tests. Empty: the pinned release, or PATH")
+    get_property(_dir GLOBAL PROPERTY _phosphor_engine_libs_glslang_dir)
+    get_property(_resolved GLOBAL PROPERTY _phosphor_engine_libs_glslang_resolved)
+    if(NOT _resolved)
+        set(_dir "${PHOSPHOR_GLSLANG_DIR}")
+        if(NOT _dir AND NOT PHOSPHOR_DEPS_ARCHIVES AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"
+           AND CMAKE_HOST_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+            CPMAddPackage(NAME glslang-tools VERSION ${PHOSPHOR_ENGINE_LIBS_GLSLANG_VERSION}
+                          URL "${PHOSPHOR_ENGINE_LIBS_GLSLANG_URL}"
+                          URL_HASH SHA256=${PHOSPHOR_ENGINE_LIBS_GLSLANG_SHA256}
+                          DOWNLOAD_ONLY YES)
+            set(_dir "${glslang-tools_SOURCE_DIR}/bin")
+        endif()
+        set_property(GLOBAL PROPERTY _phosphor_engine_libs_glslang_dir "${_dir}")
+        set_property(GLOBAL PROPERTY _phosphor_engine_libs_glslang_resolved TRUE)
+    endif()
+    if(NOT _dir)
+        return()
+    endif()
+    foreach(_test IN LISTS ARGN)
+        set_property(TEST ${_test} APPEND PROPERTY ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${_dir}")
+    endforeach()
+endfunction()

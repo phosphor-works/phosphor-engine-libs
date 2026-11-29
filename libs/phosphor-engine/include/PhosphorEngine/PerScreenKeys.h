@@ -22,6 +22,7 @@ inline constexpr QLatin1String OuterGapLeft{"OuterGapLeft"};
 inline constexpr QLatin1String OuterGapRight{"OuterGapRight"};
 inline constexpr QLatin1String FocusNewWindows{"FocusNewWindows"};
 inline constexpr QLatin1String SmartGaps{"SmartGaps"};
+inline constexpr QLatin1String SingleWindowAspect{"SingleWindowAspect"};
 inline constexpr QLatin1String InsertPosition{"InsertPosition"};
 inline constexpr QLatin1String FocusFollowsMouse{"FocusFollowsMouse"};
 inline constexpr QLatin1String RespectMinimumSize{"RespectMinimumSize"};

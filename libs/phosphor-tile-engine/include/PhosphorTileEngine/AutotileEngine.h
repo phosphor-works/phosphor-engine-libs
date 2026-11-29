@@ -12,6 +12,7 @@
 #include <PhosphorEngine/PlacementEngineBase.h>
 #include <PhosphorEngine/ScreenContextTracker.h>
 #include <PhosphorTileEngine/IAutotileSettings.h>
+#include <PhosphorTiles/SingleWindowAspect.h>
 #include <PhosphorTiles/TilingState.h>
 #include <QHash>
 #include <QJsonObject>
@@ -643,6 +644,7 @@ public:
     int effectiveInnerGap(const QString& screenId) const;
     ::PhosphorLayout::EdgeGaps effectiveOuterGaps(const QString& screenId) const;
     bool effectiveSmartGaps(const QString& screenId) const;
+    PhosphorTiles::AutotileSingleWindowAspect effectiveSingleWindowAspect(const QString& screenId) const;
     bool effectiveRespectMinimumSize(const QString& screenId) const;
     int effectiveMaxWindows(const QString& screenId) const;
     PhosphorTiles::AutotileInsertPosition effectiveInsertPosition(const QString& screenId) const;

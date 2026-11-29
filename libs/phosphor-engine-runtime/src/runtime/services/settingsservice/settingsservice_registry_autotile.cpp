@@ -201,6 +201,22 @@ void SettingsService::initializeRegistryAutotile()
         m_schemas[QStringLiteral("autotilePerAlgorithmSettings")] = QStringLiteral("map");
         REGISTER_CONCRETE_BOOL("autotileFocusNewWindows", autotileFocusNewWindows, setAutotileFocusNewWindows)
         REGISTER_CONCRETE_BOOL("autotileSmartGaps", autotileSmartGaps, setAutotileSmartGaps)
+        // autotileSingleWindowAspect: enum (0=Fill, 1=16:9, 2=21:9). The setter
+        // refuses a value outside that range, which reports the write as failed.
+        m_getters[QStringLiteral("autotileSingleWindowAspect")] = [concrete]() {
+            return concrete->autotileSingleWindowAspectInt();
+        };
+        m_setters[QStringLiteral("autotileSingleWindowAspect")] = [concrete](const QVariant& v) {
+            bool ok = false;
+            const int val = v.toInt(&ok);
+            if (!ok || val < ConfigDefaults::autotileSingleWindowAspectMin()
+                || val > ConfigDefaults::autotileSingleWindowAspectMax()) {
+                return false;
+            }
+            concrete->setAutotileSingleWindowAspectInt(val);
+            return true;
+        };
+        m_schemas[QStringLiteral("autotileSingleWindowAspect")] = QStringLiteral("int");
         REGISTER_CONCRETE_INT("autotileMaxWindows", autotileMaxWindows, setAutotileMaxWindows)
         REGISTER_CONCRETE_BOOL("autotileRespectMinimumSize", autotileRespectMinimumSize, setAutotileRespectMinimumSize)
         // autotileInsertPosition: enum (0=End, 1=AfterFocused, 2=AsMaster) — needs range validation

@@ -80,6 +80,17 @@ void appendAutotilingSchema(PhosphorConfig::Schema& schema)
          QStringLiteral("Custom parameter values per algorithm, keyed by algorithm id. The tiling page writes this, so "
                         "it is not meant to be edited by hand."),
          sanitizePerAlgorithmSettings},
+        {CD::singleWindowAspectKey(), CD::autotileSingleWindowAspect(), QMetaType::Int,
+         QStringLiteral("The widest shape a lone tiled window takes. On a screen wider than the shape, the window "
+                        "keeps the full height and is centered. Algorithms that lay out a lone window themselves "
+                        "ignore it."),
+         validIntOr({static_cast<int>(AutotileSingleWindowAspect::Fill),
+                     static_cast<int>(AutotileSingleWindowAspect::Widescreen),
+                     static_cast<int>(AutotileSingleWindowAspect::Ultrawide)},
+                    CD::autotileSingleWindowAspect()),
+         intChoices({{static_cast<int>(AutotileSingleWindowAspect::Fill), "fill"_L1},
+                     {static_cast<int>(AutotileSingleWindowAspect::Widescreen), "widescreen"_L1},
+                     {static_cast<int>(AutotileSingleWindowAspect::Ultrawide), "ultrawide"_L1}})},
     };
 
     schema.groups[CD::tilingBehaviorGroup()] = {

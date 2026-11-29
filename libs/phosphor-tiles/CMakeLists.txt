@@ -103,6 +103,7 @@ endif()
 set(phosphortiles_public_HDRS
     include/PhosphorTiles/PhosphorTiles.h
     include/PhosphorTiles/AutotileConstants.h
+    include/PhosphorTiles/SingleWindowAspect.h
     include/PhosphorTiles/TilingAlgorithm.h
     include/PhosphorTiles/TilingParams.h
     include/PhosphorTiles/TilingState.h

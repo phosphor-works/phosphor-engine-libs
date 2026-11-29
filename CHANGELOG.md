@@ -24,6 +24,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `TilingState::screenPortrait` flag the tile engine sets before each retile. `SplitTree::setRootSplitHorizontal` sets
   the axis the tree alternates from. `pluau.gridShape(count, portrait)` turns the grid on a portrait screen, and
   `pluau.dwindleLayout` takes an optional scheme.
+- `phosphor-tiles`, `phosphor-tile-engine` and `phosphor-engine-runtime`: the single-window shape. With the
+  `Tiling.Algorithm` key `SingleWindowAspect` (per screen too) at 16:9 or 21:9, a lone tiled window on a wider screen
+  keeps the full height at that ratio and is centered (`PhosphorTiles::fitSingleWindow`). The default, Fill, keeps
+  the whole screen. An algorithm with `supportsSingleWindow` lays out its own lone window and is not changed.
+  ([PlasmaZones#1196](https://github.com/phosphor-works/PlasmaZones/issues/1196))
 - An app can embed the libraries (phosphor-libs' `PHOSPHOR_EMBED_APP`): the install then holds only the shared
   libraries that the app's programs link, in the app's own directory. With phosphor-tiles, the type definitions for
   tiling scripts (`pluau.d.luau`) go in `share/phosphor-works/<app>`. Every install rule goes through the functions of

@@ -5,6 +5,7 @@
 
 #include "phosphortileengine_export.h"
 #include <PhosphorTiles/AutotileConstants.h>
+#include <PhosphorTiles/SingleWindowAspect.h>
 #include <QHash>
 #include <QJsonObject>
 #include <QString>
@@ -193,6 +194,14 @@ struct PHOSPHORTILEENGINE_EXPORT AutotileConfig
      * Single window uses full available screen space.
      */
     bool smartGaps = true;
+
+    /**
+     * @brief The widest shape a lone tiled window takes (PhosphorTiles::fitSingleWindow)
+     *
+     * Applies only where the host lays out the lone window, that is for an
+     * algorithm without supportsSingleWindow. Default: Fill.
+     */
+    PhosphorTiles::AutotileSingleWindowAspect singleWindowAspect = PhosphorTiles::AutotileSingleWindowAspect::Fill;
 
     /**
      * @brief Respect window minimum size constraints

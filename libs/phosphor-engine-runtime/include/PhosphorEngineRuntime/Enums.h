@@ -5,6 +5,7 @@
 
 #include <PhosphorEngine/EngineTypes.h>
 #include <PhosphorTiles/AutotileConstants.h>
+#include <PhosphorTiles/SingleWindowAspect.h>
 
 namespace PhosphorEngineRuntime {
 
@@ -98,6 +99,7 @@ enum class OverlayDisplayMode {
 
 using AutotileDragBehavior = PhosphorTiles::AutotileDragBehavior;
 using AutotileInsertPosition = PhosphorTiles::AutotileInsertPosition;
+using AutotileSingleWindowAspect = PhosphorTiles::AutotileSingleWindowAspect;
 using AutotileOverflowBehavior = PhosphorTiles::AutotileOverflowBehavior;
 
 } // namespace PhosphorEngineRuntime

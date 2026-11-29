@@ -18,6 +18,7 @@
 #include <PhosphorTiles/SplitTree.h>
 #include <PhosphorEngine/PerScreenKeys.h>
 #include <PhosphorTiles/AutotileConstants.h>
+#include <PhosphorTiles/SingleWindowAspect.h>
 #include <PhosphorZones/Layout.h>
 #include <PhosphorZones/LayoutRegistry.h>
 #include "tileenginelogging.h"
@@ -227,6 +228,16 @@ bool AutotileEngine::recalculateLayout(const QString& screenId)
         qCWarning(PhosphorTileEngine::lcTileEngine) << "AutotileEngine::recalculateLayout: algorithm returned"
                                                     << zones.size() << "zones for" << windowCount << "windows";
         return false;
+    }
+
+    // A lone window the host laid out (the algorithm does not declare
+    // supportsSingleWindow, so LuauTileAlgorithm returned the whole area) takes
+    // the screen's single-window shape: at most 16:9 or 21:9 at full height,
+    // centered, on an area wider than that. An algorithm that lays out its own
+    // lone window keeps its rect. Ahead of the min-size pass, so a window whose
+    // minimum is wider than the shape still grows to it.
+    if (windowCount == 1 && !algo->supportsSingleWindow()) {
+        zones[0] = PhosphorTiles::fitSingleWindow(zones[0], effectiveSingleWindowAspect(screenId));
     }
 
     // Lightweight safety net: the algorithm handles min sizes directly, but

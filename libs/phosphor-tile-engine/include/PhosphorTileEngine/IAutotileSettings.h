@@ -5,6 +5,7 @@
 
 #include <PhosphorEngine/EngineTypes.h>
 #include <PhosphorTiles/AutotileConstants.h>
+#include <PhosphorTiles/SingleWindowAspect.h>
 #include <QObject>
 #include <QString>
 #include <QVariantMap>
@@ -34,6 +35,7 @@ public:
 
     virtual bool autotileFocusNewWindows() const = 0;
     virtual bool autotileSmartGaps() const = 0;
+    virtual PhosphorTiles::AutotileSingleWindowAspect autotileSingleWindowAspect() const = 0;
     virtual bool autotileFocusFollowsMouse() const = 0;
     virtual bool autotileRespectMinimumSize() const = 0;
 

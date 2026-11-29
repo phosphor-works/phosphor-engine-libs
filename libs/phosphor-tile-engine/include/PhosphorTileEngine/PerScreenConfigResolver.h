@@ -7,6 +7,7 @@
 #include <PhosphorEngine/PerScreenKeys.h>
 #include <PhosphorLayoutApi/EdgeGaps.h>
 #include <PhosphorTiles/AutotileConstants.h>
+#include <PhosphorTiles/SingleWindowAspect.h>
 #include <QHash>
 #include <QString>
 #include <QVariantMap>
@@ -191,6 +192,7 @@ public:
     /// the pair costs two resolves per screen per retile.
     EffectiveGaps effectiveGaps(const QString& screenId) const;
     bool effectiveSmartGaps(const QString& screenId) const;
+    PhosphorTiles::AutotileSingleWindowAspect effectiveSingleWindowAspect(const QString& screenId) const;
     bool effectiveRespectMinimumSize(const QString& screenId) const;
     int effectiveMaxWindows(const QString& screenId) const;
     PhosphorTiles::AutotileOverflowBehavior effectiveOverflowBehavior(const QString& screenId) const;

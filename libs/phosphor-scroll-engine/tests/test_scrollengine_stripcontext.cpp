@@ -54,6 +54,8 @@ private Q_SLOTS:
     void allStickyScreenIsNotPinnedWhenAnotherDesktopHasAStrip();
     void aStickyWindowGetsAColumnOnEveryDesktopItSpans();
     void aSpanWindowJoinsOnlyTheDesktopsItCovers();
+    void announcedStripEpochsMatchTheAnnouncements();
+    void aStickyWindowKeepsTheAppliedRectOfEachDesktop();
 };
 
 namespace {
@@ -777,4 +779,92 @@ void TestScrollEngineStripContext::aSpanWindowJoinsOnlyTheDesktopsItCovers()
 }
 
 QTEST_GUILESS_MAIN(TestScrollEngineStripContext)
+
+void TestScrollEngineStripContext::announcedStripEpochsMatchTheAnnouncements()
+{
+    // The bring-up seed. A consumer that connects after a screen was announced
+    // reads the epoch here, so the reader must answer exactly what the signal
+    // carried. Otherwise the first comparison after a late connect retires
+    // state on a strip that did not change, or keeps state on one that did.
+    QObject owner;
+    const GeometryFn geometry = [](const QString&) {
+        return defaultScreenRect();
+    };
+    ScrollEngine* engine = makeProviderEngine(&owner, {QStringLiteral("S1")}, geometry, geometry);
+    const QString kS1 = QStringLiteral("S1");
+    engine->setCurrentDesktopForScreen(kS1, 1);
+    engine->windowOpened(QStringLiteral("app|a"), kS1, 0, 0);
+    QCoreApplication::processEvents();
+
+    QSignalSpy ctxSpy(engine, &ScrollEngine::stripContextChanged);
+    engine->setCurrentDesktopForScreen(kS1, 2);
+    engine->setActiveScreens({kS1});
+    QCoreApplication::processEvents();
+    QCOMPARE(ctxSpy.count(), 1);
+    QCOMPARE(engine->announcedStripEpochs().value(kS1), ctxSpy.at(0).at(1).toString());
+
+    engine->setCurrentDesktopForScreen(kS1, 1);
+    engine->setActiveScreens({kS1});
+    QCoreApplication::processEvents();
+    QCOMPARE(ctxSpy.count(), 2);
+    QCOMPARE(engine->announcedStripEpochs().value(kS1), ctxSpy.at(1).at(1).toString());
+
+    // A screen that leaves the set has no epoch to seed: its next
+    // announcement is a first one, and a seeded stale value would make that
+    // announcement compare against a strip the consumer already retired.
+    engine->setActiveScreens({});
+    QCoreApplication::processEvents();
+    QVERIFY(!engine->announcedStripEpochs().contains(kS1));
+}
+
+void TestScrollEngineStripContext::aStickyWindowKeepsTheAppliedRectOfEachDesktop()
+{
+    // The applied-rect baseline is keyed by window id, and applyLayout reads
+    // park and arrive from it. A sticky window has a column on each desktop,
+    // with a different rect in each. With one baseline for both, a switch
+    // back compared this desktop's relayout against the rect the OTHER
+    // desktop applied. The engine keeps one copy for each context and swaps
+    // them when the screen's context moves.
+    QObject owner;
+    const GeometryFn geometry = [](const QString&) {
+        return defaultScreenRect();
+    };
+    ScrollEngine* engine = makeProviderEngine(&owner, {QStringLiteral("S1")}, geometry, geometry);
+    const QString kS1 = QStringLiteral("S1");
+    const QString kSticky = QStringLiteral("app|sticky");
+    const PhosphorEngine::DesktopSpanQuery stickyEverywhere = [&](const QString& windowId) {
+        PhosphorEngine::DesktopSpan span;
+        span.known = true;
+        span.sticky = (windowId == kSticky);
+        if (!span.sticky) {
+            span.desktops = {1};
+        }
+        return span;
+    };
+
+    // Desktop 1 holds a column before the sticky one, desktop 2 holds the
+    // sticky window alone, so the window has a different rect on each.
+    engine->setCurrentDesktopForScreen(kS1, 1);
+    engine->windowOpened(QStringLiteral("app|d1"), kS1, 0, 0);
+    engine->windowOpened(kSticky, kS1, 0, 0);
+    QCoreApplication::processEvents();
+    const QRect onDesktop1 = engine->lastManagedRect(kSticky);
+    QVERIFY(onDesktop1.isValid());
+
+    engine->setCurrentDesktopForScreen(kS1, 2);
+    engine->reconcileDesktopMemberships(kS1, stickyEverywhere);
+    engine->setActiveScreens({kS1});
+    QCoreApplication::processEvents();
+    const QRect onDesktop2 = engine->lastManagedRect(kSticky);
+    QVERIFY(onDesktop2.isValid());
+    QVERIFY2(onDesktop1 != onDesktop2, "the fixture must give the sticky window a different rect on each desktop");
+
+    // The context moves before any relayout, which is the moment applyLayout
+    // reads the baseline. It must already be desktop 1's rect.
+    engine->setCurrentDesktopForScreen(kS1, 1);
+    QCOMPARE(engine->lastManagedRect(kSticky), onDesktop1);
+    engine->setCurrentDesktopForScreen(kS1, 2);
+    QCOMPARE(engine->lastManagedRect(kSticky), onDesktop2);
+}
+
 #include "test_scrollengine_stripcontext.moc"

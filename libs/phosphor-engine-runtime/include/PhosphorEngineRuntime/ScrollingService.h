@@ -61,6 +61,9 @@ class PHOSPHORENGINERUNTIME_EXPORT ScrollingService : public QObject
     Q_PROPERTY(QVariantMap scrollEffectBehaviour READ scrollEffectBehaviour NOTIFY scrollEffectBehaviourChanged)
     Q_PROPERTY(QStringList scrollFocusScrollBlockedWindows READ scrollFocusScrollBlockedWindows NOTIFY
                    scrollFocusScrollBlockedWindowsChanged)
+    /// No NOTIFY: stripContextChanged carries each change, with arguments of
+    /// its own, and this property is only its bring-up seed.
+    Q_PROPERTY(QVariantMap stripEpochs READ stripEpochs)
 
 public:
     explicit ScrollingService(PhosphorScrollEngine::ScrollEngine* engine, QObject* parent = nullptr);
@@ -76,6 +79,14 @@ public:
     /// ordering guarantee and this set can transiently name a screen the
     /// union has already dropped.
     QStringList scrollingScreens() const;
+
+    /// The strip epoch last announced for each scrolling screen, as
+    /// `{screenId: epoch}` with string values: the bring-up seed of
+    /// stripContextChanged. A consumer that connects after a screen was
+    /// announced reads its epoch here, so its first switch retires like every
+    /// later one. The values are the ones the signal carried and stay opaque.
+    /// Empty when the engine is gone.
+    QVariantMap stripEpochs() const;
 
     /// The three scrolling facts the COMPOSITOR owns, as already-resolved
     /// screen-id lists: `{"focusFollowsMouse": [...], "cropStraddlers": [...],
@@ -683,9 +694,8 @@ Q_SIGNALS:
     /// it pins the screen to the desktop its key already resolves to, so the
     /// strip does not change under it until a later switch.
     ///
-    /// NOT seeded at bring-up. There is no property to read the current
-    /// epochs from, so a consumer attaching after a screen was announced holds
-    /// nothing for it and its first announcement records rather than compares.
+    /// Seeded at bring-up by @ref stripEpochs. A consumer that holds no epoch
+    /// for a screen records its first announcement rather than comparing it.
     ///
     /// Relayed straight through with no second change gate: the engine's own
     /// announcement is already emit-on-change, and damping it here would risk

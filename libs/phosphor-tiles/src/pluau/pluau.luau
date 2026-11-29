@@ -18,6 +18,13 @@ local MIN_SPLIT = 0.1
 local MAX_SPLIT = 0.9
 local MAX_TREE_DEPTH = 50
 
+-- ── Split schemes (the shared splitScheme / splitOrder / mirror parameters) ──
+-- The option strings are what the settings page shows and what it stores.
+local SPLIT_LONGEST_SIDE = "Longest side"
+local SPLIT_ALTERNATE = "Alternate"
+local SPLIT_FIRST = "First"
+local SPLIT_LAST = "Last"
+
 -- ── High-level Rect API ────────────────────────────────────────────────────
 local Rect = {}
 Rect.__index = Rect
@@ -637,14 +644,18 @@ local function appendGracefulDegradation(zones, remaining, leftover, innerGap)
 end
 
 -- Port of dwindleLayout.js (alternating V/H splits + graceful degradation)
-local function dwindleLayout(area, count, splitRatio, innerGap, minSizes)
+local function dwindleLayout(area, count, splitRatio, innerGap, minSizes, scheme)
     if count <= 0 then return {} end
     splitRatio = math.min(math.max(splitRatio, MIN_SPLIT), MAX_SPLIT)
     local cumMinDims = computeCumulativeMinDims(count, minSizes, innerGap)
     local remainingMinW = cumMinDims.minW
     local remainingMinH = cumMinDims.minH
     local remaining = { x = area.x, y = area.y, width = area.width, height = area.height }
-    local splitVertical = true
+    -- The first split is side by side on a landscape area and top/bottom on a
+    -- portrait one. "Longest side" then picks each split from the remaining
+    -- region's shape, and the default alternates.
+    local longestSide = scheme == SPLIT_LONGEST_SIDE
+    local splitVertical = area.width >= area.height
     local zones = {}
 
     local function trySplit(axis, i)
@@ -684,6 +695,9 @@ local function dwindleLayout(area, count, splitRatio, innerGap, minSizes)
             appendGracefulDegradation(zones, remaining, count - i - 1, innerGap)
             break
         else
+            if longestSide then
+                splitVertical = remaining.width >= remaining.height
+            end
             local result = trySplit(splitVertical and "w" or "h", i)
             if not result then
                 zones[#zones + 1] = { x = remaining.x, y = remaining.y,
@@ -1024,7 +1038,13 @@ local function center(start, total, size)
 end
 
 -- Square-ish grid. max(1, ...) NOT max(..., 1): max(1, nan) is 1, max(nan, 1) is nan. Keeps count < 0 off nan.
-local function gridShape(count)
+-- On a portrait screen the long side runs down, so the grid takes the
+-- landscape shape turned: rows = ceil(sqrt(count)) and the columns follow.
+local function gridShape(count, portrait)
+    if portrait then
+        local cols = math.max(1, math.ceil(count / math.max(1, math.ceil(math.sqrt(count)))))
+        return cols, math.ceil(count / cols)
+    end
     local cols = math.max(1, math.ceil(math.sqrt(count)))
     local rows = math.ceil(count / cols)
     return cols, rows
@@ -1130,6 +1150,76 @@ local function stripLayout(zones, startX, startY, panelW, panelH, count, gap, ho
 end
 
 -- ── Module wrapper ─────────────────────────────────────────────────────────
+-- ── Split schemes ──────────────────────────────────────────────────────────
+-- Shared custom parameters for the algorithms that build a layout from
+-- successive splits, and the helpers that read them. A script lists the
+-- definitions in metadata.customParams and reads the value with the matching
+-- reader, which falls back to the script's default: the host passes only saved
+-- values in ctx.custom, unchecked.
+
+local function enumChoice(value, options, default)
+    if type(value) == "string" then
+        for _, o in ipairs(options) do
+            if o == value then return value end
+        end
+    end
+    return default
+end
+
+-- "Longest side" splits each region across its longer side. "Alternate" turns
+-- at each level of the tree, starting from the shape of the whole area.
+local function splitSchemeParam(default)
+    return { name = "splitScheme", type = "enum", default = default,
+        options = { SPLIT_LONGEST_SIDE, SPLIT_ALTERNATE },
+        description = "Split direction" }
+end
+
+local function splitScheme(ctx, default)
+    return enumChoice(ctx.custom and ctx.custom.splitScheme, { SPLIT_LONGEST_SIDE, SPLIT_ALTERNATE }, default)
+end
+
+-- Whether the split of `region`, `depth` levels below the root (0 for the
+-- root), is top/bottom under `scheme`. `area` is the whole layout area, whose
+-- shape the alternation starts from.
+local function splitHorizontally(region, depth, scheme, area)
+    if scheme == SPLIT_ALTERNATE then
+        local rootHorizontal = area.height > area.width
+        if depth % 2 == 1 then return not rootHorizontal end
+        return rootHorizontal
+    end
+    return region.height > region.width
+end
+
+-- Which of two regions of the same size splits next: the first (left or top)
+-- or the last (right or bottom).
+local function splitOrderParam()
+    return { name = "splitOrder", type = "enum", default = SPLIT_FIRST, options = { SPLIT_FIRST, SPLIT_LAST },
+        description = "Split order" }
+end
+
+local function splitOrder(ctx)
+    return enumChoice(ctx.custom and ctx.custom.splitOrder, { SPLIT_FIRST, SPLIT_LAST }, SPLIT_FIRST)
+end
+
+local function mirrorParam()
+    return { name = "mirror", type = "bool", default = false,
+        description = "Mirror from left to right" }
+end
+
+local function mirrored(ctx)
+    return ctx.custom ~= nil and ctx.custom.mirror == true
+end
+
+-- Mirror `zones` from left to right inside `area`, in place, and return them.
+-- Sizes and order are unchanged, so each window keeps its own zone.
+local function mirrorZones(zones, area)
+    local right = area.x + area.width
+    for _, z in ipairs(zones) do
+        z.x = right - (z.x - area.x) - z.width
+    end
+    return zones
+end
+
 local function algorithm(def)
     local userTile = def.tile
     def.tile = function(ctx)
@@ -1148,6 +1238,10 @@ pluau = {
     MIN_SPLIT = MIN_SPLIT,
     MAX_SPLIT = MAX_SPLIT,
     MAX_TREE_DEPTH = MAX_TREE_DEPTH,
+    SPLIT_LONGEST_SIDE = SPLIT_LONGEST_SIDE,
+    SPLIT_ALTERNATE = SPLIT_ALTERNATE,
+    SPLIT_FIRST = SPLIT_FIRST,
+    SPLIT_LAST = SPLIT_LAST,
     -- high-level API
     rect = rect,
     join = join,
@@ -1186,4 +1280,13 @@ pluau = {
     resizeRatioShrink = resizeRatioShrink,
     masterStackResize = masterStackResize,
     stripLayout = stripLayout,
+    -- split schemes
+    splitSchemeParam = splitSchemeParam,
+    splitScheme = splitScheme,
+    splitHorizontally = splitHorizontally,
+    splitOrderParam = splitOrderParam,
+    splitOrder = splitOrder,
+    mirrorParam = mirrorParam,
+    mirrored = mirrored,
+    mirrorZones = mirrorZones,
 }

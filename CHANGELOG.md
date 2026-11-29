@@ -12,6 +12,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-tiles`: shared split-scheme parameters for the algorithms that build a layout from successive splits.
+  `pluau.splitSchemeParam`, `splitOrderParam` and `mirrorParam` give the `customParams` definitions, and
+  `pluau.splitScheme`, `splitOrder` and `mirrored` read the saved value with a fallback to the default.
+  `pluau.splitHorizontally` gives the axis of a split under a scheme, and `pluau.mirrorZones` mirrors a layout from
+  left to right. BSP takes `splitScheme` (`Longest side`, the default, or `Alternate`, which turns at each level, so a
+  32:9 screen gets a 2 x 2 grid instead of four columns) and `splitOrder` (which of two equal regions splits next).
+  Dwindle takes `splitScheme` (`Alternate` by default) and `mirror`, and spiral takes `mirror`.
+  ([PlasmaZones#1196](https://github.com/phosphor-works/PlasmaZones/issues/1196))
+- `phosphor-tiles`: `ctx.portrait` and `HookState.portrait` tell a script that the screen is taller than wide, from one
+  `TilingState::screenPortrait` flag the tile engine sets before each retile. `SplitTree::setRootSplitHorizontal` sets
+  the axis the tree alternates from. `pluau.gridShape(count, portrait)` turns the grid on a portrait screen, and
+  `pluau.dwindleLayout` takes an optional scheme.
 - An app can embed the libraries (phosphor-libs' `PHOSPHOR_EMBED_APP`): the install then holds only the shared
   libraries that the app's programs link, in the app's own directory. With phosphor-tiles, the type definitions for
   tiling scripts (`pluau.d.luau`) go in `share/phosphor-works/<app>`. Every install rule goes through the functions of
@@ -42,6 +54,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- Dwindle, dwindle-memory, spiral, grid and aligned-grid start with a top/bottom split on a portrait screen. They used
+  to put the first two windows side by side on every screen. A landscape screen is unchanged.
+- BSP: two regions within 1% of the same area tie, so the region that splits next is the first one, or the last with
+  `splitOrder`. An odd width that floored the first half a pixel short used to send the next split to the second half.
 - The libraries' tests build only in this repository's own build, or in a library configured on its own. An app or
   the workspace superbuild that adds the tree with `BUILD_TESTING` on no longer builds them.
 - Builds on phosphor-libs `bf8bf88b`, which installs the licence notices of the Wayland protocols that

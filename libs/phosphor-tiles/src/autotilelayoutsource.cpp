@@ -165,6 +165,7 @@ PhosphorLayout::LayoutPreview previewFromAlgorithm(const QString& algorithmId,
     PhosphorTiles::TilingState previewState(QStringLiteral("preview"));
     previewState.setMasterCount(masterCount);
     previewState.setSplitRatio(splitRatio);
+    previewState.setScreenPortrait(canvas.height() > canvas.width());
     PhosphorTiles::TilingParams params = PhosphorTiles::TilingParams::forPreview(effectiveCount, canvas, &previewState);
     params.customParams = customParams;
 

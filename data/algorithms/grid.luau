@@ -25,7 +25,7 @@ return pluau.algorithm {
         local gap = ctx.innerGap
         local minSizes = ctx.minSizes
 
-        local cols, rows = pluau.gridShape(count)
+        local cols, rows = pluau.gridShape(count, ctx.portrait)
 
         -- 1-indexed; the original 0-based col/row indices map to [idx + 1].
         local colMinWidths = {}

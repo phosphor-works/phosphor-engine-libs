@@ -761,6 +761,11 @@ QVariantMap LuauTileAlgorithm::buildContext(const TilingParams& params, const QR
         ctx[QStringLiteral("custom")] = params.customParams;
     }
 
+    // The screen's orientation, from the same TilingState flag the hooks read
+    // (HookState.portrait), so tile() and a hook that rebuilds the layout's
+    // shape agree. Without a state, the area's own shape decides.
+    ctx[QStringLiteral("portrait")] = params.state ? params.state->screenPortrait() : area.height() > area.width();
+
     // Persistent per-algorithm bag (ctx.state) — read view of the script's own
     // stored state. Only surfaced to algorithms that opt into persistence via
     // metadata.supportsScriptState, so a non-opted-in algorithm can't read a bag
@@ -841,6 +846,7 @@ void LuauTileAlgorithm::prepareTilingState(TilingState* state) const
     const int maxWindows = qMin(static_cast<int>(tiledWindows.size()), AutotileDefaults::MaxZones);
     const qreal ratio = state->splitRatio();
     auto newTree = std::make_unique<SplitTree>();
+    newTree->setRootSplitHorizontal(state->screenPortrait());
     for (int i = 0; i < maxWindows; ++i) {
         newTree->insertAtEnd(tiledWindows[i], ratio);
     }
@@ -867,6 +873,7 @@ QVariantMap LuauTileAlgorithm::buildStateMap(const TilingState* state, bool incl
     const QVector<WindowInfo> infos = buildWindowInfos(state, state->tiledWindowCount(), appIdResolver(), focusedIndex);
     st[QStringLiteral("windows")] = marshalWindowList(infos);
     st[QStringLiteral("focusedIndex")] = focusedIndex;
+    st[QStringLiteral("portrait")] = state->screenPortrait();
 
     // Persistent bag, so a hook can read its own prior state (e.g. column widths)
     // before computing the update it returns. Gated on the same opt-in as

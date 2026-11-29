@@ -97,7 +97,7 @@ return pluau.algorithm {
         local early = pluau.guardArea(area, count)
         if early then return early end
         local gap = ctx.innerGap
-        local cols, rows = pluau.gridShape(count)
+        local cols, rows = pluau.gridShape(count, ctx.portrait)
 
         -- Use stored fractions only if they were computed for this exact shape;
         -- a window add/remove that reshapes the grid resets to uniform.
@@ -166,7 +166,7 @@ return pluau.algorithm {
             return state.scriptState
         end
 
-        local cols, rows = pluau.gridShape(count)
+        local cols, rows = pluau.gridShape(count, state.portrait)
         local row = math.floor(idx / cols)
         local col = idx % cols
 

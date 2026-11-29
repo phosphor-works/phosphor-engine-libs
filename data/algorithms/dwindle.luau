@@ -16,6 +16,10 @@ return pluau.algorithm {
         minimumWindows = 1,
         zoneNumberDisplay = "all",
         supportsMemory = false,
+        customParams = {
+            pluau.splitSchemeParam(pluau.SPLIT_ALTERNATE),
+            pluau.mirrorParam(),
+        },
     },
 
     tile = function(ctx)
@@ -24,6 +28,11 @@ return pluau.algorithm {
         local early = pluau.guardArea(area, count)
         if early then return early end
         -- splitRatio is clamped inside dwindleLayout()
-        return pluau.dwindleLayout(area, count, ctx.splitRatio, ctx.innerGap, ctx.minSizes)
+        local zones = pluau.dwindleLayout(area, count, ctx.splitRatio, ctx.innerGap, ctx.minSizes,
+            pluau.splitScheme(ctx, pluau.SPLIT_ALTERNATE))
+        if pluau.mirrored(ctx) then
+            pluau.mirrorZones(zones, area)
+        end
+        return zones
     end,
 }

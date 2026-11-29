@@ -55,6 +55,7 @@ export type HookState = {
     focusedIndex: number, -- 0-based TILED index of the focused window (-1 if none); may exceed #windows
     scriptState: { [string]: any }?, -- prior persistent bag; only with supportsScriptState set and a non-empty bag
     countAfterRemoval: number?, -- onWindowRemoved only: windowCount minus the departing window
+    portrait: boolean, -- the screen is taller than wide; same value as Context.portrait
 }
 export type SplitNode = {
     splitRatio: number,
@@ -109,6 +110,7 @@ export type Context = {
     custom: { [string]: any }?,
     currentGeometries: { Zone }?, -- last applied zones, capped at 256 (advisory; post-enforcement)
     state: { [string]: any }?, -- persistent script-state bag (see supportsScriptState)
+    portrait: boolean, -- the screen is taller than wide (the area's shape in a preview); same value as HookState.portrait
 }
 
 export type Metadata = {
@@ -176,6 +178,11 @@ export type Pluau = {
     MIN_SPLIT: number,
     MAX_SPLIT: number,
     MAX_TREE_DEPTH: number,
+    -- the option strings of the shared splitScheme and splitOrder parameters
+    SPLIT_LONGEST_SIDE: string, -- "Longest side"
+    SPLIT_ALTERNATE: string, -- "Alternate"
+    SPLIT_FIRST: string, -- "First"
+    SPLIT_LAST: string, -- "Last"
     -- high-level API
     rect: (x: number, y: number, w: number, h: number) -> Rect,
     join: (...{ Zone }) -> { Zone },
@@ -197,7 +204,10 @@ export type Pluau = {
     deckLayout: (area: Zone, count: number, focusedFraction: number, horizontal: boolean) -> { Zone },
     lShapeLayout: (area: Zone, count: number, gap: number, splitRatio: number, distribute: string,
         bottomWidth: any, rightHeight: any) -> { Zone },
-    dwindleLayout: (area: Zone, count: number, splitRatio: number, innerGap: number, minSizes: { MinSize }) -> { Zone },
+    -- The first split is side by side on a landscape area, top/bottom on a portrait one. scheme
+    -- SPLIT_LONGEST_SIDE picks each later split from the remaining region's shape; anything else alternates.
+    dwindleLayout: (area: Zone, count: number, splitRatio: number, innerGap: number, minSizes: { MinSize },
+        scheme: string?) -> { Zone },
     threeColumnLayout: (area: Zone, count: number, gap: number, splitRatio: number, masterCount: number,
         minSizes: { MinSize }) -> { Zone },
     applyTreeGeometry: (node: SplitNode, rect: Zone, gap: number, depth: number?) -> { Zone },
@@ -223,7 +233,7 @@ export type Pluau = {
     guardArea: (area: Zone, count: number) -> { Zone }?,
     clamp: (v: any, lo: number, hi: number) -> number?,
     center: (start: number, total: number, size: number) -> number,
-    gridShape: (count: number) -> (number, number), -- returns cols, rows
+    gridShape: (count: number, portrait: boolean?) -> (number, number), -- returns cols, rows; portrait turns the shape
     cumulativeOffsets: (start: number, sizes: { number }, gap: number) -> { number },
     minSizeAt: (minSizes: { MinSize }?, i: number) -> (number, number), -- returns w, h
     resizeRatioGrow: (newSize: number, oldSize: number, oldRatio: number) -> number,
@@ -231,6 +241,19 @@ export type Pluau = {
     masterStackResize: (state: HookState, resize: ResizeEvent, horizontal: boolean) -> { [string]: any }?,
     stripLayout: (zones: { Zone }, startX: number, startY: number, panelW: number, panelH: number,
         count: number, gap: number, horizontal: boolean) -> (),
+    -- split schemes: shared custom parameters for algorithms built from successive splits. List the
+    -- *Param() definition in metadata.customParams and read the value with the matching reader, which
+    -- validates ctx.custom and falls back to the default (the host passes saved values only, unchecked).
+    splitSchemeParam: (default: string) -> { [string]: any }, -- enum "splitScheme": SPLIT_LONGEST_SIDE or SPLIT_ALTERNATE
+    splitScheme: (ctx: Context, default: string) -> string,
+    -- whether the split of `region`, `depth` levels below the root (0 = root), is top/bottom under `scheme`.
+    -- SPLIT_ALTERNATE starts from `area`'s shape and turns at each level; anything else cuts across the longer side.
+    splitHorizontally: (region: Zone, depth: number, scheme: string, area: Zone) -> boolean,
+    splitOrderParam: () -> { [string]: any }, -- enum "splitOrder": SPLIT_FIRST (default) or SPLIT_LAST
+    splitOrder: (ctx: Context) -> string,
+    mirrorParam: () -> { [string]: any }, -- bool "mirror", default false
+    mirrored: (ctx: Context) -> boolean,
+    mirrorZones: (zones: { Zone }, area: Zone) -> { Zone }, -- in place; sizes and order unchanged
 }
 
 declare pluau: Pluau

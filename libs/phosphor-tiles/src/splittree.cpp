@@ -30,6 +30,7 @@ SplitTree::SplitTree() = default;
 
 SplitTree::SplitTree(SplitTree&& other) noexcept
     : m_root(std::move(other.m_root))
+    , m_rootSplitHorizontal(other.m_rootSplitHorizontal)
 {
 }
 
@@ -37,8 +38,19 @@ SplitTree& SplitTree::operator=(SplitTree&& other) noexcept
 {
     if (this != &other) {
         m_root = std::move(other.m_root);
+        m_rootSplitHorizontal = other.m_rootSplitHorizontal;
     }
     return *this;
+}
+
+bool SplitTree::rootSplitHorizontal() const noexcept
+{
+    return m_rootSplitHorizontal;
+}
+
+void SplitTree::setRootSplitHorizontal(bool horizontal) noexcept
+{
+    m_rootSplitHorizontal = horizontal;
 }
 
 SplitTree::~SplitTree() = default;
@@ -104,14 +116,15 @@ QStringList SplitTree::leafOrder() const
  * The new window (newId) goes into the second child.
  * Split direction alternates from the parent's direction.
  */
-void SplitTree::splitLeaf(SplitNode* leaf, const QString& newId, qreal ratio)
+void SplitTree::splitLeaf(SplitNode* leaf, const QString& newId, qreal ratio) const
 {
     Q_ASSERT(leaf);
     if (!leaf)
         return;
 
-    // Choose split direction: alternate from parent, default to vertical (left/right)
-    bool horizontal = false;
+    // Choose split direction: alternate from the parent. The root split takes
+    // the tree's root axis, which follows the screen's shape.
+    bool horizontal = m_rootSplitHorizontal;
     if (leaf->parent) {
         horizontal = !leaf->parent->splitHorizontal;
     }

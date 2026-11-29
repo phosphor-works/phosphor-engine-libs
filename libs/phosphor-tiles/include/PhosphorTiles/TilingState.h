@@ -429,6 +429,17 @@ public:
      */
     void rebuildSplitTree();
 
+    /**
+     * @brief Whether the screen this state tiles is taller than it is wide
+     *
+     * The engine sets it from the screen geometry before each retile. The split
+     * tree takes it as its root axis (SplitTree::setRootSplitHorizontal), and
+     * the lifecycle hooks see it as HookState.portrait, so a hook that rebuilds
+     * the layout's shape agrees with the tile() that drew it.
+     */
+    bool screenPortrait() const noexcept;
+    void setScreenPortrait(bool portrait);
+
     // ═══════════════════════════════════════════════════════════════════════
     // Script state (opaque persistent bag for scripted algorithms)
     // ═══════════════════════════════════════════════════════════════════════
@@ -517,6 +528,7 @@ private:
     qreal m_splitRatio = AutotileDefaults::DefaultSplitRatio;
     QVector<QRect> m_calculatedZones;
     std::unique_ptr<SplitTree> m_splitTree;
+    bool m_screenPortrait = false;
     QJsonObject m_scriptState; ///< Opaque persistent bag for scripted algorithms (empty by default)
 
     // Helper to emit stateChanged after other signals

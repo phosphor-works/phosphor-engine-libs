@@ -15,6 +15,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -108,6 +109,75 @@ private Q_SLOTS:
 
         Settings again;
         QVERIFY(again.hostValue(hostGroup(), hostKey()).toBool());
+    }
+
+    /// setValue writes any declared key as its setter does: coerced by the
+    /// schema, announced by the key's own signal and settingsChanged once,
+    /// and by valueChanged. An Editor.* write does not fire the reload
+    /// aggregate editorSettingsChanged, as its setter does not.
+    void setValueIsTheSetter()
+    {
+        Settings settings;
+        const QString group = ConfigDefaults::editorBackgroundGroup();
+        const QString key = ConfigDefaults::opacityKey();
+        QSignalSpy own(&settings, &Settings::editorBackgroundOpacityChanged);
+        QSignalSpy aggregate(&settings, &Settings::settingsChanged);
+        QSignalSpy editorAggregate(&settings, &Settings::editorSettingsChanged);
+        QSignalSpy value(&settings, &Settings::valueChanged);
+
+        QVERIFY(settings.setValue(group, key, 1.7));
+        QCOMPARE(settings.editorBackgroundOpacity(), ConfigDefaults::editorBackgroundOpacityMax());
+        QCOMPARE(settings.value(group, key).toDouble(), ConfigDefaults::editorBackgroundOpacityMax());
+        QCOMPARE(own.count(), 1);
+        QCOMPARE(aggregate.count(), 1);
+        QCOMPARE(editorAggregate.count(), 0);
+        QCOMPARE(value.count(), 1);
+        QCOMPARE(value.first(), (QVariantList{group, key}));
+
+        // The same value again moves nothing and announces nothing.
+        QVERIFY(!settings.setValue(group, key, 1.7));
+        QCOMPARE(own.count(), 1);
+        QCOMPARE(aggregate.count(), 1);
+    }
+
+    void setValueRefusesAnUndeclaredKey()
+    {
+        Settings settings;
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("does not declare")));
+        QVERIFY(!settings.setValue(QStringLiteral("Nope"), QStringLiteral("Missing"), 1));
+        QVERIFY(!settings.value(QStringLiteral("Nope"), QStringLiteral("Missing")).isValid());
+    }
+
+    /// A host key keeps its own announcement.
+    void setValueOnAHostKeyIsSetHostValue()
+    {
+        Settings settings;
+        QSignalSpy host(&settings, &Settings::hostValueChanged);
+        QVERIFY(settings.setValue(hostGroup(), hostKey(), true));
+        QCOMPARE(host.count(), 1);
+        QVERIFY(settings.hostValue(hostGroup(), hostKey()).toBool());
+    }
+
+    /// A reload writes no key, so it announces each key that it moved.
+    void reloadAnnouncesTheKeysThatMoved()
+    {
+        Settings settings;
+        settings.setEditorBackgroundOpacity(0.4);
+        QSignalSpy value(&settings, &Settings::valueChanged);
+        settings.load();
+        QCOMPARE(settings.editorBackgroundOpacity(), ConfigDefaults::editorBackgroundOpacity());
+        QVERIFY(value.contains(QVariantList{ConfigDefaults::editorBackgroundGroup(), ConfigDefaults::opacityKey()}));
+    }
+
+    /// The range of a clamped key is data in the schema.
+    void schemaGivesTheRangeOfAKey()
+    {
+        Settings settings;
+        const auto range =
+            settings.schema().rangeFor(ConfigDefaults::editorSnappingGroup(), ConfigDefaults::intervalXKey());
+        QVERIFY(range.has_value());
+        QCOMPARE(range->minimum.toDouble(), ConfigDefaults::editorSnapIntervalMin());
+        QCOMPARE(range->maximum.toDouble(), ConfigDefaults::editorSnapIntervalMax());
     }
 };
 

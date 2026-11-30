@@ -2442,6 +2442,20 @@ public:
     /// did. A key the extension does not declare is refused.
     bool setHostValue(const QString& group, const QString& key, const QVariant& value);
 
+    // ── Generic key access (settings app pages) ─────────────────────────────
+    /// The schema of the store: the KeyDef of each key, with its default,
+    /// type, range and choices.
+    const PhosphorConfig::Schema& schema() const;
+    /// The value of any declared key, read through the store and coerced by
+    /// its schema entry. An undeclared key reads as an invalid QVariant.
+    QVariant value(const QString& group, const QString& key) const;
+    /// Write any declared key, as its own setter does: the schema coerces the
+    /// value, and each property, Editor.* or host signal of a value that moved
+    /// fires, then settingsChanged() once. Answers whether a value moved. An
+    /// undeclared key is refused with a warning. A key whose setter writes
+    /// more than one key, or a composite blob, keeps its own setter.
+    bool setValue(const QString& group, const QString& key, const QVariant& value);
+
     // ── Settings-profiles support (settings app) ────────────────────────────
     /// Keys that belong to this machine rather than to a set of preferences,
     /// so no profile and no full-settings import may carry them from one
@@ -2528,6 +2542,11 @@ public:
     }
 
 Q_SIGNALS:
+    /// The value of the declared key (@p group, @p key) moved: a setter,
+    /// setValue(), discardKeys(), resetKeys(), an import or a reload wrote
+    /// it. A reload announces each key that it moved. A listener reads the
+    /// value again, so a repeated announcement does no harm.
+    void valueChanged(const QString& group, const QString& key);
     /// configUnreadable() flipped. Emitted from every path that reads or
     /// writes config.json (the reload body, which the composite setters'
     /// refresh also runs, and save() / reset()), so a listener needs no other
@@ -2708,7 +2727,16 @@ private:
     /// setting's own signal, then editorSettingsChanged() once, and returns
     /// whether anything moved. Same synchronous-span rule as above.
     QVector<QVariant> snapshotEditorSettings() const;
-    bool emitChangedEditorSettings(const QVector<QVariant>& before);
+    /// @p aggregate false leaves out editorSettingsChanged(), for a write that
+    /// announces itself as an Editor.* setter does (its own signal, then
+    /// settingsChanged()).
+    bool emitChangedEditorSettings(const QVector<QVariant>& before, bool aggregate = true);
+
+    /// Every declared key at its current value, keyed group → {key → value}.
+    QHash<QString, QVariantMap> schemaValues() const;
+    /// Emit valueChanged() for each declared key whose value differs from
+    /// @p before (a schemaValues() capture).
+    void emitChangedValues(const QHash<QString, QVariantMap>& before);
 
     /// The per-screen and virtual-screen members, captured whole.
     struct MemberState
@@ -2793,6 +2821,22 @@ private:
     AnimationProfileState animationProfileState() const;
     void emitAnimationProfileChangeIfMoved(const AnimationProfileState& before);
 
+    /// What discardKeys(), resetKeys() and setValue() compare against: the
+    /// values that their signals announce, captured before the write.
+    struct KeyWriteState
+    {
+        AnimationProfileState animationProfile;
+        QVector<QVariant> properties;
+        QVector<QVariant> editor;
+        QVector<QVariant> hostValues;
+    };
+    KeyWriteState captureKeyWriteState() const;
+    /// Announce what moved since @p before, after normalizing the scrolling
+    /// width pair. Fires settingsChanged() when a property or a host key
+    /// moved, or (with @p asSetter) when anything moved, as a setter does.
+    /// Answers whether anything moved.
+    bool announceKeyWrites(const KeyWriteState& before, bool asSetter);
+
     struct AnnouncedState
     {
         QVector<QVariant> properties;
@@ -2805,6 +2849,8 @@ private:
         QHash<PhosphorZones::AssignmentEntry::Mode, QStringList> disabledActivities;
         /// The host keys' values, in m_hostKeys order (snapshotHostValues).
         QVector<QVariant> hostValues;
+        /// Every declared key (schemaValues), for valueChanged().
+        QHash<QString, QVariantMap> values;
     };
 
     // Refresh the committed baseline, the last-persisted value of every

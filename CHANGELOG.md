@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-engine-runtime`: `Settings::value()`, `setValue()` and `schema()` give generic access to every declared
+  key. `setValue()` fires the same signals as the setter of the key. The new `valueChanged(group, key)` signal
+  announces each key that moved, from any writer and from a reload. The range validators of the schema are
+  phosphor-config's `RangeValidator`, so a settings page reads each range from the schema.
+  ([workspace#58](https://github.com/phosphor-works/workspace/issues/58))
+
 - `phosphor-pack-validate`, in `tools/phosphor-pack-validate/`: the offline checker of the surface, animation, overlay
   and pointer shader packs, moved from PlasmaZones (`plasmazones-shader-validate`) and relicensed as
   LGPL-2.1-or-later. It parses each pack's metadata with its runtime's parser and compiles each stage for the Qt RHI

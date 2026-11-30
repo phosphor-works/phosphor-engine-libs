@@ -74,7 +74,7 @@ public:
     // The focus pair deliberately takes over KWin's stock "Switch One Desktop
     // Down/Up" chords (user decision, 2026-08-26). That takeover is real: the
     // daemon's stock-rebind pass (the kwinDesktopActions() list in
-    // plasmazones/src/daemon/host/kwinworkspacehost.cpp) backs up and clears
+    // plasmazones/src/host/kwinworkspacehost.cpp) backs up and clears
     // exactly the "Switch One Desktop *" / "Walk Through Desktops" actions
     // while the feature and the rebind toggle are both on, and restores them
     // on disable.

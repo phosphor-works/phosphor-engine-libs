@@ -497,6 +497,9 @@ Settings::Settings(PhosphorConfig::IBackend* backend, PhosphorAnimation::CurveRe
     //
     // (The owning ctor below routes through migrateAndCreateOwnedBackend
     // which performs the migration itself for standalone tools and tests.)
+    // Every write of a key, through any path, reaches valueChanged. A reload
+    // writes no key, so reloadFromDisk announces the keys that it moved.
+    connect(m_store.get(), &PhosphorConfig::Store::changed, this, &Settings::valueChanged);
     load();
     connectRuleStoreGapReactivity();
     trackSystemPaletteChanges();
@@ -522,6 +525,9 @@ Settings::Settings(QObject* parent)
     // qCDebug rather than qCWarning to avoid log-spam on every test
     // fixture and standalone-settings launch.
     qCDebug(lcConfig) << "Settings constructed without explicit CurveRegistry — using process-static fallback.";
+    // Every write of a key, through any path, reaches valueChanged. A reload
+    // writes no key, so reloadFromDisk announces the keys that it moved.
+    connect(m_store.get(), &PhosphorConfig::Store::changed, this, &Settings::valueChanged);
     load();
     connectRuleStoreGapReactivity();
     trackSystemPaletteChanges();
@@ -544,6 +550,9 @@ Settings::Settings(PhosphorRules::RuleStore* ruleStore, QObject* parent)
     // borrowed window-rule store. See that ctor's note on why identity is not
     // preserved across the Settings ↔ daemon boundary in this configuration.
     qCDebug(lcConfig) << "Settings constructed without explicit CurveRegistry — using process-static fallback.";
+    // Every write of a key, through any path, reaches valueChanged. A reload
+    // writes no key, so reloadFromDisk announces the keys that it moved.
+    connect(m_store.get(), &PhosphorConfig::Store::changed, this, &Settings::valueChanged);
     load();
     connectRuleStoreGapReactivity();
     trackSystemPaletteChanges();
@@ -597,6 +606,7 @@ Settings::AnnouncedState Settings::captureAnnouncedState(bool withDisableLists) 
     // The host's keys have no Q_PROPERTY here; their owner announces them
     // from hostValueChanged.
     state.hostValues = snapshotHostValues();
+    state.values = schemaValues();
     // Per-mode disable lists are NOT Q_PROPERTYs (their getters take a Mode
     // argument, which Q_PROPERTY can't express), so they are captured per Mode,
     // in canonical form (see the comparison in reloadFromDisk). Iterating
@@ -814,6 +824,7 @@ void Settings::reloadFromDisk(bool preserveLocalEdits, const AnnouncedState* bef
     // D-Bus call) consistent with the direct setter path, which always ends in
     // settingsChanged (`writeDisableEntries` included).
     const bool anyHostChanged = emitChangedHostValues(before->hostValues);
+    emitChangedValues(before->values);
 
     if (anyChanged || anyDisableChanged || perScreenChanged || anyHostChanged)
         Q_EMIT settingsChanged();
@@ -1436,7 +1447,7 @@ QVector<QVariant> Settings::snapshotEditorSettings() const
     return snapshot;
 }
 
-bool Settings::emitChangedEditorSettings(const QVector<QVariant>& before)
+bool Settings::emitChangedEditorSettings(const QVector<QVariant>& before, bool aggregate)
 {
     const QVector<EditorSettingEntry>& entries = editorSettingEntries();
     bool anyChanged = false;
@@ -1446,25 +1457,44 @@ bool Settings::emitChangedEditorSettings(const QVector<QVariant>& before)
             anyChanged = true;
         }
     }
-    if (anyChanged) {
+    if (anyChanged && aggregate) {
         Q_EMIT editorSettingsChanged();
     }
     return anyChanged;
 }
 
-void Settings::captureBaseline()
+QHash<QString, QVariantMap> Settings::schemaValues() const
 {
-    m_baseline.clear();
+    QHash<QString, QVariantMap> values;
     const auto& schema = m_store->schema();
     for (auto it = schema.groups.constBegin(); it != schema.groups.constEnd(); ++it) {
         QVariantMap groupMap;
         for (const auto& def : it.value()) {
             // readVariant returns the schema default for never-written keys, so
-            // the baseline always carries a concrete value per declared key.
+            // the capture always carries a concrete value per declared key.
             groupMap.insert(def.key, m_store->readVariant(it.key(), def.key));
         }
-        m_baseline.insert(it.key(), groupMap);
+        values.insert(it.key(), groupMap);
     }
+    return values;
+}
+
+void Settings::emitChangedValues(const QHash<QString, QVariantMap>& before)
+{
+    const auto& schema = m_store->schema();
+    for (auto it = schema.groups.constBegin(); it != schema.groups.constEnd(); ++it) {
+        const QVariantMap groupBefore = before.value(it.key());
+        for (const auto& def : it.value()) {
+            if (m_store->readVariant(it.key(), def.key) != groupBefore.value(def.key)) {
+                Q_EMIT valueChanged(it.key(), def.key);
+            }
+        }
+    }
+}
+
+void Settings::captureBaseline()
+{
+    m_baseline = schemaValues();
 }
 
 bool Settings::isKeyModified(const QString& group, const QString& key) const
@@ -1485,12 +1515,33 @@ void Settings::emitAnimationProfileChangeIfMoved(const AnimationProfileState& be
     }
 }
 
+Settings::KeyWriteState Settings::captureKeyWriteState() const
+{
+    return {animationProfileState(), snapshotNotifyProperties(), snapshotEditorSettings(), snapshotHostValues()};
+}
+
+bool Settings::announceKeyWrites(const KeyWriteState& before, bool asSetter)
+{
+    normalizeScrollingColumnWidthValue();
+    const bool profileMoved = animationProfileState() != before.animationProfile;
+    emitAnimationProfileChangeIfMoved(before.animationProfile);
+    // The Editor.* settings announce on their own aggregate
+    // (editorSettingsChanged), never on settingsChanged, unless the write
+    // stands in for a setter: an Editor.* setter fires its own signal and
+    // settingsChanged.
+    const bool editorMoved = emitChangedEditorSettings(before.editor, /*aggregate=*/!asSetter);
+    const bool hostMoved = emitChangedHostValues(before.hostValues);
+    const bool propertyMoved = emitChangedNotifyProperties(before.properties);
+    const bool anyMoved = propertyMoved || hostMoved || editorMoved || profileMoved;
+    if (propertyMoved || hostMoved || (asSetter && anyMoved)) {
+        Q_EMIT settingsChanged();
+    }
+    return anyMoved;
+}
+
 void Settings::discardKeys(const ConfigKeyList& keys)
 {
-    const AnimationProfileState animProfileBefore = animationProfileState();
-    const QVector<QVariant> before = snapshotNotifyProperties();
-    const QVector<QVariant> editorBefore = snapshotEditorSettings();
-    const QVector<QVariant> hostBefore = snapshotHostValues();
+    const KeyWriteState before = captureKeyWriteState();
     for (const ConfigKey& gk : keys) {
         // Only keys captured in the committed baseline (i.e. schema-declared) can
         // be reverted; a mistyped manifest entry would otherwise write a default-
@@ -1508,31 +1559,43 @@ void Settings::discardKeys(const ConfigKeyList& keys)
         if (m_store->readVariant(gk.first, gk.second) != *keyIt)
             m_store->write(gk.first, gk.second, *keyIt);
     }
-    normalizeScrollingColumnWidthValue();
-    emitAnimationProfileChangeIfMoved(animProfileBefore);
-    // The Editor.* settings announce on their own aggregate
-    // (editorSettingsChanged), never on settingsChanged.
-    emitChangedEditorSettings(editorBefore);
-    const bool hostChanged = emitChangedHostValues(hostBefore);
-    if (emitChangedNotifyProperties(before) || hostChanged)
-        Q_EMIT settingsChanged();
+    announceKeyWrites(before, /*asSetter=*/false);
 }
 
 void Settings::resetKeys(const ConfigKeyList& keys)
 {
-    const AnimationProfileState animProfileBefore = animationProfileState();
-    const QVector<QVariant> before = snapshotNotifyProperties();
-    const QVector<QVariant> editorBefore = snapshotEditorSettings();
-    const QVector<QVariant> hostBefore = snapshotHostValues();
+    const KeyWriteState before = captureKeyWriteState();
     for (const ConfigKey& gk : keys) {
         m_store->reset(gk.first, gk.second);
     }
-    normalizeScrollingColumnWidthValue();
-    emitAnimationProfileChangeIfMoved(animProfileBefore);
-    emitChangedEditorSettings(editorBefore);
-    const bool hostChanged = emitChangedHostValues(hostBefore);
-    if (emitChangedNotifyProperties(before) || hostChanged)
-        Q_EMIT settingsChanged();
+    announceKeyWrites(before, /*asSetter=*/false);
+}
+
+const PhosphorConfig::Schema& Settings::schema() const
+{
+    return m_store->schema();
+}
+
+QVariant Settings::value(const QString& group, const QString& key) const
+{
+    if (!m_store->schema().findKey(group, key)) {
+        return {};
+    }
+    return m_store->readVariant(group, key);
+}
+
+bool Settings::setValue(const QString& group, const QString& key, const QVariant& value)
+{
+    if (!m_store->schema().findKey(group, key)) {
+        qCWarning(lcConfig) << "setValue: the schema does not declare" << group << key;
+        return false;
+    }
+    if (m_hostKeys.contains(std::pair{group, key})) {
+        return setHostValue(group, key, value);
+    }
+    const KeyWriteState before = captureKeyWriteState();
+    m_store->write(group, key, value);
+    return announceKeyWrites(before, /*asSetter=*/true);
 }
 
 QVector<QVariant> Settings::snapshotHostValues() const

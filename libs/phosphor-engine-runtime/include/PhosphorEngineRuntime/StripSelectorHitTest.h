@@ -5,7 +5,7 @@
 
 // Pure classification math for the strip-mode zone selector hit-test:
 // rendered card rects + a cursor point → which drop target the popup is
-// offering. Split out of selector_strip.cpp so tests/unit/daemon can pin
+// offering. Split out of selector_strip.cpp so plasmazones/tests/daemon can pin
 // the gap/half/whole rules without a QML scene.
 //
 // Vocabulary (mirrors IPlacementEngine::DragInsertTarget through

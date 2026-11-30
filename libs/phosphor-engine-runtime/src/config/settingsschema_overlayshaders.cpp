@@ -46,7 +46,7 @@ OverlayShaderProfile boundedProfile(const OverlayShaderProfile& profile)
     // parameters along with an over-long id would be a second, coupled rule for
     // no gain: as a baseline an empty id is simply the unset default and the
     // leftover values are inert, and if the id is later corrected by hand the
-    // parameters are still there. tests/unit/config/settings/
+    // parameters are still there. plasmazones/tests/config/settings/
     // test_settings_overlay_shader_tree.cpp pins this.
     if (out.shaderId.size() > kMaxShaderStringChars) {
         out.shaderId.clear();

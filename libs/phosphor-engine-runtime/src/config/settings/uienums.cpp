@@ -91,7 +91,7 @@ P_STORE_SET_BOOL(setFilterLayoutsByAspectRatio, snappingBehaviorDisplayGroup, fi
 //
 // The on-disk group name `"Exclusions"` is INTENTIONALLY kept after the
 // UI moved these knobs into a card relabeled "Window filtering" on the
-// General page (see src/settings/qml/GeneralPage.qml). Renaming the
+// General page (see plasmazones/qml/settings/GeneralPage.qml). Renaming the
 // group would require a v4→v5 schema migration to remap every existing
 // user config without losing the preserved knobs — disproportionate
 // for a label change. The accessor name `exclusionsGroup()` keeps the

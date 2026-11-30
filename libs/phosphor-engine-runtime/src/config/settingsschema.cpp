@@ -97,7 +97,7 @@ PhosphorConfig::Schema buildSettingsSchema()
     appendScrollingSchema(s);
     appendScrollingZoneSelectorSchema(s);
     appendWindowsSchema(s);
-    // Unconditional even where USE_KDE_FRAMEWORKS=OFF compiles the feature
+    // Unconditional even where PLASMAZONES_USE_KDE_FRAMEWORKS=OFF compiles the feature
     // out: purgeStaleKeys deletes undeclared keys on save, so a guarded call
     // would wipe the workspace config an ON build on the same machine reads.
     appendWorkspacesSchema(s);

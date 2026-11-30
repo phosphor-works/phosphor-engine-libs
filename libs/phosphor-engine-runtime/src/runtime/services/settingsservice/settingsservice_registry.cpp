@@ -554,7 +554,7 @@ void SettingsService::initializeRegistry()
     // hypothetical: the original trio (AnimateFocusedOnly, PauseWhenIdle,
     // IdleTimeoutSec) was missing once, and because getSetting then answered an
     // unknown key with a valid empty string, PauseWhenIdle's default of true was
-    // being read back as false on every startup. tests/unit/dbus/
+    // being read back as false on every startup. plasmazones/tests/dbus/
     // test_settings_registry_contract.cpp is the tripwire for the next one.
     //
     // The effect fetches AnimateFocusedOnly, PauseWhenIdle, and

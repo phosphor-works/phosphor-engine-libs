@@ -10,7 +10,7 @@
 // appendWorkspacesShortcutKeys) are declared alongside every other
 // appendXxxSchema in settingsschema.h.
 //
-// Every row here is declared in every build, including USE_KDE_FRAMEWORKS=OFF
+// Every row here is declared in every build, including PLASMAZONES_USE_KDE_FRAMEWORKS=OFF
 // builds where the feature itself is compiled out. Settings::purgeStaleKeys
 // deletes whatever the schema does not declare, so guarding a row on the
 // build flavour would wipe a user's workspace configuration the first time an

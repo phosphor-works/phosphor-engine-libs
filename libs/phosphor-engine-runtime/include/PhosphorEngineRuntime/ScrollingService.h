@@ -354,7 +354,7 @@ public Q_SLOTS:
      * NOTE: no shipped component calls these four. They exist FOR external
      * scripting, like presetVocabularyJson below, and the only callers in the
      * tree are the contract tests and the nested-KWin regression probes under
-     * scripts/nested-kwin/regression/probes, which drive the width setters as
+     * PlasmaZones' tools/nested-kwin/regression/probes, which drive the width setters as
      * a script would.
      */
     void setColumnWidthProportion(const QString& screenId, double proportion);
@@ -645,7 +645,7 @@ public Q_SLOTS:
      *
      * NOTE: nothing in this tree calls it. It stays as part of the PUBLISHED
      * D-Bus read surface (declared in org.phosphor_works.Placement.Scrolling.xml, covered
-     * by tests/unit/dbus), for external clients that want to know which
+     * by plasmazones/tests/dbus), for external clients that want to know which
      * fractions the cycle shortcuts will walk. Do not re-justify it by naming
      * an in-tree caller; there is none.
      *

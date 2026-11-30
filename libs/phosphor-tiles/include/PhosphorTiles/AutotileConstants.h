@@ -19,7 +19,7 @@
  *
  * Non-algorithm consumers reach these symbols by including this header, either
  * directly (`plasmazones/src/dbus/autotileadaptor/config.cpp`) or through one in-tree base
- * of the same class (`plasmazones/src/config/configdefaults_appearance.h`, which is how
+ * of the same class (PlasmaZones' `libs/plasmazones-core/src/config/configdefaults_appearance.h`, which is how
  * ConfigDefaults sees them). There is no transitive re-export from
  * `core/types/constants.h` — that backward-source compatibility chain was removed so
  * unrelated layers no longer resolve the PhosphorTiles include path.
@@ -37,7 +37,7 @@ namespace AutotileDefaults {
 // Default values used by tiling primitives when no setting is supplied.
 // The application config layer surfaces these as the user-facing defaults
 // (see ConfigDefaults::autotile{SplitRatio,MasterCount,MaxWindows} in
-// plasmazones/src/config/configdefaults.h, which delegate here).
+// PlasmaZones' libs/plasmazones-core/src/config/configdefaults.h, which delegate here).
 constexpr qreal DefaultSplitRatio = 0.5; ///< 50/50 split when nothing else specified
 constexpr int DefaultMasterCount = 1; ///< Single master window
 constexpr int DefaultMaxWindows = 5; ///< Maximum tiled windows before overflow

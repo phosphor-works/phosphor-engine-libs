@@ -247,7 +247,7 @@ namespace JsonKeys {
 // namespace owns: fields `fetchScreens()` (src/settings/utils/screenprovider.cpp)
 // parses out of getScreenInfo, and the screen's scale and size in device
 // pixels, which the shared parseDaemonScreenScale
-// (plasmazones/src/common/daemonscreenscale.h) reads for both the layout
+// (PlasmaZones' libs/plasmazones-core/src/common/daemonscreenscale.h) reads for both the layout
 // editor and the settings app.  It does not cover the whole reply — the
 // connector name and the geometry sub-keys come from ZoneJsonKeys.
 //

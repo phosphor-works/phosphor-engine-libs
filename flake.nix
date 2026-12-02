@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Phosphor Works Team
+# SPDX-License-Identifier: LGPL-2.1-or-later
+
 {
   description = "LGPL Qt 6 window-placement engines: snap, tile and scroll engines, zones, workspaces and the engine runtime";
 

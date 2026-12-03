@@ -170,11 +170,23 @@ endif()
 
 # ─── Configure mode ──────────────────────────────────────────────────────────
 
+# A package build that builds phosphor-libs on its own, from the commit pinned
+# above, turns this on: the engine libraries then link that installed
+# phosphor-libs, and the tree is not built. Each library finds the packages it
+# links itself. The Nix package does this (nix/package.nix), so that
+# phosphor-libs is a derivation of its own, which CI caches. Nothing checks the
+# commit of the installed libraries: the build that installs them must take the
+# pin from this file.
+option(PHOSPHOR_LIBS_INSTALLED
+    "Link an installed phosphor-libs, built from the pinned commit, instead of building the pinned tree" OFF)
+
 # phosphor_engine_libs_add_phosphor_libs()
 #
 # Makes the phosphor-libs targets available, and leaves PHOSPHOR_LIBS_SOURCE_DIR
 # naming the tree in use. A macro, so CPM loads and sets its variables in the
-# caller's scope: call it from the top-level CMakeLists.
+# caller's scope: call it from the top-level CMakeLists. With
+# PHOSPHOR_LIBS_INSTALLED it only unpacks the pinned tree, for its CMake
+# modules (the install functions and the test helpers), and adds no target.
 macro(phosphor_engine_libs_add_phosphor_libs)
     # Asked of a target, not of PHOSPHOR_LIBS_CMAKE_DIR: that is a cache entry,
     # so it outlives the configure that set it, and a reconfigure would take a
@@ -197,7 +209,11 @@ macro(phosphor_engine_libs_add_phosphor_libs)
         set(_pel_dest "${_pel_root}/phosphor-libs-${PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_VERSION}")
         _phosphor_engine_libs_extract("${_pel_archive}" "${_pel_dest}"
             "${_pel_root}/.phosphor-libs-${PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_VERSION}-${_pel_have}")
-        add_subdirectory("${_pel_dest}" "${CMAKE_BINARY_DIR}/_deps/phosphor-libs-build")
+        if(PHOSPHOR_LIBS_INSTALLED)
+            set(PHOSPHOR_LIBS_CMAKE_DIR "${_pel_dest}/cmake")
+        else()
+            add_subdirectory("${_pel_dest}" "${CMAKE_BINARY_DIR}/_deps/phosphor-libs-build")
+        endif()
     else()
         if(NOT COMMAND CPMAddPackage)
             if(NOT DEFINED CPM_SOURCE_CACHE AND NOT DEFINED ENV{CPM_SOURCE_CACHE})
@@ -229,15 +245,24 @@ macro(phosphor_engine_libs_add_phosphor_libs)
         endif()
         set(PHOSPHOR_LIBS_GIT_REF "" CACHE STRING
             "Build phosphor-libs from this git branch, tag or commit instead of the pinned archive. Empty: the pin")
+        set(_pel_download_only)
+        if(PHOSPHOR_LIBS_INSTALLED)
+            set(_pel_download_only DOWNLOAD_ONLY YES)
+        endif()
         if(PHOSPHOR_LIBS_GIT_REF)
             CPMAddPackage(NAME phosphor-libs
                           GIT_REPOSITORY "https://github.com/phosphor-works/phosphor-libs.git"
                           GIT_TAG "${PHOSPHOR_LIBS_GIT_REF}"
-                          GIT_SHALLOW NO)
+                          GIT_SHALLOW NO
+                          ${_pel_download_only})
         else()
             CPMAddPackage(NAME phosphor-libs
                           URL "${PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_URL}"
-                          URL_HASH SHA256=${PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_SHA256})
+                          URL_HASH SHA256=${PHOSPHOR_ENGINE_LIBS_DEP_phosphor-libs_SHA256}
+                          ${_pel_download_only})
+        endif()
+        if(PHOSPHOR_LIBS_INSTALLED)
+            set(PHOSPHOR_LIBS_CMAKE_DIR "${phosphor-libs_SOURCE_DIR}/cmake")
         endif()
     endif()
     if(NOT PHOSPHOR_LIBS_CMAKE_DIR)

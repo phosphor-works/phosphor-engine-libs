@@ -30,7 +30,7 @@ concurrency:
 jobs:
   ci:
     name: CI
-    uses: phosphor-works/workspace/.github/workflows/cpp-ci.yml@v4
+    uses: phosphor-works/workspace/.github/workflows/cpp-ci.yml@nix-dep-cache
     with:
       pin-file: cmake/PhosphorEngineLibsDependencies.cmake
       # Run in the suite CI images of the packaging repository.
@@ -41,3 +41,5 @@ jobs:
         echo "Shared libraries: $libs"
         test "$libs" -gt 0 || { echo "::error::the package installed no libPhosphor*.so"; exit 1; }
         test -e result/lib/cmake/PhosphorEngineRuntime || { echo "::error::the package installed no PhosphorEngineRuntime CMake package"; exit 1; }
+        # phosphor-libs is a derivation of its own, which the package propagates.
+        grep -q -- '-phosphor-libs-' result/nix-support/propagated-build-inputs || { echo "::error::the package does not propagate phosphor-libs"; exit 1; }

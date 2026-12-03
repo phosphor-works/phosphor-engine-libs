@@ -97,6 +97,10 @@ were split out of phosphor-libs, with their history, in November 2026.
   also pins a phosphor-shader-packs commit (`PHOSPHOR_ENGINE_LIBS_TEST_DEPS`) and the glslang release that
   `phosphor_engine_libs_put_glslang_on_test_path()` puts on `PATH`. Luau and jsoncons come from phosphor-libs' own
   pins at that commit. `nix/package.nix` repeats the phosphor-libs and phosphor-shader-packs archives.
+- The Nix package builds the pinned phosphor-libs as a derivation of its own (`nix/phosphor-libs.nix`), links it
+  with `-DPHOSPHOR_LIBS_INSTALLED=ON` and propagates it. The tree is then only unpacked, for its CMake modules. A
+  library or tool here that links a phosphor-libs target finds its package first (`find_package(... CONFIG)` when
+  the target does not exist), or that build fails.
 - `-DCPM_phosphor-libs_SOURCE=<dir>` builds against a local phosphor-libs, `-DPHOSPHOR_LIBS_GIT_REF=<ref>` clones a
   branch or commit, and `-DPHOSPHOR_DEPS_ARCHIVES=<dir>` builds offline (fill it with
   `cmake -DPHOSPHOR_DEPS_FETCH=<dir> -P cmake/PhosphorEngineLibsDependencies.cmake`).

@@ -13,6 +13,15 @@
 # The validator sources are an object library, so that the tests link the same
 # objects the program runs.
 
+# The phosphor-libs packages it links, which the tree declares when it is added
+# and an installed phosphor-libs (PHOSPHOR_LIBS_INSTALLED) provides.
+foreach(_ppv_package PhosphorPaths PhosphorFsLoader PhosphorRendering PhosphorShaders PhosphorAnimation
+                     PhosphorSurface PhosphorPointer)
+    if(NOT TARGET ${_ppv_package}::${_ppv_package})
+        find_package(${_ppv_package} CONFIG REQUIRED)
+    endif()
+endforeach()
+
 add_library(phosphor_pack_validators OBJECT
     packvalidator_overlay.cpp
     packvalidator_animation.cpp

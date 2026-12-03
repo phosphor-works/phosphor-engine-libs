@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- The CMake option `PHOSPHOR_LIBS_INSTALLED` links an installed phosphor-libs, built from the pinned commit, instead
+  of building the pinned tree. The Nix package builds phosphor-libs as a derivation of its own, links it with this
+  option and propagates it, so the CI caches phosphor-libs. `phosphor-pack-validate` now finds the phosphor-libs
+  packages that it links.
+
 - `phosphor-engine-runtime`: `Settings::value()`, `setValue()` and `schema()` give generic access to every declared
   key. `setValue()` fires the same signals as the setter of the key. The new `valueChanged(group, key)` signal
   announces each key that moved, from any writer and from a reload. The range validators of the schema are

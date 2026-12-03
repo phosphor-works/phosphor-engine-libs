@@ -2,14 +2,22 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
 # The phosphor-engine-libs package: every engine library, its headers and its
-# CMake package files, built with the phosphor-libs commit
-# cmake/PhosphorEngineLibsDependencies.cmake pins, whose libraries the package
-# includes. The package builds and runs the test suite (phosphor-libs'
-# included) in the sandbox, and the flake's `checks.<system>.tests` is the same
-# derivation. `withTests = false` builds it with no tests.
+# CMake package files. It links the phosphor-libs commit that
+# cmake/PhosphorEngineLibsDependencies.cmake pins, which nix/phosphor-libs.nix
+# builds as a derivation of its own (passthru.phosphorLibs), and propagates it,
+# so that a consumer of the CMake packages finds the libraries that they need.
+# The package builds and runs the test suite in the sandbox, and the flake's
+# `checks.<system>.tests` is the same derivation. `withTests = false` builds it
+# with no tests.
+#
+# passthru.dependencies holds every derivation that the package builds from
+# pinned sources: phosphor-libs and the archives. The Nix job of the shared CI
+# caches it, so a run that changes only this repository builds only its
+# libraries.
 {
   lib,
   stdenv,
+  callPackage,
   fetchurl,
   linkFarm,
   cmake,
@@ -30,40 +38,44 @@
 let
   # The pinned phosphor-libs commit (cmake/PhosphorEngineLibsDependencies.cmake)
   # and the Luau and jsoncons archives that commit pins in its
-  # cmake/PhosphorDependencies.cmake, with the shader packs that the tests of
-  # both trees read when the tests are built. The two trees pin the same
-  # commit, so one archive serves both. The sandbox has no network, so they
+  # cmake/PhosphorDependencies.cmake, with the shader packs that the tests
+  # read when the tests are built. The sandbox has no network, so they
   # are fetched here as fixed-output derivations and handed to CMake as one
   # directory (PHOSPHOR_DEPS_ARCHIVES), each under the FILE name its pin gives
   # it. CMake checks each against the pin's hash again before unpacking it.
   # fetchurl, not fetchFromGitHub: the pin hashes the archive file itself.
+  phosphorLibsArchive = {
+    name = "phosphor-libs-03f78403efbcaf210c7782fd89a7831817b472d4.tar.gz";
+    path = fetchurl {
+      url = "https://github.com/phosphor-works/phosphor-libs/archive/03f78403efbcaf210c7782fd89a7831817b472d4.tar.gz";
+      # sha256 e4067066fa36cb65681f8d9c3d28da44ff8d6f4352c909b70d00c50a4d06fb07
+      hash = "sha256-5AZwZvo2y2VoH42cPSjaRP+Nb0NSyQm3DQDFCk0G+wc=";
+    };
+  };
+  # The Luau and jsoncons archives of the pinned phosphor-libs commit, which
+  # the phosphor-libs derivation builds.
+  phosphorLibsArchives = linkFarm "phosphor-libs-deps-archives" [
+    {
+      name = "luau-0.745.tar.gz";
+      path = fetchurl {
+        url = "https://github.com/luau-lang/luau/archive/refs/tags/0.745.tar.gz";
+        # sha256 53c22773bace6cabbabaead576fbc08d11a0317fce11a3dbf9d027dda6849248
+        hash = "sha256-U8Inc7rObKu6uurVdvvAjRGgMX/OEaPb+dAn3aaEkkg=";
+      };
+    }
+    {
+      name = "jsoncons-1.10.0.tar.gz";
+      path = fetchurl {
+        url = "https://github.com/danielaparker/jsoncons/archive/refs/tags/v1.10.0.tar.gz";
+        # sha256 c829350a2eece662beb378143e2ab1c1cbb07d703687bf168626665a8a7d8bc1
+        hash = "sha256-yCk1Ci7s5mK+s3gUPiqxwcuwfXA2h78WhiZmWop9i8E=";
+      };
+    }
+  ];
+  # The phosphor-libs archive, whose CMake modules (the install functions and
+  # the test helpers) this tree reads, and the shader packs of the tests.
   depsArchives = linkFarm "phosphor-engine-libs-deps-archives" (
-    [
-      {
-        name = "phosphor-libs-03f78403efbcaf210c7782fd89a7831817b472d4.tar.gz";
-        path = fetchurl {
-          url = "https://github.com/phosphor-works/phosphor-libs/archive/03f78403efbcaf210c7782fd89a7831817b472d4.tar.gz";
-          # sha256 e4067066fa36cb65681f8d9c3d28da44ff8d6f4352c909b70d00c50a4d06fb07
-          hash = "sha256-5AZwZvo2y2VoH42cPSjaRP+Nb0NSyQm3DQDFCk0G+wc=";
-        };
-      }
-      {
-        name = "luau-0.745.tar.gz";
-        path = fetchurl {
-          url = "https://github.com/luau-lang/luau/archive/refs/tags/0.745.tar.gz";
-          # sha256 53c22773bace6cabbabaead576fbc08d11a0317fce11a3dbf9d027dda6849248
-          hash = "sha256-U8Inc7rObKu6uurVdvvAjRGgMX/OEaPb+dAn3aaEkkg=";
-        };
-      }
-      {
-        name = "jsoncons-1.10.0.tar.gz";
-        path = fetchurl {
-          url = "https://github.com/danielaparker/jsoncons/archive/refs/tags/v1.10.0.tar.gz";
-          # sha256 c829350a2eece662beb378143e2ab1c1cbb07d703687bf168626665a8a7d8bc1
-          hash = "sha256-yCk1Ci7s5mK+s3gUPiqxwcuwfXA2h78WhiZmWop9i8E=";
-        };
-      }
-    ]
+    [ phosphorLibsArchive ]
     ++ lib.optionals withTests [
       {
         name = "phosphor-shader-packs-45011e148981bfdb9ba6990786bbad9009c4bcc1.tar.gz";
@@ -75,6 +87,15 @@ let
       }
     ]
   );
+
+  # phosphor-libs at the pinned commit, with the optional parts that the tree
+  # built here: KGlobalAccel (phosphor-shortcuts).
+  phosphorLibs = callPackage ./phosphor-libs.nix {
+    src = phosphorLibsArchive.path;
+    # The pinned commit.
+    version = lib.removeSuffix ".tar.gz" (lib.removePrefix "phosphor-libs-" phosphorLibsArchive.name);
+    archives = phosphorLibsArchives;
+  };
 in
 stdenv.mkDerivation {
   pname = "phosphor-engine-libs";
@@ -106,13 +127,12 @@ stdenv.mkDerivation {
     # phosphor-surfaces uses it when Qt has Vulkan, as nixpkgs' Qt does.
     vulkan-headers
     # Optional lookups, so the package builds the code they switch on:
-    # PlasmaActivities (phosphor-workspaces) here, and in phosphor-libs
-    # KGlobalAccel (phosphor-shortcuts) and Kirigami (phosphor-control's
-    # tests).
-    kdePackages.kglobalaccel
+    # PlasmaActivities (phosphor-workspaces).
     kdePackages.plasma-activities
-    kdePackages.kirigami
   ];
+
+  # The CMake packages of the engine libraries find those of phosphor-libs.
+  propagatedBuildInputs = [ phosphorLibs ];
 
   # dbus-run-session gives each test a private session bus
   # (cmake/PhosphorTestIsolation.cmake). glslang compiles the compositor's
@@ -126,6 +146,7 @@ stdenv.mkDerivation {
     "-DCMAKE_BUILD_TYPE=Release"
     "-DBUILD_TESTING=${if withTests then "ON" else "OFF"}"
     "-DPHOSPHOR_DEPS_ARCHIVES=${depsArchives}"
+    "-DPHOSPHOR_LIBS_INSTALLED=ON"
     "-DKDE_INSTALL_QTPLUGINDIR=${placeholder "out"}/${qt6.qtbase.qtPluginPrefix}"
     "-DKDE_INSTALL_QMLDIR=${placeholder "out"}/${qt6.qtbase.qtQmlPrefix}"
   ];
@@ -153,6 +174,20 @@ stdenv.mkDerivation {
     export HOME="$(mktemp -d)"
     export CTEST_OUTPUT_ON_FAILURE=1
   '';
+
+  passthru = {
+    inherit phosphorLibs;
+    dependencies = linkFarm "phosphor-engine-libs-dependencies" [
+      {
+        name = "phosphor-libs";
+        path = phosphorLibs;
+      }
+      {
+        name = "archives";
+        path = depsArchives;
+      }
+    ];
+  };
 
   meta = {
     description = "LGPL Qt 6 window-placement engines: snap, tile and scroll engines, zones, workspaces and the engine runtime";

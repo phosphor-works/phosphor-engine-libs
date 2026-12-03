@@ -213,6 +213,12 @@ public:
     {
         m_sessionPresentable = presentable;
     }
+    /// The time the desktop session started, on the steady clock, or
+    /// std::nullopt when it is not known. For LoginPhaseDuration after it, a
+    /// window that opens may be restored to its app's snapped record on
+    /// another monitor (WindowTrackingService::setSessionStart). Call it after
+    /// init().
+    void setSessionStart(std::optional<std::chrono::steady_clock::time_point> start);
     /// The system is about to sleep (@p goingToSleep) or has resumed. The
     /// overlay's shader clock restarts on resume.
     void prepareForSleep(bool goingToSleep);

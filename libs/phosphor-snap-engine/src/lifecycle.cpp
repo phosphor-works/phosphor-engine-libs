@@ -10,6 +10,7 @@
 #include <PhosphorSnapEngine/ISnapSettings.h>
 #include <PhosphorZones/LayoutRegistry.h>
 #include <PhosphorZones/LayoutUtils.h>
+#include <PhosphorIdentity/VirtualScreenId.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorScreens/Manager.h>
 #include "snapenginelogging.h"
@@ -202,6 +203,11 @@ SnapResult SnapEngine::resolveWindowRestore(const QString& windowId, const QStri
     // virtual screen of the SAME output that snaps too (the reopen contract;
     // the shared predicate refuses the window's own record and other outputs).
     // A re-entry never re-snaps a window snap already tracks as floating.
+    // A genuine open in the login phase may also take a sibling's record
+    // snapped on another connected output (the login exception, #1381): KWin
+    // opened the window on its fallback output, not where the user keeps it.
+    const bool loginOpen =
+        reason == PhosphorEngine::RestoreReason::Open && m_loginPhasePredicate && m_loginPhasePredicate();
     const auto snappedRecordRestorable = [&](const WindowPlacement& p) {
         if (reason != PhosphorEngine::RestoreReason::Open && isFloating(windowId)) {
             return false;
@@ -209,10 +215,18 @@ SnapResult SnapEngine::resolveWindowRestore(const QString& windowId, const QStri
         if (p.screenId.isEmpty() || p.screenId == screenId) {
             return recordedSnapScreenIsSnapping(p);
         }
-        return PhosphorEngine::pendingCrossScreenSnapRestore(p, windowId, screenId,
-                                                             [&](const QString& rec, int desktop, const QString&) {
-                                                                 return screenIsSnapping(rec, desktop);
-                                                             });
+        const auto recordSnaps = [&](const QString& rec, int desktop, const QString&) {
+            return screenIsSnapping(rec, desktop);
+        };
+        if (PhosphorEngine::pendingCrossScreenSnapRestore(p, windowId, screenId, recordSnaps)) {
+            return true;
+        }
+        // Permissive without a screen manager (the unit-test path).
+        const PhosphorScreens::ScreenManager* mgr = m_windowTracker ? m_windowTracker->screenManager() : nullptr;
+        const auto connected = [mgr](const QString& rec) {
+            return !mgr || mgr->physicalScreenFor(rec).isValid();
+        };
+        return loginOpen && PhosphorEngine::loginCrossOutputSnapRestore(p, windowId, screenId, connected, recordSnaps);
     };
 
     // Screen-mode gate (BEFORE the store branch). A window opening on a screen
@@ -366,6 +380,8 @@ SnapResult SnapEngine::resolveWindowRestore(const QString& windowId, const QStri
                 // another virtual screen of the same output that snaps too. A
                 // record on another monitor stays for an instance that opens
                 // there; a window that opens elsewhere is left where KWin put it.
+                // The exception is a login open (#1381), which may take a
+                // sibling's record on another connected monitor that snaps.
                 // A FLOATED position is screen-local (the gate below).
                 if (p.slotFor(engineId()).state == WindowPlacement::stateSnapped()) {
                     return snappedRecordRestorable(p);
@@ -568,6 +584,11 @@ SnapResult SnapEngine::resolveWindowRestore(const QString& windowId, const QStri
                             ensureStateForKey(restoreKey);
                             m_states.addMembership(canonicalWindowId(windowId), restoreKey);
                             seedPersistedDesktopZones(windowId, slot, restoreScreen, restoreDesktop, restoreActivity);
+                        }
+                        if (!PhosphorIdentity::VirtualScreenId::samePhysical(restoreScreen, screenId)) {
+                            qCInfo(PhosphorSnapEngine::lcSnapEngine)
+                                << "resolveWindowRestore: login open of" << windowId << "on" << screenId
+                                << "restores its app's snapped record on" << restoreScreen;
                         }
                         qCInfo(PhosphorSnapEngine::lcSnapEngine) << "resolveWindowRestore: placement(snapped) for"
                                                                  << windowId << "->" << geo << "freeGeo=" << freeGeo;

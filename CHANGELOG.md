@@ -90,6 +90,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-placement`, `phosphor-snap-engine`: in the first 60 seconds of a desktop session, a window that opens on a
+  monitor where KWin put it before any window had focus is restored to its app's snapped record on another connected
+  monitor that snaps. The open claim takes the newest record of the app, on either monitor.
+  `WindowTrackingService::setSessionStart()`, `inLoginPhase()` and `LoginPhaseDuration`,
+  `SnapEngine::setLoginPhasePredicate()`, `EngineRuntime::setSessionStart()` and
+  `PhosphorEngine::loginCrossOutputSnapRestore()` are new. With no session start, nothing changes.
+  ([PlasmaZones#1381](https://github.com/phosphor-works/PlasmaZones/issues/1381))
+
 - `phosphor-engine-runtime`: the size an engine restores when a floated window reopens (`sizeRestoreRequested`) follows
   the same policy as the move back to the old position: the mode's `RestoreFloatedWindowsOnLogin` setting and any
   `RestorePosition` rule. It was applied in every case, so a window came back at its old size with the setting off.

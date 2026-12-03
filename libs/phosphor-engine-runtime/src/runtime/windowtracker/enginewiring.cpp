@@ -125,6 +125,7 @@ void WindowTracker::setEngines(PhosphorEngine::PlacementEngineBase* snapEngine,
         m_cachedSnapEngine->setShouldRestorePredicate({});
         m_cachedSnapEngine->setRestorePositionPredicate({});
         m_cachedSnapEngine->setManagedRestorePredicate({});
+        m_cachedSnapEngine->setLoginPhasePredicate({});
         m_cachedSnapEngine->setExclusionQueryProvider({});
         m_cachedSnapEngine->setExclusionAdmission({});
         m_cachedSnapEngine->setFloatPredicate({});
@@ -224,6 +225,12 @@ void WindowTracker::setEngines(PhosphorEngine::PlacementEngineBase* snapEngine,
         // global setting decides. Engine stays settings-agnostic.
         snap->setManagedRestorePredicate([this](const QString& windowId) -> bool {
             return shouldRestoreToZoneOnLogin(windowId);
+        });
+
+        // The login phase (#1381), read from the service so the engine's
+        // accept and the open claim give the same answer.
+        snap->setLoginPhasePredicate([this]() -> bool {
+            return m_service && m_service->inLoginPhase();
         });
 
         // Full-query exclusion provider. The snap engine owns the Exclude rule

@@ -227,6 +227,24 @@ public:
         m_managedRestorePredicate = std::move(predicate);
     }
 
+    /**
+     * @brief Whether the desktop session is in its login phase.
+     *
+     * On a genuine open in the login phase, `resolveWindowRestore` may restore
+     * a sibling's record snapped on another connected output
+     * (PhosphorEngine::loginCrossOutputSnapRestore, #1381). The daemon wires
+     * it to WindowTrackingService::inLoginPhase, the same answer the open
+     * claim reads. When UNSET (default), no open is a login open.
+     */
+    using LoginPhasePredicate = std::function<bool()>;
+
+    /// Inject the login-phase gate (see LoginPhasePredicate). Same lifetime contract as
+    /// setRestorePositionPredicate: clear with `{}` before destroying any captured state.
+    void setLoginPhasePredicate(LoginPhasePredicate predicate)
+    {
+        m_loginPhasePredicate = std::move(predicate);
+    }
+
     /// The daemon's live mode resolver (its ScreenModeRouter, an unclaimed tiling mode downgraded to Snapping).
     /// isActiveOnScreen, isSnapModeScreen, the capture gate and isTilingOutput consult it, so a screen ENTERING a
     /// tiling mode can still presave its snap state, which the raw cascade would refuse. Unset, isActiveOnScreen
@@ -1311,6 +1329,7 @@ private:
     // and each type's doc above says what an empty one means.
     RestorePositionPredicate m_restorePositionPredicate{};
     ManagedRestorePredicate m_managedRestorePredicate{};
+    LoginPhasePredicate m_loginPhasePredicate{};
     LiveModeResolver m_liveModeResolver{};
     FloatPredicate m_floatPredicate{};
     UnfloatFallbackPredicate m_unfloatFallbackPredicate{};

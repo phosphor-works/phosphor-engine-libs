@@ -24,6 +24,7 @@
 #include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include <PhosphorEngineRuntime/WindowTracker.h>
+#include <PhosphorPlacement/WindowTrackingService.h>
 #include <PhosphorEngineRuntime/DragResolver.h>
 #include <PhosphorEngineRuntime/AutotileService.h>
 #include <PhosphorEngineRuntime/TilingService.h>
@@ -164,6 +165,13 @@ void EngineRuntime::start()
     // the startup OSD that finalizeStartup() is responsible for.
     m_running = true;
     // NOTE: daemonReady() is emitted by finalizeStartup() — do NOT emit again here.
+}
+
+void EngineRuntime::setSessionStart(std::optional<std::chrono::steady_clock::time_point> start)
+{
+    if (m_windowTracker && m_windowTracker->service()) {
+        m_windowTracker->service()->setSessionStart(start);
+    }
 }
 
 void EngineRuntime::stop()

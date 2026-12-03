@@ -29,6 +29,7 @@
 #include <QStringList>
 #include <QUuid>
 
+#include <chrono>
 #include <functional>
 #include <optional>
 #include <utility>
@@ -187,8 +188,23 @@ public:
     /// own record, else the newest sibling record that engine can restore on
     /// this output (managed and in its mode, or floating with a free geometry
     /// on this very screen). An empty engine id applies no engine predicate.
+    ///
+    /// In the login phase (inLoginPhase), a snap opener may also claim a
+    /// sibling's record snapped on another connected output that still snaps
+    /// (PhosphorEngine::loginCrossOutputSnapRestore). The newest candidate
+    /// wins, as it does on the opening output.
     std::optional<PhosphorEngine::WindowPlacement>
     claimPlacementForOpen(const QString& windowId, const QString& openingScreenId, const QString& openingEngineId);
+
+    /// How long after the start of the desktop session an open counts as a
+    /// login open, for the login exception of the reopen contract.
+    static constexpr std::chrono::seconds LoginPhaseDuration{60};
+    /// The time the desktop session started, on the steady clock. The daemon
+    /// sets it from plasma-workspace.target. std::nullopt (the default) means
+    /// that the start is not known, and then no open is a login open.
+    void setSessionStart(std::optional<std::chrono::steady_clock::time_point> start);
+    /// Whether the session started less than LoginPhaseDuration ago.
+    bool inLoginPhase() const;
 
     /// Downgrade managed slots recorded against a different screen: when @p recordedScreenId does not match
     /// @p closeScreenId, every snapped/tiled slot in @p placement becomes plain floating with its zone ids, order
@@ -1113,6 +1129,8 @@ private:
     // are Daemon unique_ptr members, destroyed before ~QObject deletes the adaptor and this service.
     QPointer<PhosphorEngine::WindowRegistry> m_windowRegistry;
     QPointer<PhosphorScreens::ScreenManager> m_screenManager;
+    /// See setSessionStart.
+    std::optional<std::chrono::steady_clock::time_point> m_sessionStart;
     QPointer<PhosphorEngine::PlacementEngineBase> m_snapEngine;
     AutotileModePredicate m_autotileModePredicate{};
     EngineTiledPredicate m_engineTiledPredicate{};

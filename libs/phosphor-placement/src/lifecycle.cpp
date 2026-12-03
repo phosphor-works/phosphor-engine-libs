@@ -613,6 +613,12 @@ WindowTrackingService::claimPlacementForOpen(const QString& windowId, const QStr
     using Mode = PhosphorZones::AssignmentEntry::Mode;
     const QString appId = currentAppIdFor(windowId);
     std::function<bool(const WindowPlacement&)> restorableHere;
+    // The login exception (#1381): a snap opener in the login phase may also
+    // claim a sibling's record snapped on another connected output. The store's
+    // output filter would drop such a record before restorableHere sees it, so
+    // the filter is left to restorableHere, which keeps every other record on
+    // the opening output exactly as the filter does.
+    bool loginCrossOutput = false;
     if (!openingEngineId.isEmpty()) {
         const QLatin1String engine = openingEngineId == WindowPlacement::autotileEngineId()
             ? WindowPlacement::autotileEngineId()
@@ -627,14 +633,23 @@ WindowTrackingService::claimPlacementForOpen(const QString& windowId, const QStr
         const auto inMode = [this, mode](const QString& screenId, int desktop, const QString& activity) {
             return !m_layoutManager || m_layoutManager->modeForScreen(screenId, desktop, activity) == mode;
         };
+        loginCrossOutput = engine == WindowPlacement::snapEngineId() && inLoginPhase();
+        // Permissive without a screen manager (tests), like the mode gate.
+        const auto connected = [this](const QString& screenId) {
+            return !m_screenManager || m_screenManager->physicalScreenFor(screenId).isValid();
+        };
         restorableHere = [=](const WindowPlacement& p) {
             const auto slot = p.slotFor(engine);
             if (slot.state == managed) {
                 if (p.screenId.isEmpty() || p.screenId == openingScreenId) {
                     return p.screenId.isEmpty() || inMode(p.screenId, p.virtualDesktop, p.activity);
                 }
-                return PhosphorEngine::pendingCrossScreenManagedRestore(p, engine, managed, windowId, openingScreenId,
-                                                                        inMode);
+                if (PhosphorEngine::pendingCrossScreenManagedRestore(p, engine, managed, windowId, openingScreenId,
+                                                                     inMode)) {
+                    return true;
+                }
+                return loginCrossOutput
+                    && PhosphorEngine::loginCrossOutputSnapRestore(p, windowId, openingScreenId, connected, inMode);
             }
             // A float is screen-local: only on this very screen, and only with a
             // free geometry the window can float back to here.
@@ -643,7 +658,18 @@ WindowTrackingService::claimPlacementForOpen(const QString& windowId, const QStr
                 && p.freeGeometryFor(openingScreenId).isValid();
         };
     }
-    return placementStore().claimForOpen(windowId, appId, openingScreenId, restorableHere);
+    return placementStore().claimForOpen(windowId, appId, loginCrossOutput ? QString() : openingScreenId,
+                                         restorableHere);
+}
+
+void WindowTrackingService::setSessionStart(std::optional<std::chrono::steady_clock::time_point> start)
+{
+    m_sessionStart = start;
+}
+
+bool WindowTrackingService::inLoginPhase() const
+{
+    return m_sessionStart && std::chrono::steady_clock::now() - *m_sessionStart < LoginPhaseDuration;
 }
 
 PhosphorEngine::WindowRegistry* WindowTrackingService::windowRegistry() const

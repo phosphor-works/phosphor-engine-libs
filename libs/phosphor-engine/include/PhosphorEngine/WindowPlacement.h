@@ -571,6 +571,34 @@ bool pendingCrossScreenSnapRestore(const WindowPlacement& p, const QString& open
                                             std::forward<IsSnappingMode>(isSnappingMode));
 }
 
+/// The login exception to the reopen contract (#1381). Until the first window
+/// of a session takes focus, KWin opens new windows on its fallback output
+/// (KDE bug 500904). An autostarted app can thus open on a monitor where it
+/// has no record while its snapped record is on another one. During the login
+/// phase, a FIFO record (another instance of the app) snapped on ANOTHER KWin
+/// output may restore there, when that output is connected (@p isConnected)
+/// and the record's context still snaps (@p isSnappingMode). The window's own
+/// record never qualifies: on another screen it is a leave
+/// (ownRecordLeftScreen). Callers ask only for a genuine open in the login
+/// phase.
+template<typename IsConnected, typename IsSnappingMode>
+bool loginCrossOutputSnapRestore(const WindowPlacement& p, const QString& openingWindowId,
+                                 const QString& openingScreenId, IsConnected&& isConnected,
+                                 IsSnappingMode&& isSnappingMode)
+{
+    if (p.slotFor(WindowPlacement::snapEngineId()).state != WindowPlacement::stateSnapped()) {
+        return false;
+    }
+    if (p.screenId.isEmpty() || openingScreenId.isEmpty()
+        || PhosphorIdentity::VirtualScreenId::samePhysical(p.screenId, openingScreenId)) {
+        return false;
+    }
+    if (PhosphorIdentity::WindowId::sameWindowInstance(p.windowId, openingWindowId)) {
+        return false;
+    }
+    return isConnected(p.screenId) && isSnappingMode(p.screenId, p.virtualDesktop, p.activity);
+}
+
 /// Whether a window's OWN record names a different screen than the one it is
 /// opening on while some engine still holds a live slot for it: the "left its
 /// screen" test of the reopen contract. Exact (virtual-screen level) compare.

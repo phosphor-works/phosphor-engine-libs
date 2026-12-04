@@ -92,6 +92,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: a window that closes on a scrolling or autotile screen before its engine adopted it,
+  with no placement record of its own, leaves no record. At login, an app's splash screen that opened while the
+  daemon started and closed before the engine took it left a floating record, and the app's main window took that
+  record and floated instead of taking a column or a tile.
+  ([PlasmaZones#1387](https://github.com/phosphor-works/PlasmaZones/issues/1387))
 - `phosphor-scroll-engine`: with crop mode off, a column that is partly past a screen edge is resized or parked only
   when another output lies past that edge. Past a free edge it keeps its true rect. On a single screen, a column whose
   minimum size was larger than its part on screen parked although most of it was visible, and its neighbor was resized

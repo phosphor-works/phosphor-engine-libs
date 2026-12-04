@@ -1861,8 +1861,10 @@ private:
     bool m_alwaysCenterSingleColumn = false;
     /// Crop mode: keep TRUE rects for partial edge columns and rely on the
     /// effect forcing GL composition + per-output culling to crop the
-    /// overhang. When false (default) the emit loop clamps the rect at the
-    /// screen edge instead, which no present path can bypass.
+    /// overhang. When false the emit loop clamps the rect at each screen edge
+    /// with another output past it instead, which no present path can bypass.
+    /// Seeded false, the clamp, until refreshConfigFromSettings reads the
+    /// setting (on by default).
     bool m_cropStraddlers = false;
     /// Edge auto-scroll cache (refreshConfigFromSettings). Seeded from the
     /// IScrollSettings defaults rather than from repeated literals: those
@@ -2443,11 +2445,11 @@ private:
     /// than it, a park included, and says so (reportCommittedSize hears a settled answer equal to the offer
     /// along the strip): that is an answer to the park itself rather than silence, and one that crossed a
     /// newer batch is refused at the whole-tile gate like any other. A tile the stack clamp shortens keeps the
-    /// memory for as long as the overflow clamps it. @p screenRect and @p parkTop are the emit loop's park
-    /// bounds.
+    /// memory for as long as the overflow clamps it. @p screenRect, @p parkTop and @p otherScreens are the
+    /// emit loop's park bounds.
     void endStalePeeks(const ScrollStrip& strip, const ResolvedStrip& resolved,
                        const PhosphorEngine::PlacementStateKey& key, const ScrollLayoutParams& params,
-                       const QRect& screenRect, int parkTop);
+                       const QRect& screenRect, int parkTop, const std::optional<QList<QRect>>& otherScreens);
     /// Which extent of a tile everyOtherColumnOffers measures: its offer along the strip, or its share of its
     /// column across it.
     enum class OfferAxis : quint8 {

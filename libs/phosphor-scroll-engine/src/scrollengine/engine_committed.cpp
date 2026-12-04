@@ -492,7 +492,7 @@ bool ScrollEngine::settleCommittedCrossFloor(const ScrollStrip& strip, const Pho
 
 void ScrollEngine::endStalePeeks(const ScrollStrip& strip, const ResolvedStrip& resolved,
                                  const PhosphorEngine::PlacementStateKey& key, const ScrollLayoutParams& params,
-                                 const QRect& screenRect, int parkTop)
+                                 const QRect& screenRect, int parkTop, const std::optional<QList<QRect>>& otherScreens)
 {
     // Off, nothing reads the memory, and ending it would discard what the
     // client said before the setting comes back.
@@ -563,8 +563,8 @@ void ScrollEngine::endStalePeeks(const ScrollStrip& strip, const ResolvedStrip& 
             // answer that crossed a newer batch is refused at its whole-tile
             // gate like any other. A tile the stack clamp shortens keeps the
             // memory for as long as the overflow clamps it.
-            const Detail::ParkInputs whatIf = Detail::parkInputsFor(tile, column, params, screenRect, parkTop,
-                                                                    strip.windowMinimumSize(tile.windowId));
+            const Detail::ParkInputs whatIf = Detail::parkInputsFor(
+                tile, column, params, screenRect, parkTop, otherScreens, strip.windowMinimumSize(tile.windowId));
             if (Detail::resolveTilePlacement(whatIf, QString()).rect.size() != tile.rect.size()) {
                 continue;
             }

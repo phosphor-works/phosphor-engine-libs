@@ -6,6 +6,7 @@
 #include <PhosphorScrollEngine/ScrollTypes.h>
 #include <PhosphorScrollEngine/StripAxis.h>
 
+#include <QList>
 #include <QRect>
 #include <QSize>
 #include <QString>
@@ -41,6 +42,12 @@ struct ParkInputs
     QRect columnRect;
     QRect workArea;
     QRect screenRect;
+    /// The rects of every OTHER output, or nullopt when the engine does not
+    /// know the topology. The main-axis straddle clamp reads it: an overhang
+    /// that lands on no other output is shown nowhere, so the column keeps its
+    /// true rect there. Unknown counts as a neighbor on every side, which
+    /// keeps the clamp.
+    std::optional<QList<QRect>> otherScreens;
     /// The window's declared minimum frame size, raised along the strip to the last
     /// extent the client committed to its whole tile (the engine's peek
     /// memory, ScrollEngine::committedPeekPx), or a null size when minimum
@@ -58,14 +65,16 @@ struct ParkInputs
 };
 
 /// The ParkInputs of @p tile in @p column under @p params, parked at
-/// @p parkTop and clamped to @p screenRect, with @p tileMin as its minimum
-/// (ParkInputs::tileMin says what that holds). The one builder for both
+/// @p parkTop and clamped to @p screenRect where its overhang would land on
+/// one of @p otherScreens, with @p tileMin as its minimum
+/// (ParkInputs::tileMin and ParkInputs::otherScreens say what those hold). The one builder for both
 /// readers of the decision: applyLayout's emit loop, which commits it, and
 /// ScrollEngine::endStalePeeks, which asks what it would be without the peek
 /// memory. Built apart, the question could drift from the placement it asks
 /// about.
 ParkInputs parkInputsFor(const ResolvedTile& tile, const ResolvedColumn& column, const ScrollLayoutParams& params,
-                         const QRect& screenRect, int parkTop, const QSize& tileMin);
+                         const QRect& screenRect, int parkTop, const std::optional<QList<QRect>>& otherScreens,
+                         const QSize& tileMin);
 
 /// The decision. The caller owns m_parkedScrollEdge and applies @ref
 /// rememberedEdge to it, which keeps this function pure and testable.

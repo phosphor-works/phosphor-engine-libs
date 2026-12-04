@@ -47,11 +47,10 @@ static_assert(ConfigDefaults::scrollingKeepFloatingAbove() == ISettings::Scrolli
 static_assert(ConfigDefaults::scrollingKeepFloatingAbove() == ConfigDefaults::autotileKeepFloatingAbove(),
               "scrollingKeepFloatingAbove must match the autotileKeepFloatingAbove canonical");
 // IScrollSettings (the LGPL engine interface) carries its own defaulted
-// getter for crop mode, returning `false` — the safe clamp for every
-// implementor that has not heard of the option. Same duplication class,
-// same pin, different interface and direction.
-static_assert(!ConfigDefaults::scrollingCropStraddlers(),
-              "IScrollSettings::scrollingCropStraddlers defaults to false — update it with this default");
+// getter for crop mode, returning `true`. Same duplication class, same pin,
+// different interface and direction.
+static_assert(ConfigDefaults::scrollingCropStraddlers(),
+              "IScrollSettings::scrollingCropStraddlers defaults to true — update it with this default");
 // Same-app tab grouping carries the defaulted getter on BOTH interfaces
 // (ISettings for the D-Bus registry, IScrollSettings for the engine), each
 // answering false. The ISettings side is a named constant and compared both

@@ -34,8 +34,7 @@ public:
     /// GLOBAL ONLY: unlike its Scrolling.Behavior siblings this toggle has no
     /// per-context rule channel (no SetScroll* action, no per-screen override
     /// key), so it cannot be scoped to one screen or desktop. DEFAULTED, not
-    /// pure, for the same reason scrollingCropStraddlers is: off is the
-    /// answer for every implementor that has not heard of the option,
+    /// pure: off is the answer for every implementor that has not heard of the option,
     /// including the test stubs, and it reproduces the behaviour that existed
     /// before the setting. Pinned to ConfigDefaults by a static_assert in
     /// settings/scrolling.cpp.
@@ -81,14 +80,14 @@ public:
     virtual int scrollingCenterFocusedColumn() const = 0;
     virtual bool scrollingAlwaysCenterSingleColumn() const = 0;
     /// Crop mode for partial edge columns (see ConfigDefaults). DEFAULTED,
-    /// not pure: the safe clamp is the answer for every implementor that has
-    /// not heard of the option, including the test stubs.
+    /// not pure, and on, as the config default is. Pinned to ConfigDefaults by
+    /// a static_assert in settings/scrolling.cpp.
     virtual bool scrollingCropStraddlers() const
     {
-        return false;
+        return true;
     }
     /// Which way the strip runs: 0 auto (from the work area), 1 horizontal,
-    /// 2 vertical. DEFAULTED for the same reason cropStraddlers is — auto is
+    /// 2 vertical. DEFAULTED: auto is
     /// the answer for every implementor that has not heard of the option,
     /// including the test stubs, and it reproduces the behaviour that existed
     /// before the setting.
@@ -128,7 +127,7 @@ public:
     //
     // niri's dnd-edge-view-scroll: holding a dragged window near either
     // screen edge scrolls the strip so an off-screen column can be reached.
-    // DEFAULTED, not pure, like scrollingCropStraddlers — niri's own
+    // DEFAULTED, not pure: niri's own
     // defaults are the right answer for every implementor that has not
     // heard of the option, the test stubs included.
 

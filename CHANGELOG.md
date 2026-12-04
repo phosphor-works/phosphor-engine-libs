@@ -87,8 +87,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   the workspace superbuild that adds the tree with `BUILD_TESTING` on no longer builds them.
 - Builds on phosphor-libs `bf8bf88b`, which installs the licence notices of the Wayland protocols that
   phosphor-wayland compiles in (phosphor-works/PlasmaZones#1193).
+- `phosphor-engine-runtime`: `scrollingCropStraddlers` is on by default, and so is the `IScrollSettings` getter.
+  ([PlasmaZones#1375](https://github.com/phosphor-works/PlasmaZones/issues/1375))
 
 ### Fixed
+
+- `phosphor-scroll-engine`: with crop mode off, a column that is partly past a screen edge is resized or parked only
+  when another output lies past that edge. Past a free edge it keeps its true rect. On a single screen, a column whose
+  minimum size was larger than its part on screen parked although most of it was visible, and its neighbor was resized
+  at each focus change. An engine that does not know the other outputs keeps the clamp at each edge.
+  ([PlasmaZones#1375](https://github.com/phosphor-works/PlasmaZones/issues/1375))
 
 - `phosphor-placement`, `phosphor-snap-engine`: in the first 60 seconds of a desktop session, a window that opens on a
   monitor where KWin put it before any window had focus is restored to its app's snapped record on another connected

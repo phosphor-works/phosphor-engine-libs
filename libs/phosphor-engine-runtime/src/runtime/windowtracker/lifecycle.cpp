@@ -340,11 +340,28 @@ void WindowTracker::captureWindowPlacement(const QString& windowId, const QStrin
         // every mode, so it may only stop a record from being created, never
         // freeze one another mode wrote. Asked against the live frame, which is
         // still in the shadow here.
-        if (m_cachedSnapEngine && !m_service->placementStore().peekExact(windowId)
-            && m_cachedSnapEngine->isWindowExcluded(windowId, authoritativeScreen)) {
-            qCDebug(lcDbusWindow) << "captureWindowPlacement: no float-back for" << windowId
-                                  << "— excluded from placement, with no record of its own";
-            return;
+        //
+        // A window with no record of its own that closes on a scrolling or an
+        // autotile screen is refused too (#1387). Such an engine captures every
+        // window it tracks, floating ones included, before this branch, so this
+        // window closed without its engine. Typically it opened while the daemon
+        // started (a login restore) and closed before the engine adopted it, as
+        // Vesktop's splash does. Recorded here, it became a floating record with
+        // a free frame, and the app's main window opening next took it as a
+        // reopen and floated instead of taking a column or a tile. The cost is
+        // only that a window which never had a record does not get one.
+        if (!m_service->placementStore().peekExact(windowId)) {
+            if (m_service->owningModeEngineId(windowId, authoritativeScreen)
+                != PhosphorEngine::WindowPlacement::snapEngineId()) {
+                qCDebug(lcDbusWindow) << "captureWindowPlacement: no float-back for" << windowId
+                                      << "— closed on a tiling screen before its engine adopted it";
+                return;
+            }
+            if (m_cachedSnapEngine && m_cachedSnapEngine->isWindowExcluded(windowId, authoritativeScreen)) {
+                qCDebug(lcDbusWindow) << "captureWindowPlacement: no float-back for" << windowId
+                                      << "— excluded from placement, with no record of its own";
+                return;
+            }
         }
         const QRect frame = m_frameGeometry.value(shadowWindowId(windowId));
         // The managed-frame refusal, as in the primary capture path: a window tiled

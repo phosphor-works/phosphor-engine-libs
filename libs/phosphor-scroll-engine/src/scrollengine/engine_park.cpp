@@ -23,16 +23,34 @@ QString trailingEdge(StripAxis axis)
     return axis.isHorizontal() ? QStringLiteral("right") : QStringLiteral("bottom");
 }
 
+/// Whether @p overhang, the part of a rect past one edge of its screen, lands
+/// on another output. Unknown topology answers yes, so the caller keeps the
+/// clamp.
+bool overhangLandsOnAnOutput(const QRect& overhang, const std::optional<QList<QRect>>& otherScreens)
+{
+    if (!otherScreens) {
+        return true;
+    }
+    for (const QRect& other : *otherScreens) {
+        if (other.intersects(overhang)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 ParkInputs parkInputsFor(const ResolvedTile& tile, const ResolvedColumn& column, const ScrollLayoutParams& params,
-                         const QRect& screenRect, int parkTop, const QSize& tileMin)
+                         const QRect& screenRect, int parkTop, const std::optional<QList<QRect>>& otherScreens,
+                         const QSize& tileMin)
 {
     ParkInputs in;
     in.tileRect = tile.rect;
     in.columnRect = column.rect;
     in.workArea = params.workArea;
     in.screenRect = screenRect;
+    in.otherScreens = otherScreens;
     in.tileMin = tileMin;
     in.axis = params.axis;
     in.parkTop = parkTop;
@@ -148,8 +166,8 @@ ParkResult resolveTilePlacement(const ParkInputs& in, const QString& remembered)
 
     // ── The main-axis straddle clamp ────────────────────────────────────
     //
-    // A partially-visible edge column is CLAMPED at BOTH screen edges,
-    // adjacent output or not.
+    // A partially-visible edge column is CLAMPED at each screen edge whose
+    // overhang would land on another output.
     //
     // Keeping the TRUE rect everywhere and clipping the overhang at render
     // time was the previous contract, and it is not enforceable: the effect's
@@ -177,9 +195,20 @@ ParkResult resolveTilePlacement(const ParkInputs& in, const QString& remembered)
     // hardware-plane bypass that made render-side cropping unsafe as a default.
     // Crop mode covers only what the setting names: the side-edge straddle.
     // Cross-axis stack overflow is enforced unconditionally further down.
+    //
+    // An edge with no other output past it has nothing to protect: the
+    // overhang is shown on no monitor, whatever path presents the surface.
+    // There the column keeps its true rect, so it neither resizes on every
+    // scroll step nor parks because its minimum refuses the clamp. Seen on a
+    // single laptop screen as a column that vanished with most of it still on
+    // screen, and its neighbor flickering as each focus change resized it.
     if (!in.cropStraddlers && !out.parked) {
-        const bool straddleHigh =
-            axis.mainHigh(rect) > axis.mainHigh(in.screenRect) && axis.mainLow(rect) <= axis.mainHigh(in.screenRect);
+        QRect overHigh = rect;
+        axis.setMainLow(overHigh, axis.mainHigh(in.screenRect) + 1);
+        QRect overLow = rect;
+        axis.setMainHigh(overLow, axis.mainLow(in.screenRect) - 1);
+        const bool straddleHigh = axis.mainHigh(rect) > axis.mainHigh(in.screenRect)
+            && axis.mainLow(rect) <= axis.mainHigh(in.screenRect) && overhangLandsOnAnOutput(overHigh, in.otherScreens);
         // Both predicates read the PRE-mutation rect, and the low one is
         // consumed after the high branch may have called setMainHigh. Safe only
         // because the two are mutually exclusive: a column cannot straddle both
@@ -187,8 +216,8 @@ ParkResult resolveTilePlacement(const ParkInputs& in, const QString& remembered)
         // extent, which is never larger than the screen's. That is a non-local
         // invariant holding this code up, so it is stated here rather than left
         // to be rediscovered.
-        const bool straddleLow =
-            axis.mainLow(rect) < axis.mainLow(in.screenRect) && axis.mainHigh(rect) >= axis.mainLow(in.screenRect);
+        const bool straddleLow = axis.mainLow(rect) < axis.mainLow(in.screenRect)
+            && axis.mainHigh(rect) >= axis.mainLow(in.screenRect) && overhangLandsOnAnOutput(overLow, in.otherScreens);
         if (straddleHigh || straddleLow) {
             // Under respectMinimumSize the peek floor rises to the client's
             // minimum along the strip (tileMin: the declared minimum, raised to

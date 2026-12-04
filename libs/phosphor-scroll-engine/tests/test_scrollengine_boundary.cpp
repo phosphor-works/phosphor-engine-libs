@@ -343,6 +343,50 @@ private Q_SLOTS:
         QVERIFY(Ax::entryMainEnd(c) > Ax::mainEnd(screen));
     }
 
+    // Clamp mode on a KNOWN topology: only an edge with another output past
+    // it clamps. The same three columns as above, on one screen alone, keep
+    // their true rects at both ends; with a second screen past the trailing
+    // end, only the trailing straddler is clamped. Issue 1375: a lone laptop
+    // screen resized and parked straddlers whose overhang showed nowhere.
+    void clampModeGuardsOnlyEdgesWithAnOutputPastThem()
+    {
+        const QRect screen = defaultScreenRect();
+        const QRect beyondTrail = Ax::t(QRect(1200, 0, 1200, 800));
+        for (const bool neighbor : {false, true}) {
+            QObject owner;
+            auto* settings = makeBoundarySettings(&owner);
+            ScrollEngine* engine = makeProviderEngine(&owner, {kS1});
+            engine->setAllScreenGeometriesProvider([screen, beyondTrail, neighbor]() {
+                return neighbor ? QList<QRect>{screen, beyondTrail} : QList<QRect>{screen};
+            });
+            engine->setEngineSettings(settings);
+            engine->refreshConfigFromSettings();
+
+            QSignalSpy tiled(engine, &ScrollEngine::windowsTiled);
+            engine->windowOpened(QStringLiteral("app|a"), kS1, 0, 0);
+            engine->windowOpened(QStringLiteral("app|b"), kS1, 0, 0);
+            engine->windowOpened(QStringLiteral("app|c"), kS1, 0, 0);
+            engine->windowFocused(QStringLiteral("app|b"), kS1);
+            engine->retile(kS1);
+            QCoreApplication::processEvents();
+
+            const QJsonObject a = lastEntryFor(tiled, QStringLiteral("app|a"));
+            const QJsonObject c = lastEntryFor(tiled, QStringLiteral("app|c"));
+            QVERIFY(!a.isEmpty());
+            QVERIFY(!c.isEmpty());
+            // The leading end is free in both topologies.
+            QCOMPARE(Ax::entryMainLen(a), 600);
+            QVERIFY(Ax::entryMainPos(a) < Ax::mainPos(screen));
+            if (neighbor) {
+                QCOMPARE(Ax::entryMainEnd(c), Ax::mainEnd(screen));
+                QVERIFY(Ax::entryMainLen(c) < 600);
+            } else {
+                QCOMPARE(Ax::entryMainLen(c), 600);
+                QVERIFY(Ax::entryMainEnd(c) > Ax::mainEnd(screen));
+            }
+        }
+    }
+
     // A remainder below the peek floor parks (with its departure edge)
     // instead of committing a sliver.
     void peekFloorParksAThinRemainder()

@@ -46,7 +46,19 @@ private:
         in.screenRect = screenFor(a);
         in.axis = StripAxis{a};
         in.parkTop = 5000;
+        // otherScreens stays nullopt: an unknown topology, which keeps the
+        // straddle clamp at both edges. The free-edge cases set it.
         return in;
+    }
+
+    /// A screen of the same size as screenFor, next to it past its LEADING
+    /// (@p trailing false) or TRAILING (@p trailing true) end of the strip.
+    static QRect neighborFor(ScrollAxis a, bool trailing)
+    {
+        const StripAxis axis{a};
+        const QRect own = screenFor(a);
+        return axis.makeRect(trailing ? axis.mainHigh(own) + 1 : axis.mainLow(own) - axis.mainSize(own),
+                             axis.crossPos(own), axis.mainSize(own), axis.crossSize(own));
     }
 
     /// The dual-axis table every slot below runs on. It was copied out
@@ -232,6 +244,78 @@ private Q_SLOTS:
         const ParkResult cropResult = resolveTilePlacement(cropped, QString());
         QVERIFY(!cropResult.parked);
         QCOMPARE(cropResult.rect, tile); // true rect kept
+    }
+
+    void aStraddlerAtAFreeEdgeKeepsItsTrueRect_data()
+    {
+        addAxisRows();
+    }
+
+    /// With no other output past an edge, the overhang is shown nowhere, so a
+    /// straddler there keeps its true rect at both ends: no clamp, and no park
+    /// when its minimum is larger than what is on screen. Issue 1375: on a
+    /// single laptop screen, a 930px System Settings column with 892px on
+    /// screen parked, and its 884px neighbor resized on every focus change.
+    void aStraddlerAtAFreeEdgeKeepsItsTrueRect()
+    {
+        QFETCH(int, axisValue);
+        const auto a = static_cast<ScrollAxis>(axisValue);
+        const StripAxis axis{a};
+
+        for (const QRect& tile : {roleRect(a, 1000, 400), roleRect(a, -100, 400)}) {
+            ParkInputs in = inputsFor(a, tile);
+            in.otherScreens = QList<QRect>{};
+            const ParkResult plain = resolveTilePlacement(in, QString());
+            QVERIFY(!plain.parked);
+            QCOMPARE(plain.rect, tile);
+            QVERIFY(plain.emittedEdge.isEmpty());
+
+            // A minimum over the visible span parks only at a guarded edge.
+            in.tileMin = axis.makeRect(0, 0, 350, 0).size();
+            const ParkResult minimum = resolveTilePlacement(in, QString());
+            QVERIFY2(!minimum.parked, "a free edge never parks a straddler for its minimum");
+            QCOMPARE(minimum.rect, tile);
+        }
+    }
+
+    void aNeighborGuardsOnlyItsOwnEdge_data()
+    {
+        addAxisRows();
+    }
+
+    /// A neighbor past ONE end keeps the clamp at that end only. The overhang
+    /// is tested against the neighbor's rect, so a screen that sits beside
+    /// this one across the strip, not along it, guards neither end.
+    void aNeighborGuardsOnlyItsOwnEdge()
+    {
+        QFETCH(int, axisValue);
+        const auto a = static_cast<ScrollAxis>(axisValue);
+        const StripAxis axis{a};
+        const QRect trailingTile = roleRect(a, 1000, 400);
+        const QRect leadingTile = roleRect(a, -100, 400);
+
+        ParkInputs in = inputsFor(a, trailingTile);
+        in.otherScreens = QList<QRect>{neighborFor(a, true)};
+        const ParkResult guarded = resolveTilePlacement(in, QString());
+        QVERIFY(!guarded.parked);
+        QCOMPARE(axis.mainHigh(guarded.rect), axis.mainHigh(screenFor(a)));
+
+        in.tileRect = leadingTile;
+        in.columnRect = leadingTile;
+        const ParkResult free = resolveTilePlacement(in, QString());
+        QVERIFY(!free.parked);
+        QCOMPARE(free.rect, leadingTile);
+
+        // A screen across the strip (below a horizontal one, beside a
+        // vertical one) touches no main-axis overhang.
+        const QRect own = screenFor(a);
+        in.otherScreens = QList<QRect>{axis.makeRect(axis.mainLow(own) - 600, axis.crossHigh(own) + 1,
+                                                     axis.mainSize(own) + 1200, axis.crossSize(own))};
+        for (const QRect& tile : {trailingTile, leadingTile}) {
+            in.tileRect = tile;
+            in.columnRect = tile;
+            QCOMPARE(resolveTilePlacement(in, QString()).rect, tile);
+        }
     }
 
     void aThinRemainderParksInsteadOfPeeking_data()

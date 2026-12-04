@@ -274,19 +274,31 @@ void ScrollEngine::applyLayout(const QString& screenId, bool focusWindowAfter)
     // modest offset — just past the union, not at extreme coordinates — is
     // the same stuck-off-screen-folklore guard the old parks carried.
     int unionBottom = screenRect.bottom();
+    // Every other output, for the straddle clamp: an edge with none past it
+    // keeps true rects (resolveTilePlacement). nullopt when no source knows
+    // the topology, which keeps the clamp at every edge.
+    std::optional<QList<QRect>> otherScreens;
     if (m_screenManager) {
         // screens() copies the vector; accepted. This runs per applyLayout,
         // which is per retile except during an edge auto-scroll, where it
         // runs on every tick; the copy is a handful of small structs either
         // way, and caching it would add a screen-change invalidation path.
         const auto allScreens = m_screenManager->screens();
+        otherScreens.emplace();
         for (const auto& s : allScreens) {
             unionBottom = qMax(unionBottom, s.geometry.bottom());
+            if (s.geometry != screenRect) {
+                otherScreens->append(s.geometry);
+            }
         }
     } else if (m_allScreenGeometriesProvider) {
         const QList<QRect> allRects = m_allScreenGeometriesProvider();
+        otherScreens.emplace();
         for (const QRect& r : allRects) {
             unionBottom = qMax(unionBottom, r.bottom());
+            if (r != screenRect) {
+                otherScreens->append(r);
+            }
         }
     }
     // How far the VIEW slid since the last emitted batch, as opposed to how
@@ -466,7 +478,7 @@ void ScrollEngine::applyLayout(const QString& screenId, bool focusWindowAfter)
     // the view, with the floor sweep it follows; the next pass after the drop
     // or cancel runs it.
     if (!dragPreviewSteersView) {
-        endStalePeeks(state->strip(), resolved, currentKey, params, screenRect, parkTop);
+        endStalePeeks(state->strip(), resolved, currentKey, params, screenRect, parkTop, otherScreens);
     }
     QHash<QString, QSize> tileMinSizes;
     if (params.respectMinimumSize) {
@@ -583,7 +595,7 @@ void ScrollEngine::applyLayout(const QString& screenId, bool focusWindowAfter)
             // screen goes empty instead of showing the strip move.
             const QRect stripRect = rect;
             const Detail::ParkInputs parkIn = Detail::parkInputsFor(
-                tile, column, params, screenRect, parkTop,
+                tile, column, params, screenRect, parkTop, otherScreens,
                 params.respectMinimumSize ? tileMinSizes.value(tile.windowId, QSize(0, 0)) : QSize());
             const Detail::ParkResult parkOut =
                 Detail::resolveTilePlacement(parkIn, m_parkedScrollEdge.value(tile.windowId));

@@ -45,11 +45,11 @@ let
   # it. CMake checks each against the pin's hash again before unpacking it.
   # fetchurl, not fetchFromGitHub: the pin hashes the archive file itself.
   phosphorLibsArchive = {
-    name = "phosphor-libs-befcfb5203018250189f02574beeeb2031f58086.tar.gz";
+    name = "phosphor-libs-c4d50fd317f2717952edf7751e7591aafe194ff4.tar.gz";
     path = fetchurl {
-      url = "https://github.com/phosphor-works/phosphor-libs/archive/befcfb5203018250189f02574beeeb2031f58086.tar.gz";
-      # sha256 16a17efd29f98914d00dbbb79deaca001e60d75bfb08d9d528039dffb29ead85
-      hash = "sha256-FqF+/Sn5iRTQDbu3nerKAB5g11v7CNnVKAOd/7KerYU=";
+      url = "https://github.com/phosphor-works/phosphor-libs/archive/c4d50fd317f2717952edf7751e7591aafe194ff4.tar.gz";
+      # sha256 3149fd4decbb179b39b9df93808bdcc0b17dd67b66b19b7a21bcaf9df22ac505
+      hash = "sha256-MUn9Tey7F5s5ud+TgIvcwLF91ntmsZt6IbyvnfIqxQU=";
     };
   };
   # The Luau and jsoncons archives of the pinned phosphor-libs commit, which
@@ -78,11 +78,11 @@ let
     [ phosphorLibsArchive ]
     ++ lib.optionals withTests [
       {
-        name = "phosphor-shader-packs-83f60ea1963569eb975cebfe5b9e43f4da24ae53.tar.gz";
+        name = "phosphor-shader-packs-db5f0e46f30b5adeb3c7072506fc0035ad2f5b39.tar.gz";
         path = fetchurl {
-          url = "https://github.com/phosphor-works/phosphor-shader-packs/archive/83f60ea1963569eb975cebfe5b9e43f4da24ae53.tar.gz";
-          # sha256 4b5a6b5cb8884bcf83fae7e0104a8b4a470b6fa543ca2a16009b584245eac99d
-          hash = "sha256-S1prXLiIS8+D+ufgEEqLSkcLb6VDyioWAJtYQkXqyZ0=";
+          url = "https://github.com/phosphor-works/phosphor-shader-packs/archive/db5f0e46f30b5adeb3c7072506fc0035ad2f5b39.tar.gz";
+          # sha256 f2015622487600f10e852c45c72b3f006ae61280def1f10ef03e1323153cd9f3
+          hash = "sha256-8gFWIkh2APEOhSxFxys/AGrmEoDe8fEO8D4TIxU82fM=";
         };
       }
     ]

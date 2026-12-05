@@ -101,7 +101,7 @@ PHOSPHORENGINERUNTIME_EXPORT void runInitialCurveLoad(PhosphorAnimation::CurveLo
 /// @p treeJson is `ISettings::motionProfileTree()` — the serialized
 /// `PhosphorAnimation::ProfileTree` stored at `Animations/MotionProfileTree`.
 /// This is the timing counterpart of the decoration tree, and it replaced the
-/// loose `plasmazones/profiles/<event.path>.json` files in schema v8: an
+/// loose `<app>/profiles/<event.path>.json` files in schema v8: an
 /// animation event's pack and its timing now live in one store, so a settings
 /// profile captures both and a motion set writes both the way a decoration set
 /// always wrote a whole surface.
@@ -155,7 +155,7 @@ PHOSPHORENGINERUNTIME_EXPORT void seedShellAnimationFamilies(PhosphorAnimation::
 /// `PhosphorProfileRegistry::setDefaultRegistry`,
 /// `QtQuickClockManager::setDefaultManager`) — those publications live
 /// in the composition-root code (the editor's and the settings app's
-/// main.cpp, or plasmazonesd's Daemon) rather than here, because
+/// main.cpp, or the placement daemon) rather than here, because
 /// the QML-side handles (`PhosphorCurve` / `QtQuickClockManager`) live
 /// in the QML module, which this library does not link against.
 ///
@@ -170,7 +170,7 @@ PHOSPHORENGINERUNTIME_EXPORT void seedShellAnimationFamilies(PhosphorAnimation::
 /// `AnimationBootstrap` is the lightweight shape for processes that don't
 /// need the rest of the runtime.
 ///
-/// This is the PlasmaZones-flavoured wrapper — it scans
+/// This is the suite-flavoured wrapper — it scans
 /// `${XDG_DATA_DIRS}/phosphor-works/{curves,profiles}` and the user-writable
 /// equivalents, mirroring the daemon. Library-level loaders stay
 /// consumer-agnostic per Phase-4 decision U.

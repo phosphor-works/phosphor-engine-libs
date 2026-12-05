@@ -5,7 +5,7 @@
 
 Zone overlays drawn with shader packs. `ZoneShaderItem` is the Qt Quick item that renders a zone-overlay pack over
 the zones of a layout, through PhosphorRendering. The overlays of the engine runtime draw with it. The previews of a
-settings app and the pack tooling (`plasmazones-shader-render`, the pack validator) also use it.
+settings app and the pack tooling (a shader renderer, the pack validator) also use it.
 
 ## Responsibility
 

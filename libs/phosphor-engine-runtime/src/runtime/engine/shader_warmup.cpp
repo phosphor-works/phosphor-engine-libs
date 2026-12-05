@@ -393,7 +393,7 @@ void EngineRuntime::setupShaderWarmBakes()
         // (reads `info`) and captured by value into the bake-thread lambda.
         const QString entryPrologue = PhosphorZoneRendering::zoneEntryPrologue();
         const QList<PhosphorShaders::EntryCandidate> entryCandidates = PhosphorZoneRendering::zoneEntryCandidates();
-        // Zone shaders bake through the UNQUALIFIED (PlasmaZones) wrapper on
+        // Zone shaders bake through the UNQUALIFIED (overlay) wrapper on
         // purpose: it prepends the phosphor-works/shaders/overlays trusted roots so
         // `#include <common.glsl>` resolves the same way ZoneShaderItem's
         // live load does. The animation and surface warm-bakes below MUST

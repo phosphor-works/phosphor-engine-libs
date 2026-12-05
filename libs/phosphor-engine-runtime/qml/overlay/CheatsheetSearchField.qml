@@ -20,7 +20,7 @@ import org.kde.kirigami as Kirigami
  *    (daemon/cheatsheet.cpp), and KWin routes global shortcuts before any
  *    surface sees the key, so Escape always closes the sheet outright rather
  *    than first clearing the query. The footer tells the user as much.
- *  - Every other PlasmaZones shortcut stays live while the field has focus,
+ *  - Every other placement shortcut stays live while the field has focus,
  *    for the same reason. Typing plain text is unaffected; a chord is not.
  */
 Rectangle {

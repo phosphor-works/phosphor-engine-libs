@@ -9,7 +9,7 @@
 # tree pins its own third-party sources (Luau, jsoncons) in its
 # cmake/PhosphorDependencies.cmake, at the commit pinned here.
 #
-# An app that adds this tree as a subproject (PlasmaZones) has added
+# An app that adds this tree as a subproject has added
 # phosphor-libs already, from its own pin, and phosphor_engine_libs_add_phosphor_libs()
 # then uses that tree and fetches nothing. The app's pin wins.
 #

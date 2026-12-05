@@ -52,8 +52,8 @@ void EngineRuntime::setupIdleService()
     // in this file is constructed with a null parent for the same reason.
     m_idleService = m_idleSourceFactory ? m_idleSourceFactory() : nullptr;
     if (!m_idleService) {
-        // The host's compositor cannot tell (no ext-idle-notify-v1 for
-        // plasmazonesd). The decoration chain simply keeps animating;
+        // The host's compositor cannot tell (no ext-idle-notify-v1).
+        // The decoration chain simply keeps animating;
         // PauseWhenIdle degrades to a no-op rather than guessing at idleness
         // from some other signal.
         qCInfo(lcDaemon) << "Idle notification unsupported by this compositor — "

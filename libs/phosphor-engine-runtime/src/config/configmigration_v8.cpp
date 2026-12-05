@@ -59,7 +59,7 @@ const QSet<QString>& eventPaths()
 /// similar name.
 ///
 /// Only the writable location, deliberately. v7's loader also scanned every
-/// `plasmazones/profiles` under `XDG_DATA_DIRS`, but a migration folding a
+/// `<app>/profiles` under `XDG_DATA_DIRS`, but a migration folding a
 /// system or packager drop-in into a user's own config would make that
 /// drop-in permanent and un-updatable. The repo ships none.
 QString userProfilesDir()
@@ -286,7 +286,7 @@ void ConfigMigration::migrateV7ToV8(QJsonObject& root, bool importOverrideFiles)
 // That is harmless for a step that only rewrites config, which is every step
 // before this one. It is not harmless for v8, which IMPORTS external state: a
 // user whose config.json was lost or corrupted keeps their
-// `plasmazones/profiles` files on disk and silently never gets them back.
+// `<app>/profiles` files on disk and silently never gets them back.
 //
 // The v3→v4 conversion has exactly this shape and solved it exactly this way —
 // `finalizeV4Conversion` is called on every exit, not just the chain's — and

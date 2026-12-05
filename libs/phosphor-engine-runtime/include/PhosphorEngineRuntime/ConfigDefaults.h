@@ -15,7 +15,7 @@ namespace PhosphorEngineRuntime {
 /**
  * @brief Provides static access to default configuration values
  *
- * Canonical default values for all PlasmaZones configuration keys. The
+ * Canonical default values for all placement configuration keys. The
  * settings schema (settingsschema*.cpp) takes its KeyDef defaults from here,
  * and so do the readers that bypass the schema (the layout editor's label-font
  * and strip-axis reads, the settings pages' reset-to-default paths).
@@ -421,7 +421,7 @@ public:
     PHOSPHORENGINERUNTIME_EXPORT static QString rulesFilePath();
 
     // Returns the absolute path to the settings-profiles directory
-    // (~/.config/phosphor-works/plasmazones/profiles). Each profile is a single <uuid>.json
+    // (~/.config/phosphor-works/<app>/profiles). Each profile is a single <uuid>.json
     // file holding a sparse config delta (and user-rule subset) relative to its
     // parent profile, plus an index.json sidecar tracking the active profile and
     // display order. Sits under the config dir (not the data dir) so it never
@@ -495,7 +495,8 @@ public:
     // via the eye toggle, and existing installs are never reseeded.
     PHOSPHORENGINERUNTIME_EXPORT static QJsonObject defaultLayoutVisibilitySettings();
 
-    // Returns the absolute path to the legacy plasmazonesrc file (INI format).
+    // Returns the absolute path to the legacy <app>rc file (INI format), where
+    // <app> is PhosphorPaths::appDirectoryName().
     // Used only by the migration module (ConfigMigration::ensureJsonConfig).
     PHOSPHORENGINERUNTIME_EXPORT static QString legacyConfigFilePath();
 
@@ -503,7 +504,7 @@ public:
     // Autotile Settings
     // ═══════════════════════════════════════════════════════════════════════════
 
-    // Autotiling is on out of the box so PlasmaZones tiles like a dynamic
+    // Autotiling is on out of the box so the app tiles like a dynamic
     // tiler (krohnkite, dwm, xmonad) without setup. The companion
     // krohnkite-parity behaviors are already on by default elsewhere here:
     // autotileFocusNewWindows, autotileSmartGaps (sole window fills the

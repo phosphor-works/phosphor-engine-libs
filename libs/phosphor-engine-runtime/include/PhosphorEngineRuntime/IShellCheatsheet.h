@@ -13,7 +13,7 @@ namespace PhosphorEngineRuntime {
  * @brief A desktop shell that can show the shortcut cheatsheet itself, in
  *        place of the runtime's own overlay
  *
- * plasmazonesd asks the Phosphor shell over its local socket when one runs
+ * A host can ask the Phosphor shell over its local socket when one runs
  * (PhosphorShellCheatsheet). A host with no such shell sets none, and every
  * request shows the runtime's overlay cheatsheet.
  *

@@ -15,7 +15,7 @@
 // there is no separate app-layer mirror struct.
 //
 // Lives OUTSIDE libs/ because it pulls in autotile's PhosphorTiles::
-// AlgorithmRegistry to compose algorithm entries and needs PlasmaZones-side
+// AlgorithmRegistry to compose algorithm entries and needs the runtime's
 // `IOrderingSettings` for custom sort ordering. Keeping the autotile
 // coupling here lets the phosphor-zones library stay pure zone/layout
 // primitives.

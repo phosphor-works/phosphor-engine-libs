@@ -495,8 +495,8 @@ void SettingsService::initializeRegistry()
     REGISTER_BOOL_SETTING("labelFontItalic", labelFontItalic, setLabelFontItalic)
     REGISTER_BOOL_SETTING("labelFontUnderline", labelFontUnderline, setLabelFontUnderline)
     REGISTER_BOOL_SETTING("labelFontStrikeout", labelFontStrikeout, setLabelFontStrikeout)
-    // The host's own settings (renderingBackend and gpuDevice under
-    // PlasmaZones) are not registered here: the host adds them with
+    // The host's own settings (for example renderingBackend and gpuDevice)
+    // are not registered here: the host adds them with
     // registerHostSetting().
     REGISTER_INT_SETTING("shaderFrameRate", shaderFrameRate, setShaderFrameRate)
     REGISTER_BOOL_SETTING("enableAudioVisualizer", enableAudioVisualizer, setEnableAudioVisualizer)
@@ -554,8 +554,8 @@ void SettingsService::initializeRegistry()
     // hypothetical: the original trio (AnimateFocusedOnly, PauseWhenIdle,
     // IdleTimeoutSec) was missing once, and because getSetting then answered an
     // unknown key with a valid empty string, PauseWhenIdle's default of true was
-    // being read back as false on every startup. plasmazones/tests/dbus/
-    // test_settings_registry_contract.cpp is the tripwire for the next one.
+    // being read back as false on every startup. A contract test of the
+    // daemon's D-Bus registry is the tripwire for the next one.
     //
     // The effect fetches AnimateFocusedOnly, PauseWhenIdle, and
     // BlurScaleMultiplier via loadSettingAsync; decorationIdleTimeoutSec is read

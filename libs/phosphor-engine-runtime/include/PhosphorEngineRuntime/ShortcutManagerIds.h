@@ -16,7 +16,7 @@ namespace PhosphorEngineRuntime {
 namespace ShortcutIds {
 
 // Stable string ids are documented contract: they appear in
-// ~/.config/kglobalshortcutsrc under the "plasmazonesd" component and in
+// ~/.config/kglobalshortcutsrc under the host's component and in
 // XDG Portal settings UIs. Changing one is an on-disk rename that users pay
 // for — never rename existing ids. Placement within this list carries no
 // meaning (nothing indexes it), so keep new ids beside their family.
@@ -72,7 +72,7 @@ inline QString workspaceFocusSlotId(int slotZeroBased)
 // is identified by its trimmed name instead, the same fallback every other
 // consumer of the declarations uses. The prefixes live here with the rest of
 // the vocabulary because they are on-disk record keys under the
-// "plasmazonesd" component and must never be renamed, and because the
+// host's component and must never be renamed, and because the
 // cheatsheet catalog recognises the family by them.
 inline constexpr auto kWorkspaceNamedFocusPrefix = "workspace_named_focus:";
 inline constexpr auto kWorkspaceNamedMovePrefix = "workspace_named_move:";

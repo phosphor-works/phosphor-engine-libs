@@ -314,7 +314,7 @@ public:
     ~IZoneGeometrySettings() override = default;
 
     // Shared inner/outer gap model. The getters are inherited from
-    // PhosphorEngine::IGeometrySettings; the setters live here (PZ-owned) because
+    // PhosphorEngine::IGeometrySettings; the setters live here (runtime-owned) because
     // the global default is config-backed (the Gaps group in config.json).
     virtual void setInnerGap(int gap) = 0;
     virtual void setOuterGap(int gap) = 0;
@@ -695,7 +695,7 @@ public:
 };
 
 /**
- * @brief Why PlasmaZones is disabled in a given context.
+ * @brief Why placement is disabled in a given context.
  *
  * Priority order: Monitor > Desktop > Activity (matches isContextDisabled check order).
  */
@@ -707,7 +707,7 @@ enum class DisabledReason {
 };
 
 /**
- * @brief Determine *why* PlasmaZones is disabled for a given screen/desktop/activity
+ * @brief Determine *why* placement is disabled for a given screen/desktop/activity
  *        in the given mode.
  *
  * Returns the highest-priority reason, or NotDisabled if the context is active.
@@ -735,7 +735,7 @@ inline DisabledReason contextDisabledReason(const IZoneVisualizationSettings* s,
 }
 
 /**
- * @brief Check if PlasmaZones is disabled for a given screen/desktop/activity context
+ * @brief Check if placement is disabled for a given screen/desktop/activity context
  *        in the given mode.
  *
  * Returns true if the screen is disabled, OR the desktop is disabled, OR the activity

@@ -418,7 +418,7 @@ SnapResult SnapEngine::resolveWindowRestore(const QString& windowId, const QStri
                 // otherwise teleport a freshly-launched window onto a monitor it never
                 // occupied, and the wrong-monitor capture that follows re-cements the
                 // bad record into a self-perpetuating cross-monitor jump. The opening
-                // monitor is owned by KWin's placement / session restore; PlasmaZones
+                // monitor is owned by KWin's placement / session restore; the engine
                 // only restores the floated POSITION within that monitor (gated on the
                 // restore-floated opt-in at the geometry-move step below).
                 return p.screenId.isEmpty() || p.screenId == screenId;

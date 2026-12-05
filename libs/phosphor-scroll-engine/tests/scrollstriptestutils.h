@@ -57,7 +57,7 @@ inline constexpr int kCrossExtent = 800;
 
 /// Axis harness. Every suite runs TWICE — once per orientation, as two ctest
 /// registrations over one binary — and the axis is a property of the PROCESS,
-/// read once from PZ_SCROLL_TEST_AXIS.
+/// read once from PHOSPHOR_SCROLL_TEST_AXIS.
 ///
 /// The role readers here DELEGATE to the engine's own StripAxis rather than
 /// reimplementing the mapping. That is deliberate and load-bearing: a second,
@@ -76,7 +76,7 @@ namespace Ax {
 inline PhosphorProtocol::ScrollAxis axis()
 {
     static const PhosphorProtocol::ScrollAxis resolved = [] {
-        return qgetenv("PZ_SCROLL_TEST_AXIS") == QByteArrayLiteral("vertical")
+        return qgetenv("PHOSPHOR_SCROLL_TEST_AXIS") == QByteArrayLiteral("vertical")
             ? PhosphorProtocol::ScrollAxis::Vertical
             : PhosphorProtocol::ScrollAxis::Horizontal;
     }();
@@ -462,7 +462,7 @@ inline void assertFixtureIsTransposed()
     // Printed BEFORE any assertion, because the ctest-side
     // FAIL_REGULAR_EXPRESSION reads this line and a suite that dies on the
     // assertions below still has to produce it.
-    qInfo("PZ scroll test axis=%s", vertical() ? "vertical" : "horizontal");
+    qInfo("scroll test axis=%s", vertical() ? "vertical" : "horizontal");
     const QRect screen = ScrollTestUtils::defaultScreenRect();
     QCOMPARE(screen, vertical() ? QRect(0, 0, kCrossExtent, kMainExtent) : QRect(0, 0, kMainExtent, kCrossExtent));
     // Main is 1200 and cross 800 under BOTH axes. That is the property which

@@ -22,8 +22,8 @@ namespace PhosphorEngineRuntime {
  * @brief What the overlays need from the host that presents them, beyond the
  * layer-shell transport.
  *
- * plasmazonesd presents through Qt's Wayland platform plugin, picks the
- * graphics API and Vulkan instance at startup, and imports the KWin effect's
+ * A host on KWin can present through Qt's Wayland platform plugin, pick the
+ * graphics API and Vulkan instance at startup, and import its KWin effect's
  * dma-buf window thumbnails on the GPU. A host that renders the overlays into
  * its own scene answers with its own render backend and may import nothing.
  *

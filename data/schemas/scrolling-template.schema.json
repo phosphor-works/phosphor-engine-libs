@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:plasmazones:schema:scrolling-template",
-    "title": "PlasmaZones Scrolling Template",
+    "$id": "urn:phosphor-works:schema:scrolling-template",
+    "title": "Phosphor Scrolling Template",
     "description": "A scrolling-mode template: identity metadata, the blueprint columns the first windows form, the shape later columns open at, and the width and height preset vocabularies the cycling shortcuts step through. Author-time contract only. ScrollingTemplate::fromJson tolerates missing and out-of-range values by normalizing them, so this schema exists to catch typos and wrong shapes in bundled data before they are silently repaired.",
     "type": "object",
     "required": ["id", "name"],

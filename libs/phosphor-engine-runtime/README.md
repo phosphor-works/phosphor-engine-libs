@@ -4,7 +4,7 @@
 # phosphor-engine-runtime
 
 The placement engine runtime that a host embeds: the host of the snap, tile and scroll engines, its services, its
-overlays and its settings. The PlasmaZones daemon (`plasmazonesd`) hosts it beside KWin.
+overlays and its settings. An app's placement daemon hosts it beside the compositor.
 
 ## Responsibility
 
@@ -27,7 +27,7 @@ overlays and its settings. The PlasmaZones daemon (`plasmazonesd`) hosts it besi
   persistence across restarts, evacuation when an output leaves, and the rules applied as windows open.
 - The drag resolver (`DragResolver`): what a drag with a trigger held does, from zone highlighting to the drop, and
   the drop proxy.
-- The services that a host binds to its transport (plasmazonesd binds them to D-Bus): layouts, settings, snapping,
+- The services that a host binds to its transport (for example D-Bus): layouts, settings, snapping,
   tiling, autotile, scrolling, rules, shaders, overlays, zone queries and the convenience control API.
 - The host interfaces that the runtime asks the host through:
   - `IWorkspaceHost`: the desktops of each output and the desktop shortcuts of the compositor
@@ -86,7 +86,7 @@ settings.save();
 ```
 
 The host's own keys go through `Settings::hostValue` and `setHostValue`. `hostValueChanged` announces each change,
-whatever its cause. PlasmaZones serves its KWin choices and its rendering pin that way (`HostSettings`).
+whatever its cause. A host can serve its compositor choices and its rendering settings that way.
 
 To start the runtime, a host follows these steps:
 

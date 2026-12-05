@@ -28,7 +28,7 @@ int DaemonWorkspaceStateAdapter::currentVirtualDesktop() const
 {
     // Mirror EngineRuntime::currentDesktop() — return 0 when no VDM is wired so
     // adapter-routed gates report the same value as the historical inline
-    // pattern. 0 in PZ's taxonomy is "pinned across all desktops" and is
+    // pattern. 0 in the runtime's taxonomy is "pinned across all desktops" and is
     // skipped by isDesktopDisabled (see contextDisabledReason in
     // core/settings_interfaces.h).
     return m_virtualDesktopManager ? m_virtualDesktopManager->currentDesktop() : 0;

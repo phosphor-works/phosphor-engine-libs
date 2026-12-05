@@ -646,7 +646,7 @@ void OverlayService::onOsdSlotHideCompleted(const QString& effectiveId)
 
 // syncPassiveShellSurfaceState / syncPassiveShellSurfaceStateForSurface
 // are extracted to runtime/overlay/shellhost_bridge.cpp - they translate
-// PZ-content state into the predicates ShellHost::syncSurfaceState expects,
+// runtime-content state into the predicates ShellHost::syncSurfaceState expects,
 // conceptually part of the shell-host bridge rather than the OSD pipeline.
 
 void OverlayService::showNavigationOsd(bool success, const QString& action, const QString& reason,

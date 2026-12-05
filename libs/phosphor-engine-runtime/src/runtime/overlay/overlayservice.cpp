@@ -163,7 +163,7 @@ OverlayService::OverlayService(PhosphorScreens::ScreenManager* screenManager, Sh
                                             .engineProvider = nullptr,
                                             .animator = m_surfaceAnimator.get()});
 
-    // The host's render backend: plasmazonesd's pipeline cache, the Vulkan
+    // The host's render backend: for example its pipeline cache, the Vulkan
     // instance main() made and the device extensions its dma-buf thumbnail
     // import needs. Without a presentation host, Qt's defaults.
     const ISurfacePresentationHost::RenderBackend renderBackend =
@@ -218,7 +218,7 @@ OverlayService::OverlayService(PhosphorScreens::ScreenManager* screenManager, Sh
                 engine.addImageProvider(QString::fromLatin1(SnapAssistThumbnailProvider::ProviderId),
                                         m_thumbnailProviderOwned.release());
 
-                // The host's own image providers (plasmazonesd's dma-buf
+                // The host's own image providers (for example a dma-buf
                 // thumbnail import).
                 if (m_presentation) {
                     m_presentation->configureQmlEngine(engine);

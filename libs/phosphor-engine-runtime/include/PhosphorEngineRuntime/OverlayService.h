@@ -141,7 +141,7 @@ public:
     ///                 roots (the daemon) own a single PhosphorProfileRegistry and hand
     ///                 it through here; the singleton accessor is gone.
     /// @param transport How the overlay surfaces reach the screen, from the host:
-    ///                  wlr-layer-shell for plasmazonesd. Required; owned from here on.
+    ///                  for example wlr-layer-shell. Required; owned from here on.
     /// @param presentation The rest of what the host decides about presenting the
     ///                  overlays: the render backend and the GPU thumbnail import.
     ///                  Null: Qt's default backend and raw-pixel thumbnails only.
@@ -155,7 +155,7 @@ public:
 
     /// The system is about to sleep (@p goingToSleep) or has resumed. On resume
     /// the shader clock restarts, so the first frame after a suspend does not
-    /// see the whole suspend as its delta. The host reports this (plasmazonesd
+    /// see the whole suspend as its delta. The host reports this (for example
     /// from logind's PrepareForSleep).
     void prepareForSleep(bool goingToSleep);
 
@@ -1224,7 +1224,7 @@ private:
     // screen-teardown reset in resetModalSingletonsForDestroyedId) and
     // stopped on showSnapAssist. If snap-assist stays dismissed long enough
     // for it to fire, it clears BOTH thumbnail stores — the pixel LRU
-    // (bounded ~6 MB) and the host's imported thumbnails (plasmazonesd's
+    // (bounded ~6 MB) and the host's imported thumbnails (a host's
     // dma-buf descriptors pin a dup'd fd and the producer's GPU buffer each)
     // — and emits
     // snapAssistThumbnailCacheTrimmed so the kwin-effect drops its
@@ -1311,12 +1311,12 @@ private:
     /// / ...), wires up QML signal handlers, then primes the rendering
     /// pipeline. Runs from inside ShellHost::ensureShell immediately after
     /// the surface and window are recorded in ShellState. The QML object
-    /// names are PZ-shell-specific so this method, not the library, owns
+    /// names are runtime-shell-specific so this method, not the library, owns
     /// the lookup grammar.
     void wirePassiveShellSlots(const QString& screenId, PhosphorOverlay::ShellState& shellState);
 
     /// PreDestroy hook registered with the ShellHost. Nulls every
-    /// PZ-content sentinel on the daemon's PerScreenOverlayState so a
+    /// runtime-content sentinel on the daemon's PerScreenOverlayState so a
     /// stale signal handler firing during teardown doesn't reach into a
     /// half-destroyed scene graph. Runs from inside ShellHost::destroyShell
     /// before the library schedules the shell surface for deletion.

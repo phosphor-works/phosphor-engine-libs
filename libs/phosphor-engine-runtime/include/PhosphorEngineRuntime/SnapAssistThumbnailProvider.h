@@ -134,7 +134,7 @@ private:
     mutable QMutex m_mutex;
     QCache<QString, Entry> m_cache;
     /// PHOSPHOR_THUMBNAIL_TRACE: per-insert and per-fetch timings to the
-    /// plasmazones.daemon.snapassist.trace category. Process-constant.
+    /// phosphor.engineruntime.snapassist.trace category. Process-constant.
     const bool m_traceEnabled;
     /// Monotonic across the daemon's lifetime; never wraps in any realistic
     /// session (32 bits = 4 G captures). Each insert produces a strictly

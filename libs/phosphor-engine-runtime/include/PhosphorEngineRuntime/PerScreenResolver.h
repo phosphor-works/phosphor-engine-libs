@@ -10,7 +10,7 @@
 namespace PhosphorEngineRuntime {
 
 /**
- * @brief PhosphorConfig path resolver for PlasmaZones per-screen override groups
+ * @brief PhosphorConfig path resolver for the per-screen override groups
  *
  * Maps external group names with a colon-separated prefix (the form
  * "ZoneSelector:EDID-DELL-1234", "AutotileScreen:EDID-DELL-1234", or

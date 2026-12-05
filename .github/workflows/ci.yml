@@ -8,8 +8,8 @@
 # Fedora runs too: Arch ships the newest Qt, so on its own it passes code that
 # calls an API added after the Qt the distro packages build with.
 # phosphor-libs comes from the commit cmake/PhosphorEngineLibsDependencies.cmake
-# pins, so its tests run here too. PlasmaZones, which builds this tree from a
-# pinned commit, tests it again inside its own build, against the data it
+# pins, so its tests run here too. The app that builds this tree from a
+# pinned commit tests it again inside its own build, against the data it
 # ships.
 
 name: CI
@@ -47,3 +47,14 @@ jobs:
         test -e result/lib/cmake/PhosphorEngineRuntime || { echo "::error::the package installed no PhosphorEngineRuntime CMake package"; exit 1; }
         # phosphor-libs is a derivation of its own, which the package propagates.
         grep -q -- '-phosphor-libs-' result/nix-support/propagated-build-inputs || { echo "::error::the package does not propagate phosphor-libs"; exit 1; }
+
+  app-names:
+    name: App names
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that no tracked file names an app
+        run: |
+          python3 tools/check-app-names.py --selftest
+          python3 tools/check-app-names.py

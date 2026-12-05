@@ -306,7 +306,7 @@ void SnapService::resolveWindowRestore(const QString& windowId, const QString& s
     //
     // The daemon-ready sweep is a first placement on the same terms, plus one:
     // no engine may have placed the window yet. When the daemon comes up after
-    // the windows (an XDG autostart app at login opens before plasmazonesd is
+    // the windows (an XDG autostart app at login opens before the daemon is
     // ready), that sweep is the only pass those windows get, and the pending
     // sweep never runs after it. Without this arm their RouteToDesktop and
     // RouteToScreen rules never applied (#1315). After a real daemon restart a

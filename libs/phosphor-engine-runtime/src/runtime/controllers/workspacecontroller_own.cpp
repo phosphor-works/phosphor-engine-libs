@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// Own workspaces (PlasmaZones#1201): a window that goes fullscreen, or that the
+// Own workspaces: a window that goes fullscreen, or that the
 // user maximizes, moves to a temporary workspace of its own directly after the
 // one it was on, and goes back when it leaves that state.
 //

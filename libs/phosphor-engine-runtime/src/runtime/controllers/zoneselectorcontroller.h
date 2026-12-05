@@ -36,8 +36,8 @@ namespace PhosphorEngineRuntime {
  * @brief Controller for the PhosphorZones::Zone Selector UI component
  *
  * Manages the zone selector that slides in from the top of the screen
- * when the user drags a window near the top edge. Similar to KZones
- * implementation with three states: hidden, near, expanded.
+ * when the user drags a window near the top edge. It has three states:
+ * hidden, near, expanded.
  *
  * Responsibilities:
  * - Track cursor proximity to trigger edge

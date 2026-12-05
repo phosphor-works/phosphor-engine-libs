@@ -475,7 +475,7 @@ qt_add_resources(PhosphorEngineRuntime "phosphorengineruntime_overlay_qml"
     FILES ${phosphorengineruntime_overlay_QML}
 )
 
-# Out of the unity build, as they were in PlasmaZones: the drag resolver's
+# Out of the unity build: the drag resolver's
 # translation units each declare file-local helpers under the same names,
 # which collide once unity merges them.
 set_source_files_properties(

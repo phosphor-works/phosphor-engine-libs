@@ -166,7 +166,7 @@ endif()
 # would otherwise wire `HAVE_KACTIVITIES` without a link dependency,
 # producing undefined-symbol errors in the activity backend.
 # This is the only activities lookup in the tree: the app tier links nothing
-# from it directly, and it runs whatever PLASMAZONES_USE_KDE_FRAMEWORKS says, since the
+# from it directly, and it runs whatever the app's KDE Frameworks option says, since the
 # library knows no app-tier option. Without it createActivityBackend()
 # answers null.
 set(_phosphorworkspaces_activities_target "")

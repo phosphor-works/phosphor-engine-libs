@@ -20,7 +20,7 @@ class ITileAlgorithmRegistry;
 
 namespace PhosphorEngineRuntime {
 
-/// Populate a @c FactoryContext with the layout registries a PlasmaZones
+/// Populate a @c FactoryContext with the layout registries an app's
 /// composition root (daemon, editor, settings) owns — manual zone layouts,
 /// tiling algorithms and, where the root has one, native scrolling templates —
 /// and drive @c buildFromRegistered over it.

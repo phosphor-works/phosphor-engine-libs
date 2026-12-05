@@ -205,7 +205,7 @@ void EngineRuntime::toggleScreenMode(const QString& screenId, bool snappingAutot
     QString activity = currentActivity();
     qCInfo(lcDaemon) << "Mode toggle: screenId=" << screenId << "desktop=" << desktop << "activity=" << activity;
 
-    // Context gate: if PlasmaZones is disabled for this screen/desktop/activity
+    // Context gate: if placement is disabled for this screen/desktop/activity
     // in the CURRENT mode, show a visual OSD explaining why instead of silently
     // ignoring the toggle. Mode is resolved via the router so we describe the
     // mode the user is actually trying to interact with.

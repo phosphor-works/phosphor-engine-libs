@@ -25,7 +25,7 @@ struct EvacueeLedger
 {
     struct Entry
     {
-        /// The PlasmaZones physical id of the output the window was parked for.
+        /// The physical id of the output the window was parked for.
         QString physicalId;
         /// KWin's uuid of that output, once a settle row carried it.
         QString outputUuid;
@@ -42,10 +42,10 @@ struct EvacueeLedger
 
     /// By canonical window id: one entry per output the window is parked for.
     QHash<QString, QList<Entry>> entries;
-    /// Windows a PlasmaZones verb placed while an output they were parked for
+    /// Windows a placement verb placed while an output they were parked for
     /// was away, with the physical ids of those outputs. KWin may pull them
     /// back onto one when it returns, and the settle then re-asserts where
-    /// PlasmaZones put them. Dropped once every output it names is back and a
+    /// the daemon put them. Dropped once every output it names is back and a
     /// settle was read, and on close (F1049).
     QHash<QString, QStringList> placedAfterEvacuation;
     /// A float an evacuee could not take when its output went away: where it

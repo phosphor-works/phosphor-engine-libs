@@ -629,8 +629,8 @@ private Q_SLOTS:
         {
             // A buffer pass reaches parameters by raw slot, never by p_<id>,
             // so a pack whose scalars are read only there must not be told
-            // its controls are dead. This is the shape the bundled afterglow
-            // pack has.
+            // its controls are dead. This is the shape of a bundled trail
+            // pack.
             QJsonObject obj = pointerPack(
                 QStringLiteral("pt-mp-slot"),
                 QJsonArray{pointerParam(QStringLiteral("persistence"), QStringLiteral("float"), 0.9, 0.0, 1.0)});

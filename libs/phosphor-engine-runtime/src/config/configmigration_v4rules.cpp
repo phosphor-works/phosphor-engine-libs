@@ -446,7 +446,7 @@ QUuid steamDefaultRuleId()
 /// side the token lands on. The class arm matters for a second reason: the
 /// caption arrives late and the effect's exclusion verdict is cached per
 /// window WITHOUT a captionChanged invalidation (see
-/// kwin-effect/plasmazoneseffect/window_connections.cpp, where that omission is
+/// the window connections of the app's KWin effect, where that omission is
 /// deliberate), so a title-only rule can resolve "not excluded" before the
 /// caption exists and stay pinned that way for the window's life. The class is
 /// stamped at first resolve, so the class arm has no such window.

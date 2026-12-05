@@ -883,7 +883,7 @@ public:
         P_CONFIG_GROUP(v1GlobalShortcutsGroup, "GlobalShortcuts")
         P_CONFIG_GROUP(v1EditorGroup, "Editor") // = v2 editorGroup
         P_CONFIG_GROUP(v1OrderingGroup, "Ordering") // = v2 orderingGroup
-        P_CONFIG_GROUP(v1RenderingGroup, "Rendering") // PlasmaZones' Rendering group (HostSettings)
+        P_CONFIG_GROUP(v1RenderingGroup, "Rendering") // the host's Rendering group (HostSettings)
         P_CONFIG_GROUP(v1ShadersGroup, "Shaders") // = v2 shadersGroup
         // v1 WindowTracking group — only read in the v1→v2 step where it's
         // moved out to session.json. The live runtime accessor

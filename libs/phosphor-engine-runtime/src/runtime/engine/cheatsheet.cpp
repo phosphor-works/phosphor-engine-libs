@@ -128,7 +128,7 @@ void EngineRuntime::showCheatsheetOnScreen(const QString& screenId)
     }
     // No cheatsheet during an interactive drag: the kwin-effect holds a
     // keyboard grab for the drag's lifetime and routes Escape to cancelSnap
-    // itself (grabbedKeyboardEvent, kwin-effect/plasmazoneseffect.cpp), so
+    // itself (in the effect's grabbedKeyboardEvent), so
     // the dismiss grab bound
     // below would never fire, and the sheet would also overlap the live
     // drag surfaces. The user can re-press after dropping the window.

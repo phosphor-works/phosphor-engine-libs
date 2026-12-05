@@ -100,7 +100,7 @@ namespace PhosphorEngineRuntime {
 ///     renamed `placeIn` / `placeOut`, and `window.movement.maximize` is
 ///     retired into them (see migrateV6ToV7).
 /// v8: two stores fold into config. Per-event animation TIMING overrides move
-///     out of the loose `<data>/plasmazones/profiles/<event.path>.json` files
+///     out of the loose `<data>/<app>/profiles/<event.path>.json` files
 ///     and into `Animations/MotionProfileTree`, beside the pack assignment
 ///     already in `Animations/ShaderProfileTree` (see migrateV7ToV8); and
 ///     zone-overlay shader assignments move out of the layout-settings sidecar
@@ -136,7 +136,7 @@ public:
     /// resetMigrationGuardForTesting() between cases — see that method's
     /// docs for the rationale.
     ///
-    /// Trusts PlasmaZones' single-writer-per-session model: once the guard
+    /// Trusts the single-writer-per-session model of the daemon: once the guard
     /// latches, a later out-of-process rewrite of config.json (e.g. a user
     /// editing the file by hand, or a second daemon downgrading the schema
     /// mid-session) will NOT be re-detected by this function. Readers still
@@ -385,7 +385,7 @@ public:
     /// carried a private file-staging apparatus that the decoration page,
     /// backed by one config tree, does not need at all.
     ///
-    /// This reads `<data>/plasmazones/profiles/<event.path>.json` and writes the
+    /// This reads `<data>/<app>/profiles/<event.path>.json` and writes the
     /// equivalent ProfileTree into Animations/MotionProfileTree. Files whose
     /// `name` is not a built-in event path are USER PRESETS and are left alone;
     /// the override files themselves are also left in place, so a downgrade

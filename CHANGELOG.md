@@ -24,7 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   ([workspace#58](https://github.com/phosphor-works/workspace/issues/58))
 
 - `phosphor-pack-validate`, in `tools/phosphor-pack-validate/`: the offline checker of the surface, animation, overlay
-  and pointer shader packs, moved from PlasmaZones (`plasmazones-shader-validate`) and relicensed as
+  and pointer shader packs, moved from an app and relicensed as
   LGPL-2.1-or-later. It parses each pack's metadata with its runtime's parser and compiles each stage for the Qt RHI
   and, through glslang, for the compositor.
 
@@ -39,7 +39,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   left to right. BSP takes `splitScheme` (`Longest side`, the default, or `Alternate`, which turns at each level, so a
   32:9 screen gets a 2 x 2 grid instead of four columns) and `splitOrder` (which of two equal regions splits next).
   Dwindle takes `splitScheme` (`Alternate` by default) and `mirror`, and spiral takes `mirror`.
-  ([PlasmaZones#1196](https://github.com/phosphor-works/PlasmaZones/issues/1196))
 - `phosphor-tiles`: `ctx.portrait` and `HookState.portrait` tell a script that the screen is taller than wide, from one
   `TilingState::screenPortrait` flag the tile engine sets before each retile. `SplitTree::setRootSplitHorizontal` sets
   the axis the tree alternates from. `pluau.gridShape(count, portrait)` turns the grid on a portrait screen, and
@@ -48,7 +47,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `Tiling.Algorithm` key `SingleWindowAspect` (per screen too) at 16:9 or 21:9, a lone tiled window on a wider screen
   keeps the full height at that ratio and is centered (`PhosphorTiles::fitSingleWindow`). The default, Fill, keeps
   the whole screen. An algorithm with `supportsSingleWindow` lays out its own lone window and is not changed.
-  ([PlasmaZones#1196](https://github.com/phosphor-works/PlasmaZones/issues/1196))
 - An app can embed the libraries (phosphor-libs' `PHOSPHOR_EMBED_APP`): the install then holds only the shared
   libraries that the app's programs link, in the app's own directory. With phosphor-tiles, the type definitions for
   tiling scripts (`pluau.d.luau`) go in `share/phosphor-works/<app>`. Every install rule goes through the functions of
@@ -67,17 +65,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   the origin again. When it closes, the monitor shows the origin and the window last active there takes focus. A new
   ordinary window that opens on an own workspace goes to the origin, and its close shows the own workspace again with
   its owner focused. The records and the engines' holds are kept in `own-workspaces.json` in the app's state
-  directory, so a daemon restart keeps them. ([PlasmaZones#1201](https://github.com/phosphor-works/PlasmaZones/issues/1201))
+  directory, so a daemon restart keeps them.
 - `phosphor-engine`: `PlacementEngineBase::holdForOwnWorkspace` and `dropOwnWorkspaceHold`, and the
   `windowMaximizedToEdgesChanged` signal. `phosphor-tile-engine` and `phosphor-scroll-engine` implement the hold: the
   window keeps its maximize across the trip and comes back to its place in the order or its column slot.
   `ScrollEngine::isWindowedFullscreen` and `ScrollEngine::isMaximizedToEdges` answer for one window.
-  ([PlasmaZones#1201](https://github.com/phosphor-works/PlasmaZones/issues/1201))
 - `phosphor-workspaces`: `WorkspaceReconciler::reorderWorkspace` moves any workspace to a slot of its monitor's list.
 - `phosphor-engine`: `EngineSlot::maximizedToEdges`, saved in the placement store. `phosphor-tile-engine` records a
   tile's maximize to edges there and gives it back on the window's first insert after a daemon restart.
 
 ### Changed
+
+- The schemas in `data/schemas/` have the `$id` values `urn:phosphor-works:schema:layout` and
+  `urn:phosphor-works:schema:scrolling-template`, and titles that name no app. No tracked file names an app, and the
+  `App names` CI job checks it.
 
 - Dwindle, dwindle-memory, spiral, grid and aligned-grid start with a top/bottom split on a portrait screen. They used
   to put the first two windows side by side on every screen. A landscape screen is unchanged.
@@ -86,9 +87,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - The libraries' tests build only in this repository's own build, or in a library configured on its own. An app or
   the workspace superbuild that adds the tree with `BUILD_TESTING` on no longer builds them.
 - Builds on phosphor-libs `bf8bf88b`, which installs the licence notices of the Wayland protocols that
-  phosphor-wayland compiles in (phosphor-works/PlasmaZones#1193).
+  phosphor-wayland compiles in.
 - `phosphor-engine-runtime`: `scrollingCropStraddlers` is on by default, and so is the `IScrollSettings` getter.
-  ([PlasmaZones#1375](https://github.com/phosphor-works/PlasmaZones/issues/1375))
 
 ### Fixed
 
@@ -96,12 +96,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   with no placement record of its own, leaves no record. At login, an app's splash screen that opened while the
   daemon started and closed before the engine took it left a floating record, and the app's main window took that
   record and floated instead of taking a column or a tile.
-  ([PlasmaZones#1387](https://github.com/phosphor-works/PlasmaZones/issues/1387))
 - `phosphor-scroll-engine`: with crop mode off, a column that is partly past a screen edge is resized or parked only
   when another output lies past that edge. Past a free edge it keeps its true rect. On a single screen, a column whose
   minimum size was larger than its part on screen parked although most of it was visible, and its neighbor was resized
   at each focus change. An engine that does not know the other outputs keeps the clamp at each edge.
-  ([PlasmaZones#1375](https://github.com/phosphor-works/PlasmaZones/issues/1375))
 
 - `phosphor-placement`, `phosphor-snap-engine`: in the first 60 seconds of a desktop session, a window that opens on a
   monitor where KWin put it before any window had focus is restored to its app's snapped record on another connected
@@ -109,13 +107,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   `WindowTrackingService::setSessionStart()`, `inLoginPhase()` and `LoginPhaseDuration`,
   `SnapEngine::setLoginPhasePredicate()`, `EngineRuntime::setSessionStart()` and
   `PhosphorEngine::loginCrossOutputSnapRestore()` are new. With no session start, nothing changes.
-  ([PlasmaZones#1381](https://github.com/phosphor-works/PlasmaZones/issues/1381))
 
 - `phosphor-engine-runtime`: the size an engine restores when a floated window reopens (`sizeRestoreRequested`) follows
   the same policy as the move back to the old position: the mode's `RestoreFloatedWindowsOnLogin` setting and any
   `RestorePosition` rule. It was applied in every case, so a window came back at its old size with the setting off.
-  The snapping and tiling descriptions of that setting now name the size and the in-session reopen. Reported in
-  PlasmaZones#1241.
+  The snapping and tiling descriptions of that setting now name the size and the in-session reopen.
 - `phosphor-engine-runtime`: the trigger-list setters of `SettingsService` (`dragActivationTriggers`,
   `zoneSpanTriggers`, `snapAssistTriggers`, `autotileDragInsertTriggers`, `scrollingDragInsertTriggers`,
   `scrollingWheelFocusTriggers` and `scrollingWheelViewTriggers`) refuse a value that is not a list, and a list that
@@ -125,11 +121,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `phosphor-tile-engine`: a tiling state made for a context that is not in view (a desktop the screen does not show,
   as after a daemon restart) starts with the screen's split ratio and master count: its override, or the default of the
   algorithm the screen is pinned to. It took the global values, so such a desktop came back with another ratio.
-- `phosphor-engine-runtime`: the snap channel routes a window that opened before the daemon was ready. The daemon-ready sweep counts as a first placement for a window that no engine placed, which `WindowTracker::wasPlacedByAnyEngine` decides from engine slots, not from the geometry-only record. The tiling channel uses the same test. ([PlasmaZones#1315](https://github.com/phosphor-works/PlasmaZones/issues/1315))
-- `phosphor-scroll-engine`: a saved strip tile outranks another window's floating record when a window opens. `ScrollEngine::stripStashHasTileFor` tells the open path that the stash has a tile for the window. ([PlasmaZones#1301](https://github.com/phosphor-works/PlasmaZones/issues/1301))
-- `phosphor-scroll-engine`: the own-fullscreen hold (`setWindowFullscreenFloat`) keeps the tile in its column and announces no float, so no other column moves. An opening window does not join the held column, and committed-size and minimum-size reports wait for the end of the hold. `isFullscreenFloated` is renamed `isFullscreenHeld`. ([PlasmaZones#1266](https://github.com/phosphor-works/PlasmaZones/issues/1266))
-- `phosphor-snap-engine`, `phosphor-tile-engine`: a directional move that takes a window to the next virtual desktop then activates it, so the compositor shows that desktop and the window keeps the focus. ([PlasmaZones#1313](https://github.com/phosphor-works/PlasmaZones/issues/1313))
-- `phosphor-scroll-engine`: a window that the stash restore focuses as the strip's stashed focus keeps the focus and the stashed view when it is re-seated as a re-placement, such as at a monitor's return. The open path rewound the focus to the column seated first, which left the focused window parked off the screen. ([PlasmaZones#1301](https://github.com/phosphor-works/PlasmaZones/issues/1301))
+- `phosphor-engine-runtime`: the snap channel routes a window that opened before the daemon was ready. The daemon-ready sweep counts as a first placement for a window that no engine placed, which `WindowTracker::wasPlacedByAnyEngine` decides from engine slots, not from the geometry-only record. The tiling channel uses the same test.
+- `phosphor-scroll-engine`: a saved strip tile outranks another window's floating record when a window opens. `ScrollEngine::stripStashHasTileFor` tells the open path that the stash has a tile for the window.
+- `phosphor-scroll-engine`: the own-fullscreen hold (`setWindowFullscreenFloat`) keeps the tile in its column and announces no float, so no other column moves. An opening window does not join the held column, and committed-size and minimum-size reports wait for the end of the hold. `isFullscreenFloated` is renamed `isFullscreenHeld`.
+- `phosphor-snap-engine`, `phosphor-tile-engine`: a directional move that takes a window to the next virtual desktop then activates it, so the compositor shows that desktop and the window keeps the focus.
+- `phosphor-scroll-engine`: a window that the stash restore focuses as the strip's stashed focus keeps the focus and the stashed view when it is re-seated as a re-placement, such as at a monitor's return. The open path rewound the focus to the column seated first, which left the focused window parked off the screen.
 
 ## [0.1.0] - 2026-11-26
 

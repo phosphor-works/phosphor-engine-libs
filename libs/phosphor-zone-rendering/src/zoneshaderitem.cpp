@@ -35,7 +35,7 @@ namespace PhosphorZoneRendering {
 // QVariantMap payload keys for zone snapshots passed from QML / overlay
 // glue down to parseZoneData. Distinct from PhosphorZones::ZoneJsonKeys
 // (which owns the ON-DISK wire-format keys) — these are runtime-only,
-// PlasmaZones-internal payload keys, not part of the zone/layout file
+// renderer-internal payload keys, not part of the zone/layout file
 // format.
 //
 // NOT a single source of truth, despite an earlier version of this comment

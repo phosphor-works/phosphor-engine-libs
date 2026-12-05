@@ -5,8 +5,7 @@
 
 phosphor-engine-libs is a set of LGPL Qt 6 libraries for window placement. It holds the snap, tile and scroll engines,
 the zone, tiling-algorithm and workspace models that they place against, placement state, the zone overlays and the
-engine runtime that a host embeds. They are the placement code of
-[PlasmaZones](https://github.com/phosphor-works/PlasmaZones) and build on
+engine runtime that a host embeds. An app that places windows builds them from a pinned commit. They build on
 [phosphor-libs](https://github.com/phosphor-works/phosphor-libs).
 
 ## Libraries

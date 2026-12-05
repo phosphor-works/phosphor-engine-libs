@@ -551,8 +551,7 @@ void TestScrollEngineVerbs::refocusingTheActiveWindowHandsAPannedViewBack()
     // the report just failed. Nothing else revisits it either, since
     // updateViewForFocus returns early while detached — so the pan outlived
     // both a click on the focused window and a desktop round trip, and the
-    // user's window stayed off to one side. Live report
-    // plasmazones-report-20260828-194258.
+    // user's window stayed off to one side, as a live report showed.
     QObject owner;
     ScrollEngine* engine = makeProviderEngine(&owner, {QStringLiteral("S1")});
     for (const char* id : {"app|a", "app|b", "app|c"}) {

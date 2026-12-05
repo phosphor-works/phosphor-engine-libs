@@ -151,7 +151,7 @@ public:
      * layout picker register / unregister this on demand. The drag itself
      * needs no binding: on the SNAP path the kwin-effect grabs the keyboard
      * (lifecycle_wiring.cpp's dragStarted) and routes Escape to cancelSnap()
-     * from grabbedKeyboardEvent (plasmazoneseffect.cpp), so a KGlobalAccel
+     * from the effect's grabbedKeyboardEvent, so a KGlobalAccel
      * grab would never fire during such a drag (and binding one per drag fsynced kglobalshortcutsrc and
      * stuttered the compositor on slow disks, #167). The layout picker
      * re-uses the same id
@@ -325,7 +325,7 @@ public Q_SLOTS:
      * Also hides any leftover overlay so stale visuals don't linger.
      *
      * Genuinely invoked cross-process. The effect fires it on shutdown via
-     * `PlasmaZonesEffect::clearDaemonCompositorState()`
+     * its `clearDaemonCompositorState()`
      * (`ClientHelpers::sendOneWay(...WindowDrag, "clearForCompositorReconnect")`,
      * lifecycle.cpp) so the daemon drops stale drag/overlay state the
      * moment the effect tears down, not just on the next re-registration.
@@ -362,7 +362,7 @@ public:
      * caller. The daemon's
      * cheatsheet toggle consults it — while the adaptor is acting on a drag
      * the kwin-effect holds a keyboard grab and routes Escape to cancelSnap
-     * itself (grabbedKeyboardEvent, kwin-effect/plasmazoneseffect.cpp — the
+     * itself (in the effect's grabbedKeyboardEvent — the
      * note in dragresolver/drag.cpp only records why the daemon binds
      * nothing), so a cheatsheet shown then
      * could never receive its own KGlobalAccel dismiss grab.

@@ -84,17 +84,17 @@ function(pse_add_test _name)
 
     # The BASE arm gets the same two-sided vacuity guard as the vertical one
     # below, in mirror image. Without the pin, an ambient
-    # PZ_SCROLL_TEST_AXIS=vertical (a polluted shell, a CI job exporting it
+    # PHOSPHOR_SCROLL_TEST_AXIS=vertical (a polluted shell, a CI job exporting it
     # for one suite and leaking it to all) runs this arm vertically under a
     # name claiming horizontal — the exact lie the vertical arm's guard
     # exists to catch, in the other direction. Only for suites registered
     # through THIS function: they all call AX_GUARD_SUITE, so the printed
     # axis word is guaranteed to exist for the regex to see.
-    phosphor_append_test_environment(${_name} "PZ_SCROLL_TEST_AXIS=horizontal")
+    phosphor_append_test_environment(${_name} "PHOSPHOR_SCROLL_TEST_AXIS=horizontal")
     set_tests_properties(${_name} PROPERTIES FAIL_REGULAR_EXPRESSION "axis=vertical")
 
     # SECOND registration of the SAME binary, transposed. The axis is a
-    # property of the process (PZ_SCROLL_TEST_AXIS, read once by
+    # property of the process (PHOSPHOR_SCROLL_TEST_AXIS, read once by
     # ScrollTestUtils::Ax), so one build serves both arms and the two report
     # independent pass/fail under readable names.
     #
@@ -111,7 +111,7 @@ function(pse_add_test _name)
     # APPEND, never a plain set_tests_properties(... ENVIRONMENT ...) — that
     # is a SET and would drop the XDG sandbox and the timeout the call above
     # just installed. The helper exists so this cannot be got wrong.
-    phosphor_append_test_environment(${_name}_vertical "PZ_SCROLL_TEST_AXIS=vertical")
+    phosphor_append_test_environment(${_name}_vertical "PHOSPHOR_SCROLL_TEST_AXIS=vertical")
     # The out-of-band half of the vacuity guard. Every suite registered
     # through THIS function calls AX_GUARD_SUITE from its first slot, which
     # prints the resolved axis; if the ENVIRONMENT property above is ever

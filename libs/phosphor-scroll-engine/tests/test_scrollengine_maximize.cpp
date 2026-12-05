@@ -1145,7 +1145,7 @@ void TestScrollEngineMaximize::aLateArrivalDoesNotRewindAUserHeightOwnerChange()
     QCOMPARE(heightOwnerOf(engine, QStringLiteral("app|t1")), QStringLiteral("app|t2"));
 }
 
-// An own-workspace trip (PlasmaZones#1201). The hold keeps what the handoff
+// An own-workspace trip. The hold keeps what the handoff
 // on the way out drops: the window arrives on its own workspace as a column of
 // its own that is still maximized to the edges, and on its return to the
 // origin it is a column right of the one that was on its left again, not a

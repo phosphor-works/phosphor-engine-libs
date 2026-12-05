@@ -31,7 +31,7 @@ using namespace ShortcutIds;
 // ShortcutManager::buildEntries registers them in its own loops.
 //
 // Adding a shortcut:
-//  1. the setting itself, through the pz-add-setting skill (the
+//  1. the setting itself, through the add-setting procedure of the app (the
 //     ConfigDefaults::xxxShortcut accessor, the schema KeyDef and the
 //     Settings::xxxShortcut getter among its touchpoints);
 //  2. the id constant in shortcutmanager_ids.h (an on-disk record key, so

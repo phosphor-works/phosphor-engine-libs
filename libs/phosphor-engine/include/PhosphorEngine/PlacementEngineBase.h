@@ -60,7 +60,7 @@ public:
     }
 
     /// The workspace controller is about to move @p windowId to a temporary
-    /// workspace of its own (a fullscreen or maximized window, PlasmaZones#1201),
+    /// workspace of its own (a fullscreen or maximized window),
     /// and will move it back to the desktop it is on now. An engine that places
     /// the window keeps what it needs to give the window its place back on its
     /// return to this desktop, and keeps the window's own state (its maximize)

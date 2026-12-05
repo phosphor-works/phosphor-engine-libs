@@ -68,7 +68,7 @@ namespace {
 // propagates to every leaf under it. Unset paths fall through to
 // library defaults (150 ms OutCubic). Per-event overrides come from the
 // `Animations/MotionProfileTree` config key, installed into the registry by
-// `installMotionProfileTree`. The pre-v8 `plasmazones/profiles/<path>.json`
+// `installMotionProfileTree`. The pre-v8 `<app>/profiles/<path>.json`
 // files are read once by the v7→v8 migration and never again — nothing
 // watches that directory now, so editing one has no effect.
 //
@@ -443,10 +443,10 @@ void OverlayService::setupSurfaceAnimator(PhosphorAnimation::PhosphorProfileRegi
     //
     // Post-shell-migration: the wl_surface that hosts OSD content is the
     // unified PassiveShell (one per screen, scoped
-    // `plasmazones-passive-shell-{screenId}-{gen}`); OSD content rides
+    // `phosphor-passive-shell-{screenId}-{gen}`); OSD content rides
     // a slot inside it via `PassiveOverlayShell.qml`'s Loader. The
     // animator config registered here is keyed on PhosphorRoles::Osd()'s scope
-    // prefix (`plasmazones-osd`). Lookups go through the role-override
+    // prefix (`phosphor-osd`). Lookups go through the role-override
     // path on beginShow / beginHide (osd.cpp passes PhosphorRoles::Osd() as the
     // override role), not through the longest-prefix surface lookup, so
     // the passive-shell surface scope does not collide with this config.

@@ -6,7 +6,7 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 # Shared test isolation: a private D-Bus session (so a test that touches D-Bus
 # cannot activate the INSTALLED daemon, which then holds the test's stdout pipe
 # open and hangs ctest after the test itself passed) plus a per-target XDG
-# sandbox (so nothing writes into the developer's real ~/.config/plasmazones).
+# sandbox (so nothing writes into the developer's real ~/.config).
 # The module lives in phosphor-libs, which this tree adds first and which
 # names its cmake/ directory in PHOSPHOR_LIBS_CMAKE_DIR. The guard covers a
 # standalone configure of this library directory, where nothing has set it.

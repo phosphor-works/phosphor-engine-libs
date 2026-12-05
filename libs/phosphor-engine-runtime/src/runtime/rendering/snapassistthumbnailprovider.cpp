@@ -9,8 +9,8 @@
 
 // Info-level by default so PHOSPHOR_THUMBNAIL_TRACE alone surfaces the
 // lines; every emit is additionally gated on m_traceEnabled so the category
-// stays silent without the env var. Mirrors the kwin-effect's
-// kwin.effect.plasmazones.snapassist.trace category.
+// stays silent without the env var. A KWin effect can trace the other end of
+// the same captures under its own category.
 Q_LOGGING_CATEGORY(lcSnapAssistTrace, "phosphor.engineruntime.snapassist.trace", QtInfoMsg)
 
 namespace PhosphorEngineRuntime {

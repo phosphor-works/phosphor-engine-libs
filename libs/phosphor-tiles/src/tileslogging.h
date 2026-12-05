@@ -5,8 +5,8 @@
 
 // Tiles-local logging categories.  Distinct names from the daemon-side
 // lcAutotile category so we don't collide at link time — daemon and library
-// each own their own log filtering knob (org.plasmazones.autotile /
-// org.phosphor.tiles respectively).
+// each own their own log filtering knob (the daemon's own category and
+// org.phosphor.tiles).
 
 #include <QLoggingCategory>
 

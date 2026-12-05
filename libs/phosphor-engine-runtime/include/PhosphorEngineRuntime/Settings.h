@@ -7,7 +7,7 @@
 // getters and setters, and for most of them a Q_PROPERTY and a NOTIFY signal
 // (the Editor.* keys, the per-screen maps and the per-mode disable lists carry
 // no Q_PROPERTY). The DEFINITIONS are split by domain under
-// PlasmaZones' libs/plasmazones-core/src/config/settings/ (scrolling.cpp, and siblings), which is
+// src/config/settings/ (scrolling.cpp, and siblings), which is
 // where the real per-concern boundary is. Growth of the accessor surface is
 // expected, new non-accessor logic in this header is not.
 
@@ -43,7 +43,7 @@
 namespace PhosphorEngineRuntime {
 
 /**
- * @brief Global settings for PlasmaZones
+ * @brief Global settings of the placement runtime
  *
  * Implements the ISettings interface with PhosphorConfig::IBackend persistence.
  * Supports ricer-friendly customization with color themes, opacity,

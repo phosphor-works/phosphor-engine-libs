@@ -5,8 +5,8 @@
 // timer member plus the phase-method declarations their wiring documentation
 // hangs off. The implementation is split across this directory's .cpp files by phase,
 // and the header's member ordering encodes the ownership/destruction-order
-// contract. plasmazonesd's Daemon owns one, and owns everything that is about
-// being a process on the session bus beside KWin: the D-Bus bindings, the bus
+// contract. The host's daemon owns one, and owns everything that is about
+// being a process on the session bus beside the compositor: the D-Bus bindings, the bus
 // name, the KWin plugin protocol endpoints and the host implementations.
 
 #pragma once
@@ -65,29 +65,29 @@ public:
     /// service are built there and hold them for the runtime's life.
     struct Platform
     {
-        /// How overlay surfaces reach the screen: wlr-layer-shell for
-        /// plasmazonesd. Required.
+        /// How overlay surfaces reach the screen, for example
+        /// wlr-layer-shell. Required.
         std::unique_ptr<PhosphorLayer::ILayerShellTransport> layerShell;
         /// The rest of how the overlays are presented: the render backend and
-        /// the GPU thumbnail import (plasmazonesd: its Vulkan instance and the
-        /// KWin effect's dma-bufs). Null means Qt's default backend and
+        /// the GPU thumbnail import (for example a Vulkan instance and the
+        /// compositor plugin's dma-bufs). Null means Qt's default backend and
         /// raw-pixel thumbnails only.
         std::unique_ptr<ISurfacePresentationHost> presentation;
         /// Where the desktop's panels are, so available geometry leaves them
         /// clear. Null means the host has no panels.
         std::unique_ptr<PhosphorScreens::IPanelSource> panels;
-        /// The compositor's virtual desktops: KWin's for plasmazonesd. Null
+        /// The compositor's virtual desktops, for example KWin's. Null
         /// means a single desktop.
         std::unique_ptr<PhosphorWorkspaces::IVirtualDesktopBackend> desktops;
-        /// The desktop's activities: Plasma's for plasmazonesd. Null means
+        /// The desktop's activities, for example Plasma's. Null means
         /// none.
         std::unique_ptr<PhosphorWorkspaces::IActivityBackend> activities;
         /// Builds the global-shortcut backend, afresh on every registration
         /// (ShortcutManager::setBackendFactory). Null lets PhosphorShortcuts
         /// pick one for the session it runs in.
         ShortcutManager::BackendFactory shortcutBackends;
-        /// Builds the session's idle notification (ext-idle-notify-v1 for
-        /// plasmazonesd), on the first start and again after a stop. Null, or
+        /// Builds the session's idle notification (for example
+        /// ext-idle-notify-v1), on the first start and again after a stop. Null, or
         /// a factory that returns null, means the compositor cannot tell, and
         /// the decoration pause never engages.
         std::function<std::unique_ptr<IIdleSource>()> idleSource;
@@ -1839,8 +1839,8 @@ private:
 
     /// Whether the desktop session is a real, presentable one (setSessionPresentable).
     /// `true` = real session, `false` = phantom/inactive. Defaults to `true`
-    /// (fail-open). plasmazonesd mirrors `plasma-workspace.target`'s
-    /// ActiveState into it; see Daemon::queryPlasmaWorkspaceState() for why.
+    /// (fail-open). A host on Plasma can mirror `plasma-workspace.target`'s
+    /// ActiveState into it, so a phantom session does not place windows.
     bool m_sessionPresentable = true;
 
     /// The screen-independent OSD suppressors alone: shutdown, phantom

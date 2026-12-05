@@ -619,7 +619,7 @@ void TestScrollStripOps::focusTileByOrdinalSkipsUndrawnTiles()
     // happened at all.
     //
     // NOTE this reaches `minimized` through the strip-level setter, which the
-    // PlasmaZones daemon never calls: the compositor reports a minimize as a
+    // daemon on KWin never calls: the compositor reports a minimize as a
     // FLOAT toggle, which takes the window out of the column entirely. So
     // this arm pins the embedder-facing contract. The production analogue,
     // where floating a middle tab renumbers the rest, is covered at the

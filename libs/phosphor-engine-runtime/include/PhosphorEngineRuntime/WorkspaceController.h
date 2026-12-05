@@ -209,7 +209,7 @@ public:
     int routeWindowToNamedWorkspace(const QString& entryId, const QString& name, const QString& windowId,
                                     bool moveOutput, QString* ownerScreenOut = nullptr);
 
-    // ── Own workspaces (PlasmaZones#1201) ──────────────────────────────────
+    // ── Own workspaces ─────────────────────────────────────────────────────
     /// A window's state as the own-workspace feature reads it. Both fields are
     /// the USER's state: fullscreen is the client's own (not a windowed
     /// fullscreen the scrolling strip imposes), and maximized is the user's

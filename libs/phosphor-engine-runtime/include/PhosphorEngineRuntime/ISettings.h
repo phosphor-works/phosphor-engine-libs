@@ -12,11 +12,11 @@
 // hunt for where a signal lives. Growth of the accessor / signal surface is
 // expected here; new non-declaration logic is not.
 //
-// ISettings — PZ global settings facade.
+// ISettings — placement global settings facade.
 //
 // Split out of interfaces.h so consumers can include just the settings
 // contract without pulling zone/layout/overlay interfaces. ISettings is
-// explicitly PZ-owned and is NOT a candidate for the phosphor-zones
+// explicitly runtime-owned and is NOT a candidate for the phosphor-zones
 // extraction — zones that need a tuning value should take it directly
 // (see PhosphorZones::ZoneDetector::setAdjacentThreshold for the pattern).
 

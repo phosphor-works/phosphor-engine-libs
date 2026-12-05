@@ -21,17 +21,17 @@ namespace PhosphorEngineRuntime {
 /// @c buildCheatsheetConfig; a
 /// @c tryBeginShaderForEvent(...) call (window_lifecycle for the open, close
 /// and focus legs, window_connections for move and maximize, daemon_apply for
-/// minimize — all under @c kwin-effect/plasmazoneseffect/ — and
-/// @c kwin-effect/tilinghandler/tiling.cpp for the tab-switch leg); or a
+/// minimize — all in the app's KWin effect — and its tiling handler for the
+/// tab-switch leg); or a
 /// @c resolveShaderWithDefault(tree, ...) call, which drives the
 /// scrolling strip's view pass from the tiling batch path
 /// (@c kwin-effect/tilinghandler/tiling.cpp), the
 /// screen-level desktop legs from
-/// @c kwin-effect/plasmazoneseffect/lifecycle_wiring.cpp, the snap geometry
+/// the effect's lifecycle wiring, the snap geometry
 /// legs through @c applyWindowGeometry in
-/// @c kwin-effect/plasmazoneseffect/window_geometry_apply.cpp, and the read-only
+/// the effect's geometry code, and the read-only
 /// @c packOwnsEvent predicate inside @c syncStockEffectSuppression
-/// (@c kwin-effect/plasmazoneseffect/lifecycle.cpp), which resolves the
+/// (in the effect's lifecycle code), which resolves the
 /// DesktopPeek / WindowMinimize / WindowPlaceIn / WindowPlaceOut paths already listed
 /// below. When a future surface adds a shader leg, append its leg paths
 /// here in lockstep.
@@ -53,7 +53,7 @@ inline QStringList shaderConsumedLeafEventPaths()
         PP::PopupCheatsheetHide,
         //
         // Window family — driven by the KWin OffscreenEffect under
-        // kwin-effect/plasmazoneseffect/ via tryBeginShaderForEvent
+        // an app's KWin effect via tryBeginShaderForEvent
         // on each window-lifecycle hook: windowAdded/windowClosed for
         // open/close, windowStartUserMovedResized for the held move,
         // and windowMaximizedStateChanged/minimizedChanged/

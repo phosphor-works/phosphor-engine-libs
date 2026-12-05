@@ -11,7 +11,7 @@ namespace PhosphorEngineRuntime {
  * @brief The desktop's own text OSD: a short notice with an icon, drawn by
  *        whatever shows the desktop's other OSDs
  *
- * plasmazonesd shows it through plasmashell (PlasmaSystemOsd). A host with no
+ * A host on Plasma can show it through plasmashell (PlasmaSystemOsd). A host with no
  * such service draws it itself.
  */
 class ISystemOsd

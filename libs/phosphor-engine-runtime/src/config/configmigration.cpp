@@ -52,7 +52,7 @@
 namespace PhosphorEngineRuntime {
 
 // ─── PhosphorConfig schema synthesis ────────────────────────────────────────
-// A minimal schema with only the migration chain populated. PZ's migration
+// A minimal schema with only the migration chain populated. The runtime's migration
 // runner only needs the version, the version key, and the migration steps —
 // group/key declarations belong to the Settings layer (future work).
 
@@ -417,7 +417,7 @@ bool ConfigMigration::ensureJsonConfig()
         return true;
     }
 
-    // Cross-process migration lock: PZ starts multiple processes (daemon,
+    // Cross-process migration lock: an app starts multiple processes (daemon,
     // settings, editor) in parallel at session start, each of which calls
     // ensureJsonConfig in its own ctor path. Without this lock, two
     // concurrent starts can race the read-migrate-write sequence of
@@ -775,7 +775,7 @@ QJsonValue ConfigMigration::convertValue(const QString& keyName, const QVariant&
     // to match — e.g. a layout-order like "1,2,3". Require the key to look
     // like a color key (ends with "Color") before converting.
     //
-    // Every v1 color key in the PZ config follows this convention:
+    // Every v1 color key in the config follows this convention:
     //   HighlightColor / InactiveColor / BorderColor / LabelFontColor /
     //   AutotileBorderColor / AutotileInactiveBorderColor.
     if (keyName.endsWith(QLatin1String("Color")) && s.contains(QLatin1Char(','))) {

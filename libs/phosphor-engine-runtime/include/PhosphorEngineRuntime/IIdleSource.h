@@ -12,8 +12,8 @@ namespace PhosphorEngineRuntime {
 /**
  * @brief The session's idle notification, from the host
  *
- * The runtime pauses the decoration chain while the user is away. plasmazonesd
- * answers through the compositor's ext-idle-notify-v1 (PhosphorServiceIdle); a
+ * The runtime pauses the decoration chain while the user is away. A host can
+ * answer through the compositor's ext-idle-notify-v1 (PhosphorServiceIdle); a
  * host that renders in the compositor itself knows idleness first-hand. A host
  * whose compositor cannot tell supplies none, and the pause never engages.
  */

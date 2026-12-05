@@ -3,7 +3,7 @@
 
 #pragma once
 
-// The pure decisions of the own-workspace feature (PlasmaZones#1201): a window
+// The pure decisions of the own-workspace feature: a window
 // that goes fullscreen, or that the user maximizes, moves to a temporary
 // workspace of its own directly after the one it was on, and goes back when it
 // leaves that state. WorkspaceController performs what these decide.

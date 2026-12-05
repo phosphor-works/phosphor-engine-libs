@@ -3,11 +3,11 @@
 
 #pragma once
 
-// IOverlayService — PZ compositor-overlay contract (zone highlights, selector,
+// IOverlayService — placement compositor-overlay contract (zone highlights, selector,
 // shader preview, snap assist).
 //
 // Split out of interfaces.h. Not a candidate for phosphor-zones extraction —
-// overlays are a PZ-specific concern (KWin effect + QML renderer + Wayland
+// overlays are a runtime-specific concern (KWin effect + QML renderer + Wayland
 // layer-shell surfaces).
 
 #include "phosphorengineruntime_export.h"

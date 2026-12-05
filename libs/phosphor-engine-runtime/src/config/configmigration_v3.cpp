@@ -45,7 +45,7 @@
 namespace PhosphorEngineRuntime {
 
 // ── Schema migration: v2 → v3 ───────────────────────────────────────────────
-// Splits the single "this monitor / desktop / activity is disabled in PlasmaZones"
+// Splits the single "placement is disabled on this monitor / desktop / activity"
 // list into independent per-mode lists, and relocates them out of
 // Snapping.Behavior.Display (which historically gated both modes despite the
 // snapping-prefixed group name) into a mode-neutral Display group.
@@ -53,7 +53,7 @@ namespace PhosphorEngineRuntime {
 // Migration semantics: every entry in a v2 disabled list is copied into BOTH
 // the snapping and autotile lists in v3. Rationale: v2 didn't distinguish
 // modes, so the only safe interpretation of "the user disabled monitor X" is
-// "the user wanted X off in PlasmaZones, period" — preserve that intent in
+// "the user wanted placement off on X, period" — preserve that intent in
 // both modes until the user explicitly re-enables one in the new UI.
 //
 // Side note: the v2 keys ShowOnAllMonitors and FilterByAspectRatio remain

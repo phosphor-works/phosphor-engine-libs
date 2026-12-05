@@ -303,7 +303,7 @@ public:
     // proportions. EVERY default here is niri's, including Style and Position:
     // the segment bar on the column's left edge is the only indicator niri
     // has, so it is what "default" should mean. The title-chip style is a
-    // PlasmaZones addition with no upstream equivalent and is one setting
+    // local addition with no upstream equivalent and is one setting
     // away; a user who picks it usually wants Position Top with it, since a
     // title reads better across than down.
     //
@@ -317,7 +317,7 @@ public:
     // KEEP IN SYNC beyond the usual pair. The style closed set and the
     // GapsBetweenTabs, CornerRadius and FontWeight ranges are hand-mirrored in
     // TWO more places the effect owns, neither of which can include this
-    // header: kwin-effect/plasmazoneseffect/daemon_settings_scrolltabs.cpp
+    // header: the effect's scroll-tab settings code
     // (which spells the numbers as literals in its own guards and says so) and
     // kwin-effect/tilinghandler/scrolltabs.cpp. Retuning any of them means
     // four edits, not two.
@@ -330,7 +330,7 @@ public:
     {
         return true;
     }
-    /// Style wire values: 0 = title chips (the PlasmaZones pill, one labelled
+    /// Style wire values: 0 = title chips (a pill, one labelled
     /// chip per tab), 1 = segment bar (niri's thin run of coloured segments).
     /// Named for the same reason as the CenterFocusedColumn values above.
     static constexpr int scrollingTabIndicatorStyleChips()
@@ -342,7 +342,7 @@ public:
         return 1;
     }
     /// The segment bar, which is niri's own indicator and the only one it has.
-    /// Chips are a PlasmaZones addition with no upstream equivalent, so they
+    /// Chips are a local addition with no upstream equivalent, so they
     /// are the opt-in rather than the default.
     static constexpr int scrollingTabIndicatorStyle()
     {

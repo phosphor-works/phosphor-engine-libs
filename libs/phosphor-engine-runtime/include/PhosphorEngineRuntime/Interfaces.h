@@ -3,7 +3,7 @@
 
 #pragma once
 
-// Umbrella header — pulls every PZ service interface in one include.
+// Umbrella header — pulls every engine runtime service interface in one include.
 //
 // The four interfaces were split out into per-contract headers so
 // zones-related code can depend on just PhosphorZones::IZoneDetector / PhosphorZones::LayoutRegistry

@@ -150,7 +150,7 @@ struct ScrollVisibleTileWithRect
 /// model-order rule computeDragInsertTargetAtPoint enforces by mapping
 /// resolved hits back through Column::indexOfWindow. Note the minimized flag
 /// serves embedders that deliver a real minimize signal
-/// (ScrollStrip::setWindowMinimized); the PlasmaZones daemon reports minimize
+/// (ScrollStrip::setWindowMinimized); a daemon on KWin reports minimize
 /// as a float, so its own snapshots never carry a minimized tile.
 struct ScrollStripSnapshotTile
 {

@@ -13,7 +13,7 @@
 
 // Shared shapes (per-side gap struct + aspect-ratio classification) live in
 // libs/phosphor-layout-api so every layout/tile provider can consume them
-// without forcing them to depend on PlasmaZones internals.  Referenced
+// without forcing them to depend on app internals.  Referenced
 // qualified below — no aliases here.
 #include <PhosphorLayoutApi/AspectRatioClass.h>
 #include <PhosphorLayoutApi/EdgeGaps.h>
@@ -23,7 +23,7 @@
 
 // NOTE: PhosphorTiles::AutotileJsonKeys / PhosphorTiles::AutotileDefaults previously lived inline here and
 // were re-exported from <PhosphorTiles/AutotileConstants.h> via a transitive
-// include.  That transitive chain forced every PlasmaZones consumer (including
+// include.  That transitive chain forced every consumer (including
 // libraries like PhosphorZones that have no use for autotile symbols) to
 // resolve the PhosphorTiles include path.  Consumers that genuinely need the
 // autotile namespaces now include `<PhosphorTiles/AutotileConstants.h>`
@@ -62,8 +62,7 @@ inline constexpr const char* PDaemonEnvIntroducedVarsProperty = "_p_daemonEnvInt
 /// environment the daemon inherited and that its main() unset or overwrote
 /// (a QVariantMap of name to the inherited value). Spawn sites put the
 /// inherited value back into the child environment. They read all four
-/// properties through the host's childProcessEnvironment() (under
-/// PlasmaZones, daemon/host/childprocessenvironment.h).
+/// properties through the host's childProcessEnvironment().
 inline constexpr const char* PDaemonEnvInheritedVarsProperty = "_p_daemonEnvInheritedVars";
 
 // PhosphorZones::ZoneGeometryMode lives in libs/phosphor-zones —
@@ -85,7 +84,7 @@ namespace Defaults {
 // `PhosphorZones::ZoneDefaults` (libs/phosphor-zones).  All in-tree
 // callers reference them qualified directly — no using-alias here.
 
-// PlasmaZones-side defaults that aren't part of the zone-presentation
+// Daemon-side defaults that aren't part of the zone-presentation
 // surface — daemon overlay / settings / geometry constants.
 constexpr int InnerGap = 8;
 constexpr int OuterGap = 8; // Gap at screen edges (separate from the inner gap between zones)
@@ -106,7 +105,7 @@ constexpr int MinimumZoneDisplaySizePx = 10; // Minimum zone size for display (c
 
 // AspectRatioClass + ScreenClassification helpers live in
 // libs/phosphor-layout-api as `PhosphorLayout::AspectRatioClass` /
-// `PhosphorLayout::ScreenClassification`. All PlasmaZones-side callers
+// `PhosphorLayout::ScreenClassification`. All callers
 // reference them qualified directly — no aliases here.
 
 /**
@@ -247,7 +246,7 @@ namespace JsonKeys {
 // namespace owns: fields `fetchScreens()` (src/settings/utils/screenprovider.cpp)
 // parses out of getScreenInfo, and the screen's scale and size in device
 // pixels, which the shared parseDaemonScreenScale
-// (PlasmaZones' libs/plasmazones-core/src/common/daemonscreenscale.h) reads for both the layout
+// of the app reads for both the layout
 // editor and the settings app.  It does not cover the whole reply — the
 // connector name and the geometry sub-keys come from ZoneJsonKeys.
 //
@@ -290,11 +289,11 @@ inline constexpr auto& RestoreSentinel = PhosphorEngine::RestoreSentinel;
 // directly — no aliases here.
 
 // LayoutId lives in libs/phosphor-layout-api as `PhosphorLayout::LayoutId`.
-// All PlasmaZones-side callers reference it qualified directly — no alias
+// All callers reference it qualified directly — no alias
 // here.
 
 // EdgeGaps lives in libs/phosphor-layout-api as `PhosphorLayout::EdgeGaps`.
-// All PlasmaZones-side callers now reference it qualified directly — no
+// All callers now reference it qualified directly — no
 // `using EdgeGaps = ...` alias here.
 
 } // namespace PhosphorEngineRuntime

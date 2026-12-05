@@ -90,11 +90,11 @@ enum class OsdStyle {
  *
  * Controls how zones are rendered during drag overlay:
  * - ZoneRectangles: Full-size translucent rectangles at actual zone positions (default)
- * - LayoutPreview: Small layout preview thumbnail centered in each zone (kZones-style)
+ * - LayoutPreview: Small layout preview thumbnail centered in each zone
  */
 enum class OverlayDisplayMode {
     ZoneRectangles = 0, ///< Current behavior: full-size translucent rectangles
-    LayoutPreview = 1 ///< kZones-style: small layout thumbnail per zone
+    LayoutPreview = 1 ///< Small layout thumbnail per zone
 };
 
 using AutotileDragBehavior = PhosphorTiles::AutotileDragBehavior;

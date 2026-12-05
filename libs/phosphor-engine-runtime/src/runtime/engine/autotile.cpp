@@ -1661,8 +1661,8 @@ void EngineRuntime::processPendingGeometryUpdates()
     *conn = connect(
         m_layoutComputeService.get(), &PhosphorZones::LayoutComputeService::geometriesComputedForGeneration, this,
         [this, pending, conn](const QString& screenId, const QUuid&, PhosphorZones::Layout*, uint64_t generation) {
-            // Shutdown guard, the idiom plasmazonesd's D-Bus replies use
-            // (daemon/bridgewatchdog.cpp, daemon/plasmaworkspace.cpp): stop() has already
+            // Shutdown guard, the idiom of a daemon's asynchronous D-Bus replies:
+            // stop() has already
             // hidden the overlays and stopped the reapply timer, and restarting
             // it here would push a geometry reapply at the effect against
             // torn-down engine state up to 3s after shutdown began.

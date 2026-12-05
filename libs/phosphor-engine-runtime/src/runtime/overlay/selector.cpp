@@ -710,7 +710,7 @@ void OverlayService::hideZoneSelectorSlotOnScreen(const QString& effectiveId)
     }
     // Reset hover/cursor state BEFORE the animator-driven hide so the
     // slot's interactive bits don't keep responding to pointer events
-    // while it fades out. PZ-specific QML invocation; the animator-leg
+    // while it fades out. runtime-specific QML invocation; the animator-leg
     // mechanism itself routes through ShellHost::hideSlot.
     QMetaObject::invokeMethod(slot, "resetCursorState");
     // Resolved through the slot item at completion time: a rekey can move the

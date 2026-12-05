@@ -675,7 +675,7 @@ void EngineRuntime::initializeWorkspaces()
         }
     });
 
-    // Own workspaces (PlasmaZones#1201). The state reader answers with the
+    // Own workspaces. The state reader answers with the
     // USER's state: a strip's windowed fullscreen is the engine's, and so is a
     // monocle stack's maximize, which the tile engine never reports as its
     // maximize to edges. A tiled window's maximize is its engine's; a window

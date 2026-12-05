@@ -615,7 +615,7 @@ int validatePointerPack(const QString& packDir, QTextStream& out)
     // is mirroring the metadata trailSeconds, and nothing else ties the two
     // together: a metadata edit alone would leave the pack fading against the
     // wrong window and freezing its last frame when the host went quiet. Packs
-    // fading on a constant of their own (halo's kIdleSeconds, afterglow's
+    // fading on a constant of their own (halo's kIdleSeconds, a trail pack's
     // kIdleCutSeconds) keep a deliberate margin and are not held here. Every
     // declaration is checked, so two stages that disagree are both reported.
     if (anyStage) {

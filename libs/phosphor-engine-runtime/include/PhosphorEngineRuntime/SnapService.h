@@ -431,7 +431,7 @@ private:
      * that writes its geometry out-params directly — the desktop-arrival
      * re-apply in resolveWindowRestore — never reaches applySnapResult and
      * would otherwise slip both, snapping a window on a monitor, desktop or
-     * activity the user has turned PlasmaZones off for.
+     * activity the user has turned placement off for.
      *
      * @p virtualDesktop is the desktop the window lands on, or 0 for "the one
      * that context is showing now".

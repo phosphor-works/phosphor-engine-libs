@@ -121,7 +121,7 @@ inline QString resolveZoneVertexPath(const QString& fragmentPath, const QStringL
  * Pre-load cache warming: load, bake, and insert shaders for the given paths into the
  * shared bake cache. Safe to call from any thread (e.g. after ShaderRegistry::refresh()).
  *
- * The PlasmaZones-specific bit is the include-path discovery — the daemon installs
+ * The suite-specific bit is the include-path discovery — the daemon installs
  * its bundled shaders under "phosphor-works/shaders/overlays". The render-node class itself
  * (`PhosphorRendering::ZoneShaderNodeRhi`) is shared with the broader rendering
  * library; callers reference it via its full qualified name.

@@ -60,7 +60,7 @@ void DragResolver::dragStarted(const QString& windowId, double x, double y, doub
 
     // No KGlobalAccel Escape grab is bound here. During a snap drag the
     // kwin-effect grabs the keyboard (lifecycle_wiring.cpp's dragStarted)
-    // and routes Escape through grabbedKeyboardEvent (plasmazoneseffect.cpp)
+    // and routes Escape through its grabbedKeyboardEvent
     // -> callCancelSnap -> cancelSnap(), so a
     // KGlobalAccel binding would never fire during the drag anyway. Binding
     // it per-drag used to force kwin (which hosts kglobalaccel) to rewrite

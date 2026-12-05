@@ -150,7 +150,7 @@ void Settings::setShaderProfileTreeJson(const QString& json)
 // The timing sibling of the shader tree above, persisted under
 // Animations/MotionProfileTree in `PhosphorAnimation::ProfileTree`'s own
 // serialized shape. Before schema v8 this lived in loose per-event JSON files
-// under `<data>/plasmazones/profiles`, which split one animation event across
+// under `<data>/<app>/profiles`, which split one animation event across
 // two stores: its pack in config, its timing on disk. That split is what made
 // a settings profile capture the pack and lose the timing, and what forced the
 // motion-set domain to carry a file-staging layer the decoration domain, whose

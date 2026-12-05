@@ -13,7 +13,8 @@ namespace PhosphorContext {
  * about "highest-priority reason" — if a screen is monitor-disabled the
  * desktop / activity gates are short-circuited.
  *
- * Mirrors the GPL daemon's `PlasmaZones::DisabledReason` so consumers can
+ * An app's daemon can keep a reason enum of its own and map it to this one
+ * at the boundary, so consumers can
  * map at the boundary, but lives in PhosphorContext so the LGPL library
  * does not pull in any GPL header.
  */

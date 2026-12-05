@@ -265,7 +265,7 @@ MembershipReconcileResult SnapEngine::applyMembershipWork(const QString& screenI
     // its geometry, so left alone it sits on the destination desktop at a rect
     // that belongs to the layout it came from — the "ghost layout" of
     // discussion #1104, reached by KWin's own move-to-desktop shortcut and by
-    // a drop in the desktop overview. PlasmaZones' own cross-desktop move
+    // a drop in the desktop overview. The daemon's own cross-desktop move
     // (tryCrossDesktopMove) answers this by keeping the zones the window holds
     // on the destination desktop, else landing it in the positionally-
     // equivalent zone of that desktop's layout; this is the same answer for

@@ -810,9 +810,9 @@ private Q_SLOTS:
 
         const QByteArray desktopOnly =
             "#if defined(PHOSPHOR_KWIN) && !defined(GL_ES)\n"
-            "in vec2 vDesktopOnly;\n#define PZ_PROBE_UV vDesktopOnly\n"
-            "#else\n#define PZ_PROBE_UV uv\n#endif\n"
-            "vec4 pTransition(vec2 uv, float t) { return vec4(PZ_PROBE_UV, t, 1.0); }\n";
+            "in vec2 vDesktopOnly;\n#define PROBE_UV vDesktopOnly\n"
+            "#else\n#define PROBE_UV uv\n#endif\n"
+            "vec4 pTransition(vec2 uv, float t) { return vec4(PROBE_UV, t, 1.0); }\n";
         const PackResult d = validateWithVertex(tmp, QStringLiteral("desktop-only"), desktopOnly, animationVertex(""));
         QVERIFY2(d.report.contains(linkLine(QStringLiteral("effect.frag"), QStringLiteral("ERROR"))),
                  qPrintable(d.report));

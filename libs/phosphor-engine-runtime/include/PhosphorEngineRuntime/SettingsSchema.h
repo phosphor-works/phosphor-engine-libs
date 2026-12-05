@@ -3,7 +3,7 @@
 
 #pragma once
 
-// PlasmaZones settings schema: declarative description of every key that
+// Placement settings schema: declarative description of every key that
 // Settings persists, for use with PhosphorConfig::Store.
 //
 // Assembled from one appendXxx() call per config domain; each adds that
@@ -25,8 +25,8 @@ namespace PhosphorEngineRuntime {
 
 /// What the host process adds to the engine's settings: keys of its own,
 /// appended to the schema (into its own groups or the engine's), and which
-/// keys describe only the machine they were set on. Under PlasmaZones these
-/// are the KWin-specific choices; another host brings its own or none.
+/// keys describe only the machine they were set on. A host on KWin adds its
+/// KWin-specific choices here; another host brings its own or none.
 /// The words for one of the host's token-valued keys: token → label.
 struct HostEnumLabels
 {
@@ -55,7 +55,7 @@ PHOSPHORENGINERUNTIME_EXPORT void setHostSettingsExtension(const HostSettingsExt
 /// The installed extension; empty when the host added nothing.
 PHOSPHORENGINERUNTIME_EXPORT const HostSettingsExtension& hostSettingsExtension();
 
-/// Returns the full PZ settings schema, the host's keys included. Called once
+/// Returns the full placement settings schema, the host's keys included. Called once
 /// during Settings construction and handed to Store; a new domain adds its
 /// appendXxx() call to buildSettingsSchema.
 PHOSPHORENGINERUNTIME_EXPORT PhosphorConfig::Schema buildSettingsSchema();

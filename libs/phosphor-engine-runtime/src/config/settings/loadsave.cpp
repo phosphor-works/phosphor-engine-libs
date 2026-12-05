@@ -21,7 +21,7 @@ namespace PhosphorEngineRuntime {
 //     land as literal scalar entries under the group object.
 //   - QSettingsBackend: '/' is the native group separator, so the same
 //     writes create nested sub-groups on disk.
-// PlasmaZones only ships JsonBackend in production (see configbackends.cpp),
+// Production uses only JsonBackend (see configbackends.cpp),
 // so the literal-key shape is the authoritative wire format. If a future
 // QSettingsBackend consumer wants to read/write virtual-screen configs,
 // it must migrate the key format (e.g. replace '/' with '_') first.

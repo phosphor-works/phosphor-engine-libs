@@ -3,7 +3,7 @@
 
 #pragma once
 
-// PZ-specific slot keys used as lookup strings into
+// runtime-specific slot keys used as lookup strings into
 // PhosphorOverlay::ShellState::slots. The library does not know about
 // these names (it carries a generic key → QQuickItem* map); the daemon
 // owns the slot-vocabulary the PassiveOverlayShell.qml resource exposes

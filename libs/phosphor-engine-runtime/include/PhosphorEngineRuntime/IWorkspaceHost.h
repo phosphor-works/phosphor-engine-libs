@@ -14,7 +14,7 @@ namespace PhosphorEngineRuntime {
  * engine's. Whether the compositor can switch desktops per output, turning that
  * on with the user's consent, and the compositor's own desktop-switch shortcuts
  * are the host's: under KWin they are kwinrc and KWin's global shortcuts
- * (plasmazonesd's KWinWorkspaceHost), and a compositor with its own workspace
+ * (a KWin workspace host of the app), and a compositor with its own workspace
  * model answers them natively.
  *
  * The user's two choices about the compositor's side (the consent to turn

@@ -39,10 +39,10 @@ enum class NavigationDirection {
 };
 
 /**
- * @brief Manages global keyboard shortcuts for PlasmaZones.
+ * @brief Manages the global keyboard shortcuts of the placement runtime.
  *
  * Thin glue layer on top of PhosphorShortcuts::Registry. Owns one entry per
- * PlasmaZones action, wires each entry's current sequence to the matching
+ * placement action, wires each entry's current sequence to the matching
  * Settings getter, and fans activation into the domain-specific Q_SIGNALS
  * below. The actual key-grab mechanism (KGlobalAccel / XDG Portal /
  * D-Bus trigger) is selected inside the PhosphorShortcuts library.

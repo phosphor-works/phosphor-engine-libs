@@ -3,10 +3,10 @@
 
 #pragma once
 
-// PlasmaZones-side configuration backend factories.
+// Configuration backend factories of the placement daemon.
 //
 // Each factory materializes a PhosphorConfig::JsonBackend pointed at the
-// relevant PZ config file, with PZ's per-screen path resolver attached and
+// relevant config file of the app, with the per-screen path resolver attached and
 // the current schema version wired for fresh-install stamping.
 
 #include "phosphorengineruntime_export.h"
@@ -18,10 +18,11 @@
 
 namespace PhosphorEngineRuntime {
 
-/// Primary user config (~/.config/phosphor-works/plasmazones/config.json).
+/// Primary user config (~/.config/phosphor-works/<app>/config.json, where <app>
+/// is PhosphorPaths::appDirectoryName()).
 PHOSPHORENGINERUNTIME_EXPORT std::unique_ptr<PhosphorConfig::IBackend> createDefaultConfigBackend();
 
-/// Ephemeral window-tracking session state (~/.config/phosphor-works/plasmazones/session.json).
+/// Ephemeral window-tracking session state (~/.config/phosphor-works/<app>/session.json).
 /// Separate file from config.json to avoid write contention.
 PHOSPHORENGINERUNTIME_EXPORT std::unique_ptr<PhosphorConfig::IBackend> createSessionBackend();
 

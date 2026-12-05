@@ -27,7 +27,7 @@ namespace PhosphorEngineRuntime {
 // renames them `placeIn` / `placeOut`.
 //
 // `window.movement.maximize` is retired with the same move. It had come to
-// mean two different things: the KWin-native maximize of a window PlasmaZones
+// mean two different things: the KWin-native maximize of a window the daemon
 // was not placing, AND an engine placement that happened to set KWin's
 // maximize bit on the way (a monocle tile, a column maximized to the edges).
 // Deciding which of the two a given placement was turned out to be

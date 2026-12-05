@@ -231,7 +231,7 @@ inline std::optional<QJsonObject> parseJsonObject(const QString& json)
 
 // Window-id parsing utilities (extractAppId / extractInstanceId / appIdMatches)
 // live in libs/phosphor-identity as `PhosphorIdentity::WindowId::*`. All
-// PlasmaZones-side callers reference them qualified directly — no forwarding
+// callers reference them qualified directly — no forwarding
 // wrappers here.
 //
 // Wire format: `"appId|instanceId"`.
@@ -242,7 +242,7 @@ inline std::optional<QJsonObject> parseJsonObject(const QString& json)
 //                     (X11: resourceClass after the space; Wayland: app_id
 //                     as-is), lowercased.
 //                 Composed in the KWin effect's getWindowAppId()
-//                 (kwin-effect/plasmazoneseffect.cpp) — the daemon only
+//                 — the daemon only
 //                 observes the joined string.
 //   instanceId  — `KWin::Window::internalId().toString(QUuid::WithoutBraces)`,
 //                 stable for the window's lifetime within a KWin session and

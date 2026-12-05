@@ -3,7 +3,7 @@
 
 // Where ScrollingTemplateStore looks: only under the subdirectory its owner
 // passes, and nowhere at all without one. The rest of the store's contract
-// (CRUD, shadowing, the delete refusal) is tested in PlasmaZones' suite.
+// (CRUD, shadowing, the delete refusal) is tested in the suite of the app.
 
 #include <PhosphorZones/ScrollingTemplate.h>
 #include <PhosphorZones/ScrollingTemplateStore.h>

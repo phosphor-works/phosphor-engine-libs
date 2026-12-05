@@ -73,8 +73,8 @@ public:
     //
     // The focus pair deliberately takes over KWin's stock "Switch One Desktop
     // Down/Up" chords (user decision, 2026-08-26). That takeover is real: the
-    // daemon's stock-rebind pass (the kwinDesktopActions() list in
-    // plasmazones/src/host/kwinworkspacehost.cpp) backs up and clears
+    // daemon's stock-rebind pass (the KWin workspace host of the app)
+    // backs up and clears
     // exactly the "Switch One Desktop *" / "Walk Through Desktops" actions
     // while the feature and the rebind toggle are both on, and restores them
     // on disable.
@@ -86,7 +86,7 @@ public:
     // (KGlobalAccel keeps the chord with KWin) and read to the user as a verb
     // that silently does nothing. Every other Meta+Arrow modifier tier is
     // taken: stock Plasma holds Meta, Meta+Shift and Meta+Alt, and
-    // PlasmaZones holds Meta+Alt+Shift (moveWindow), Meta+Ctrl+Alt
+    // the placement defaults hold Meta+Alt+Shift (moveWindow), Meta+Ctrl+Alt
     // (swapWindow) and Meta+Ctrl+Alt+Shift (swapVirtualScreen). See the span
     // chord comment in configdefaults.h for the full arrow-chord census.
     //
@@ -160,7 +160,7 @@ public:
     /// workspace of the acting monitor's own list), so the reason is the
     /// chord space instead: the natural positional chords already belong to
     /// stock Plasma (KWin's Switch to Desktop N and the task manager's
-    /// numbered entry activation), and the digit tiers PlasmaZones uses are
+    /// numbered entry activation), and the other digit tiers of the defaults are
     /// taken by the quick-layout and snap-to-zone slots. The user binds them
     /// on the settings app's workspace shortcuts page. One accessor for the
     /// whole family, since the value does not vary by slot.

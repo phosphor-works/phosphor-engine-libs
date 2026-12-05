@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Phosphor Works Team
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
-// PlasmaZones ShaderRegistry — wraps PhosphorShaders::ShaderRegistry with
-// hardcoded plasmazones shader paths and QML-side Q_INVOKABLE helpers.
+// Overlay ShaderRegistry — wraps PhosphorShaders::ShaderRegistry with
+// the suite's overlay shader paths and QML-side Q_INVOKABLE helpers.
 //
 // Per-process ownership: composition roots (daemon) own one via unique_ptr
 // and inject it into every consumer. The previous `instance() / s_instance`
@@ -23,8 +23,8 @@
 
 namespace PhosphorEngineRuntime {
 
-/// PlasmaZones-specific ShaderRegistry that adds:
-/// - Hardcoded system/user shader paths (phosphor-works/shaders/overlays)
+/// Overlay ShaderRegistry that adds:
+/// - The suite's system/user shader paths (phosphor-works/shaders/overlays)
 /// - userShadersEnabled(), userShaderDirectory(), openUserShaderDirectory()
 class PHOSPHORENGINERUNTIME_EXPORT ShaderRegistry : public PhosphorShaders::ShaderRegistry
 {

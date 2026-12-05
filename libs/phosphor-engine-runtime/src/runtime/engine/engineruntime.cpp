@@ -276,7 +276,7 @@ EngineRuntime::EngineRuntime(Platform platform, QObject* parent)
     // QML `PhosphorMotionAnimation { profile: … }` resolves to the
     // user's active animation settings and live-updates on edit.
     // Also populates the registry from user-authored JSON files under
-    // the `plasmazones/` XDG namespace (consumer-agnostic loader
+    // the suite's XDG namespace (consumer-agnostic loader
     // delegates directory walking to phosphor-fsloader).
     //
     // setupAnimationProfiles() also wires the daemon-owned

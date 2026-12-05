@@ -63,7 +63,7 @@ QString rowScreen(PhosphorScreens::ScreenManager* mgr, const OutputSettleRow& ro
     return row.screenId;
 }
 
-/// Whether @p windowId, placed by PlasmaZones while an output it was parked
+/// Whether @p windowId, placed by the daemon while an output it was parked
 /// for was away, is reported on that output: KWin pulling it back. Any other
 /// crossing is not a pull-back (F1049).
 bool pulledBackOntoParkedOutput(const EvacueeLedger& ledger, const QString& windowId, const QString& screenId)
@@ -240,8 +240,8 @@ WindowTracker::reportOutputSettle(const PhosphorProtocol::OutputSettleRowList& r
             verdict.verdict = OutputSettleVerdict::EvacueeFloat;
             verdict.screenId = rowScreen(mgr, row);
         } else if (pulledBackOntoParkedOutput(*m_evacuees, windowId, row.screenId) || row.kwinOnly) {
-            // KWin moved a window PlasmaZones placed: the placement is
-            // re-asserted (a PlasmaZones verb while the output was away, and
+            // KWin moved a window the daemon placed: the placement is
+            // re-asserted (a placement verb while the output was away, and
             // KWin pulled it back onto that output, F1049; or a window KWin
             // reverted in place, F770). kwinOnly is the effect's word that the
             // user did not move it, so a Move to Screen from the keyboard or
@@ -462,7 +462,7 @@ QString WindowTracker::reassertEvacuee(const OutputSettleRow& row, QSet<QString>
             return screen;
         }
     }
-    // A free window PlasmaZones placed while the output was away: back to
+    // A free window the daemon placed while the output was away: back to
     // where it was before KWin pulled it.
     if (m_evacuees->placedAfterEvacuation.contains(windowId) && row.baseline().isValid()) {
         const QString screen = row.sourceScreenId;
@@ -640,7 +640,7 @@ void WindowTracker::wireEvacueeTouches()
         disconnect(c);
     }
     m_evacuees->touchConnections.clear();
-    // A snap commit off the output a window is parked for is a PlasmaZones
+    // A snap commit off the output a window is parked for is a daemon
     // placement while it was away (F686).
     if (m_cachedSnapEngine) {
         m_evacuees->touchConnections.append(

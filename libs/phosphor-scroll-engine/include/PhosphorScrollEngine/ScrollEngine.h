@@ -73,7 +73,7 @@ struct ScrollEvacueePark;
  * tiles of a tabbed column park the same way (a hidden tab must not sit
  * under the active tile stealing clicks).
  *
- * Floating reuses the shared PlasmaZones float model: a floated window
+ * Floating reuses the shared placement float model: a floated window
  * leaves the strip (its column closes up) and the engine remembers the
  * column index so unfloat / unminimize restores the slot. The effect's
  * minimize machinery reports minimize as a float toggle, so slot memory

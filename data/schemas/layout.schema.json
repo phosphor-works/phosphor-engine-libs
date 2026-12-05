@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "urn:plasmazones:schema:layout",
-    "title": "PlasmaZones Layout",
+    "$id": "urn:phosphor-works:schema:layout",
+    "title": "Phosphor Layout",
     "description": "A tiling layout with identity metadata and a list of zones with relative geometry. Structural invariants are enforced here. The optional appearance, gap, geometry-mode, and visibility keys are allowed through so editor-produced and future layouts are not rejected. Anywhere in the file, including under a key the schema leaves open, a number outside the int64 range is refused by the runtime validator.",
     "type": "object",
     "required": ["id", "name", "zones"],

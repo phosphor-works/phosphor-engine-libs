@@ -56,11 +56,11 @@ struct PHOSPHORENGINERUNTIME_EXPORT PerScreenOverlayState
     // @c ShellHost::destroyShell.
     //
     // Per-content "is this slot wired up?" sentinels (overlayPhysScreen
-    // / zoneSelectorPhysScreen / ...) live below - they're PZ-content
+    // / zoneSelectorPhysScreen / ...) live below - they're runtime-content
     // state, not lib-mechanism state.
     PhosphorOverlay::ShellState* shell = nullptr;
 
-    /// Convenience accessors that resolve the named PZ slot through
+    /// Convenience accessors that resolve the named runtime slot through
     /// the shell's generic slot map. Returns nullptr when no shell
     /// is wired up, or when the QML aliasing in PassiveOverlayShell.qml
     /// did not expose the requested slot Item.
@@ -172,7 +172,7 @@ struct LayoutOsdContentParams
 struct LayerSurfaceParams
 {
     // Required.
-    QUrl qmlUrl = {}; ///< QML file (Window-rooted - PZ's overlay QML convention)
+    QUrl qmlUrl = {}; ///< QML file (Window-rooted - the runtime's overlay QML convention)
     QScreen* screen = nullptr; ///< target screen (physical; virtual-screen positioning is the caller's job)
     PhosphorLayer::Role role = {}; ///< protocol-level preset (see phosphor_roles.h)
     const char* windowType = ""; ///< debug/telemetry label

@@ -39,7 +39,7 @@ struct ActivationDecision
     bool nextActivationToggled = false; ///< Feedback for the toggle latch.
 };
 
-// PHOSPHORENGINERUNTIME_EXPORT keeps the symbol in plasmazones_core's dynamic symbol
+// PHOSPHORENGINERUNTIME_EXPORT keeps the symbol in the library's dynamic symbol
 // table so the unit test (test_drag_activation) can resolve it at runtime.
 // Without it the build's effective hidden visibility makes the function
 // local and the test fails with an undefined-symbol error.

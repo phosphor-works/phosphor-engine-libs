@@ -465,7 +465,7 @@ bool OverlayService::setSnapAssistThumbnail(const QString& compositorHandle, int
 
 bool OverlayService::setWindowThumbnailDmabuf(const QString& compositorHandle, const DmabufThumbnailDesc& desc)
 {
-    // The host imports the buffer (plasmazonesd: on the GPU, revealed once the
+    // The host imports the buffer (for example on the GPU, revealed once the
     // producer's render fence signals) and hands back the URL to show. Without
     // a host that imports, false makes the producer fall back to raw pixels.
     if (!m_presentation) {

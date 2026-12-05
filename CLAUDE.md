@@ -22,7 +22,7 @@ fit each prompt.
 
 phosphor-engine-libs holds the window-placement libraries: the snap, tile and scroll engines, the zone,
 tiling-algorithm and workspace models they place against, placement state, the zone overlays and the engine runtime a
-host embeds. It builds on phosphor-libs. PlasmaZones is its consumer today, and pins one commit of it. The libraries
+host embeds. It builds on phosphor-libs. An app that places windows pins one commit of it. The libraries
 were split out of phosphor-libs, with their history, in November 2026.
 
 ## Layout
@@ -41,8 +41,8 @@ were split out of phosphor-libs, with their history, in November 2026.
   `share/phosphor-works/{layouts,algorithms,scrolling-templates}`, as a subproject too, so the app that adds this
   tree ships them. It names the tree in `PHOSPHOR_ENGINE_LIBS_DATA_DIR` for an app's tests.
 - `test_bundled_data` (in the engine runtime's tests) checks each layout and template against its schema and parser,
-  and loads each algorithm. PlasmaZones also checks the pinned data: its schema gate, the `engine-data-prose` rule
-  for the user-facing text, and `luau-analyze` in its CI. The layout contract itself (`ILayoutSource`,
+  and loads each algorithm. The app that pins this tree can check the pinned data again in its own CI. The layout
+  contract itself (`ILayoutSource`,
   `LayoutPreview`, the zone JSON keys) is `phosphor-layout-api` in phosphor-libs.
 - The layouts, algorithms and templates are user-facing text: names and descriptions follow the writing rules.
 - `tools/phosphor-pack-validate/` is the checker of the shader packs of every family. It lives here because its overlay
@@ -66,6 +66,10 @@ were split out of phosphor-libs, with their history, in November 2026.
 
 - These libraries depend on phosphor-libs and Qt only. Nothing here links phosphor-shell-libs or an app, and no
   library names an app's data directories. The app passes in the layout, algorithm and scrolling-template subdirs.
+- No tracked file names an app of the suite, in code, tests, CMake, documents or comments. What is specific to one
+  app is a parameter or a registration that the app supplies. `tools/check-app-names.py`, which `workspace/tools/sync`
+  writes from the workspace repository, fails the `App names` CI job on an app name. The release history of
+  `CHANGELOG.md` is the only exception.
 - The engine QML firewall in the root `CMakeLists.txt` fails the configure when a target in
   `PHOSPHOR_ENGINE_TARGETS` (zones, the three engines, `PhosphorEngine`, workspaces, placement) reaches `Qt6::Qml` or
   `Qt6::Quick` anywhere in its link closure, and names the chain. It also fails for a list entry that matches no
@@ -111,11 +115,11 @@ were split out of phosphor-libs, with their history, in November 2026.
 
 ### How apps consume it
 
-- PlasmaZones adds phosphor-libs first, then this tree, both with CPM from the commits
-  `cmake/PlasmaZonesDependencies.cmake` pins. `phosphor_engine_libs_add_phosphor_libs()` sees the phosphor-libs targets
+- An app adds phosphor-libs first, then this tree, both with CPM from the commits that its
+  `cmake/<App>Dependencies.cmake` pins. `phosphor_engine_libs_add_phosphor_libs()` sees the phosphor-libs targets
   already there and fetches nothing, so the app's phosphor-libs pin wins over the one here. Keep the two equal when
   you move either.
-- After a change here merges, move PlasmaZones' pin: VERSION, URL, FILE and SHA256 together, and the same archive in
+- After a change here merges, move each consumer's pin: VERSION, URL, FILE and SHA256 together, and the same archive in
   its recipes. Build it against a local checkout with `-DCPM_phosphor-engine-libs_SOURCE=<absolute path>`.
 
 ### As a subproject

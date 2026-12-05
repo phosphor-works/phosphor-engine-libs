@@ -5,7 +5,7 @@
 // the post-create / pre-destroy callbacks, the per-screen shim wrappers
 // (ensurePassiveShellFor / destroyPassiveShell), the warm-up loop, and
 // the surface-mapped-state sync that computes the three predicates
-// ShellHost::syncSurfaceState expects. The first two come from PZ-content
+// ShellHost::syncSurfaceState expects. The first two come from runtime-content
 // slot visibility. The keyboard predicate deliberately does not, since it
 // has to release on the first edge of dismissal rather than when the
 // slot's fade finishes.
@@ -81,7 +81,7 @@ OverlayService::PerScreenOverlayState* OverlayService::ensurePassiveShellFor(con
 {
     // Library-side lifecycle delegated to ShellHost. The SurfaceFactory /
     // PostCreate callbacks registered in the OverlayService ctor handle
-    // the PZ-specific surface creation (role + qmlSource + warmed-surface
+    // the runtime-specific surface creation (role + qmlSource + warmed-surface
     // pipeline) and slot wiring; this shim caches the lib's stable
     // ShellState pointer on the daemon's PerScreenOverlayState so every
     // downstream consumer of `state->shell` reaches the lib's single
@@ -257,7 +257,7 @@ void OverlayService::destroyPassiveShell(const QString& screenId)
 {
     // Library-side teardown delegated to ShellHost::destroyShell. The
     // PreDestroy callback (wirePassiveShellSlots' inverse) clears every
-    // PZ-content sentinel on the daemon's PerScreenOverlayState before
+    // runtime-content sentinel on the daemon's PerScreenOverlayState before
     // the lib schedules the shell surface for deletion; the lib then
     // nulls its own ShellState mechanism fields. The shell QQuickWindow
     // owns every slot QQuickItem as a scene-graph descendant so the
@@ -273,7 +273,7 @@ void OverlayService::unwirePassiveShellSlots(const QString& screenId)
     }
     // The lib's destroyShell clears ShellState::slots after this hook
     // runs, so no slot-pointer nulling is needed here. We only have to
-    // clear the daemon's PZ-content sentinels and disconnect the geom
+    // clear the daemon's runtime-content sentinels and disconnect the geom
     // watcher - those are the parallel-state bookkeeping the lib does
     // not know about.
     //
@@ -325,10 +325,10 @@ void OverlayService::clearShellFailuresForPhysicalScreen(const QString& physical
 
 void OverlayService::syncPassiveShellSurfaceState(const QString& effectiveId)
 {
-    // Compute PZ-specific visibility predicates from the parallel slot
+    // Compute runtime-specific visibility predicates from the parallel slot
     // pointers on PerScreenOverlayState, then hand the resulting booleans
     // to the library. The lib decides the mapping + input-region toggle;
-    // PZ decides what counts as "live" and "input-grabbing".
+    // The runtime decides what counts as "live" and "input-grabbing".
     //
     // Input-region rationale (Qt::WindowTransparentForInput): pre-shell-
     // migration each overlay had its own wl_surface sized to its visible

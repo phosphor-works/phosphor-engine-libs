@@ -20,11 +20,11 @@ std::shared_ptr<PerScreenPathResolver> sharedResolver()
     return r;
 }
 
-/// Build a JsonBackend at @p path with PZ's resolver + version stamp applied.
+/// Build a JsonBackend at @p path with the runtime's resolver + version stamp applied.
 std::unique_ptr<PhosphorConfig::JsonBackend> makeBackend(const QString& path)
 {
     auto backend = std::make_unique<PhosphorConfig::JsonBackend>(path);
-    // Anchor the root-group name to PZ's canonical "General" accessor so a
+    // Anchor the root-group name to the runtime's canonical "General" accessor so a
     // future rename in ConfigDefaults doesn't silently decouple writeRootString
     // from purgeStaleKeys' preserved-groups list. JsonBackend defaults to
     // "General" already, so this is currently a no-op but pins the invariant.

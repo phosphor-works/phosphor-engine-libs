@@ -534,7 +534,7 @@ bool ScrollStrip::takeWindow(const QString& windowId, const ScrollLayoutParams& 
 
 bool ScrollStrip::setWindowMinimized(const QString& windowId, bool minimized, const ScrollLayoutParams& params)
 {
-    // NOTE: PlasmaZones' own daemon does not call this — the compositor
+    // NOTE: a daemon on KWin does not call this — the compositor
     // reports minimize as a float toggle (see ScrollEngine.h, "minimize
     // machinery"), so production minimize rides FloatRestore. This is the
     // strip-level model for embedders that deliver a real minimize signal;

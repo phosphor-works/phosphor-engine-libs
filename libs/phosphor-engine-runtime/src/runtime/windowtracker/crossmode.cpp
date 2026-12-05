@@ -224,7 +224,7 @@ void WindowTracker::moveWindowToWorkspaceVerb(const QString& rawWindowId, const 
 bool WindowTracker::refusesWorkspaceMove(const QString& windowId) const
 {
     // Sticky (on-all-desktops) windows: the effect REFUSES a desktop move for
-    // them outright (PlasmaZonesEffect::applyWorkspaceMove returns for
+    // them outright (its applyWorkspaceMove returns for
     // isOnAllDesktops), so running the handoff would re-key the daemon's
     // engine state onto a desktop the real window never moves to. The window
     // is already present on every workspace, which is what the verb was

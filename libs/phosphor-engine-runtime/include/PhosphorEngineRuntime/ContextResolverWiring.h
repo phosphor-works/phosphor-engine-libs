@@ -29,7 +29,7 @@ class ScreenModeRouter;
  *        the LGPL `PhosphorContext::IContextResolver` triple.
  *
  * The three adapters here are tiny one-to-one shims that let us keep the
- * `phosphor-context-resolver` library free of any PlasmaZones-specific
+ * `phosphor-context-resolver` library free of any runtime-specific
  * types (it sees only `AssignmentEntry::Mode`, `QString`, `int`) while
  * still routing every public call through the project's existing service
  * objects. Daemon owns one instance of each + one `ContextResolver`

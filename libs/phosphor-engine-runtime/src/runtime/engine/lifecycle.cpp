@@ -3,7 +3,7 @@
 
 // The EngineRuntime start/stop lifecycle. stop() is one long, ORDERED teardown
 // whose clear-before-reset contracts reference each other in sequence, so it
-// stays whole here rather than split by subsystem. plasmazonesd's own lifecycle
+// stays whole here rather than split by subsystem. The host daemon's own lifecycle
 // (bus name, bindings, bridge watchdog, plasma-workspace.target probe) is
 // Daemon's, in daemon/daemon.cpp.
 
@@ -343,7 +343,7 @@ void EngineRuntime::stop()
     // QAction's destruction makes the KGlobalAccel client send setInactive
     // (the grab goes, the kglobalshortcutsrc record stays), while the backend
     // destructor unregisters only the transient ids. Those calls name
-    // "plasmazonesd" and each id, which after the successor registered would
+    // the host's component and each id, which after the successor registered would
     // ungrab the SUCCESSOR's keys. Sent on this connection ahead of the name
     // release, those calls reach kglobalacceld before anything the successor
     // can send once it owns the name, whatever the successor knows about this
@@ -355,7 +355,7 @@ void EngineRuntime::stop()
         m_shortcutManager->unregisterShortcuts();
     }
 
-    // The host withdraws its outward surface here (plasmazonesd: the bus
+    // The host withdraws its outward surface here (for example the bus
     // object and name, and its bindings' borrows), after the shortcut grabs
     // and before any service is detached, so no late call lands in the
     // teardown below and nothing the teardown emits goes out.

@@ -579,8 +579,7 @@ SpanTargetResult SnapNavigationTargetResolver::getSpanTargetForWindow(const QStr
     // so the key changes no winner today. That agreement is the reason to make
     // it explicit rather than to leave it out: without the key the result rests
     // on JSON ordering, and reordering a layout's zones would silently flip it.
-    // growDoubleTie_prefersFarthestFarEdge in
-    // plasmazones/tests/snap/test_span_targets.cpp is the coverage.
+    // A span-target test (growDoubleTie_prefersFarthestFarEdge) is the coverage.
     //
     // The perpendicular centre key stays: it disambiguates stacked
     // neighbours, and it is the far-edge key below that governs band length.

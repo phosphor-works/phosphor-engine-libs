@@ -12,7 +12,7 @@
 
 namespace PhosphorEngineRuntime {
 
-/// Role presets for PlasmaZones' layer-shell surfaces.
+/// Role presets for the layer-shell surfaces of the engine runtime.
 ///
 /// Each preset maps one of OverlayService's consumer types to the
 /// protocol-level configuration (layer, anchors, keyboard, exclusive
@@ -239,8 +239,8 @@ inline const PhosphorLayer::Role& ScrollDropIndicator()
 {
     // Delegates to PhosphorOverlay::makePerInstanceRole - the
     // scope-prefix-construction policy lives in the lib so any consumer
-    // (not just PZ) gets the same SurfaceAnimator longest-prefix lookup
-    // guarantee. PZ keeps this thin wrapper because every existing call
+    // (not just this runtime) gets the same SurfaceAnimator longest-prefix lookup
+    // guarantee. The runtime keeps this thin wrapper because every existing call
     // site uses the PhosphorRoles:: namespace; the wrapper is the migration
     // bridge, not a fork.
     return PhosphorOverlay::makePerInstanceRole(base, screenId, generation);

@@ -19,6 +19,9 @@
 #   test_animation_pack_bakes:     the animation stage bakes on both hosts, and
 #                                  the multipass buffer passes
 #   test_pack_model_detection:     the shared/ marker lookup and include roots
+#   test_uniform_block_layout:     the GLSL offsets of the base members of the
+#                                  animation and pointer blocks against
+#                                  BaseUniforms
 #
 # Every executable links all four family arms, so a lint deleted from one arm
 # breaks no link. A new arm gets its own file here, with a negative slot for
@@ -34,7 +37,7 @@ include(${PHOSPHOR_LIBS_CMAKE_DIR}/PhosphorTestIsolation.cmake)
 
 foreach(_pv_test IN ITEMS test_pack_validators test_pack_validator_presets test_pointer_pack_validator
                           test_surface_pack_validator test_surface_pack_lints test_surface_blur_chain_lints
-                          test_animation_pack_bakes test_pack_model_detection)
+                          test_animation_pack_bakes test_pack_model_detection test_uniform_block_layout)
     add_executable(${_pv_test} ${_pv_test}.cpp packvalidatortesthelpers.h xdgenvguard.h)
     target_link_libraries(${_pv_test} PRIVATE Qt6::Test phosphor_pack_validators)
     target_compile_definitions(${_pv_test} PRIVATE

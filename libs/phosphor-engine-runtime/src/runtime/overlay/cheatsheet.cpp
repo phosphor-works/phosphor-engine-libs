@@ -18,7 +18,7 @@
 #include <PhosphorEngineRuntime/OverlayQmlPropertyNames.h>
 
 #include <PhosphorOverlay/ShellHost.h>
-#include <PhosphorSurface/DecorationSupportedPaths.h>
+#include <PhosphorEngineRuntime/DecorationSurfaces.h>
 #include <PhosphorLayer/Surface.h>
 #include <PhosphorScreens/Manager.h>
 #include <PhosphorScreens/ScreenIdentity.h>
@@ -144,7 +144,7 @@ void OverlayService::showCheatsheet(const QString& screenId, const QVariantList&
     // Same SurfaceDecoration host the picker uses, retargeted to the
     // cheatsheet's surface path. Empty resolution = no decoration (card
     // draws natively).
-    applyDecoration(slot, PhosphorSurfaceShaders::decorationPopupCheatsheetPath());
+    applyDecoration(slot, PhosphorEngineRuntime::decorationPopupCheatsheetPath());
 
     if (shellWindow) {
         // trueGeom, not screenGeom: that one is substituted above when the id does not resolve, and

@@ -21,7 +21,7 @@
 #include <PhosphorShaders/ShaderRegistry.h>
 #include <PhosphorSurface/DecorationProfile.h>
 #include <PhosphorSurface/DecorationProfileTree.h>
-#include <PhosphorSurface/DecorationSupportedPaths.h>
+#include <PhosphorEngineRuntime/DecorationSurfaces.h>
 #include <PhosphorSurface/SurfaceChainCompose.h>
 #include <PhosphorSurface/SurfaceShaderEffect.h>
 #include <PhosphorSurface/SurfaceShaderRegistry.h>
@@ -107,7 +107,7 @@ void OverlayService::reapplyVisiblePopupDecorations()
         // there is no single owning screen recorded to compare against, and every
         // other selector sweep in this class gates the same way.
         if (m_zoneSelectorVisible) {
-            applyDecoration(state.zoneSelectorSlot(), PhosphorSurfaceShaders::decorationPopupZoneSelectorPath());
+            applyDecoration(state.zoneSelectorSlot(), PhosphorEngineRuntime::decorationPopupZoneSelectorPath());
         }
         // The next three are singletons across all screens (see their declarations),
         // so each carries a screen id beside its flag and only that screen hosts it.
@@ -124,13 +124,13 @@ void OverlayService::reapplyVisiblePopupDecorations()
         // that broke once already on the zone selector, whose restore path is the one site
         // of its two that did not. Using it here would invite it back.
         if (m_snapAssistVisible && it.key() == m_snapAssistScreenId) {
-            applyDecoration(state.snapAssistSlot(), PhosphorSurfaceShaders::decorationPopupSnapAssistPath());
+            applyDecoration(state.snapAssistSlot(), PhosphorEngineRuntime::decorationPopupSnapAssistPath());
         }
         if (m_layoutPickerVisible && it.key() == m_layoutPickerScreenId) {
-            applyDecoration(state.layoutPickerSlot(), PhosphorSurfaceShaders::decorationPopupLayoutPickerPath());
+            applyDecoration(state.layoutPickerSlot(), PhosphorEngineRuntime::decorationPopupLayoutPickerPath());
         }
         if (m_cheatsheetVisible && it.key() == m_cheatsheetScreenId) {
-            applyDecoration(state.cheatsheetSlot(), PhosphorSurfaceShaders::decorationPopupCheatsheetPath());
+            applyDecoration(state.cheatsheetSlot(), PhosphorEngineRuntime::decorationPopupCheatsheetPath());
         }
         // THE OSD IS A DECORATED SURFACE TOO and had no arm here, so a pack
         // installed, removed or enabled while one was on screen re-resolved
@@ -147,7 +147,7 @@ void OverlayService::reapplyVisiblePopupDecorations()
         // and an in-place pack EDIT re-resolves to an identical chain anyway.
         // It bites on an install, an uninstall or an enable change.
         if (QQuickItem* const osd = state.osdSlot(); osd && osd->isVisible()) {
-            applyDecoration(osd, PhosphorSurfaceShaders::decorationOsdPath());
+            applyDecoration(osd, PhosphorEngineRuntime::decorationOsdPath());
         }
     }
 }

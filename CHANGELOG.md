@@ -83,6 +83,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `phosphor-workspaces`: `WorkspaceReconciler::reorderWorkspace` moves any workspace to a slot of its monitor's list.
 - `phosphor-engine`: `EngineSlot::maximizedToEdges`, saved in the placement store. `phosphor-tile-engine` records a
   tile's maximize to edges there and gives it back on the window's first insert after a daemon restart.
+- `phosphor-engine`: `<PhosphorEngine/PlacementDecorationPaths.h>` names the decoration path of a window in each
+  placement state (`window.tiled`, `window.snapped`, `window.floating`). phosphor-surface held them before.
+- `phosphor-engine`: `<PhosphorEngine/SnapAssistSizing.h>` holds the size that the snap-assist card draws a thumbnail
+  at, `SnapAssist::thumbnailBoxPx()`, with its constants. phosphor-protocol held them before. A compositor captures
+  at this size.
+- `phosphor-engine-runtime`: `<PhosphorEngineRuntime/DecorationSurfaces.h>` names the OSD and popup decoration paths
+  that the runtime draws, and `registerDecorationSurfaces()` registers the surfaces of a host of the runtime with
+  the decoration surface table of phosphor-surface: the placement states, the OSD, the four popups and the `shell`
+  family as an open subtree. A host calls it at the start of `main()`.
 
 ### Changed
 

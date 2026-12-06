@@ -6,7 +6,7 @@
 #include <PhosphorEngineRuntime/ConfigDefaultsLimits.h>
 
 #include <PhosphorCompositor/DecorationDefaults.h>
-#include <PhosphorSurface/DecorationSupportedPaths.h>
+#include <PhosphorEngineRuntime/DecorationSurfaces.h>
 
 namespace PhosphorEngineRuntime {
 
@@ -261,14 +261,13 @@ public:
 
         ::PhosphorSurfaceShaders::DecorationProfileTree tree;
         const ::PhosphorSurfaceShaders::DecorationProfile card = cardDecoration();
-        // Through the accessors: these paths are
-        // also spelled out in DecorationSupportedPaths.h, and a seed written
-        // at a path the tree does not support decorates nothing and says so
-        // nowhere.
-        tree.setOverride(::PhosphorSurfaceShaders::decorationOsdPath(), card);
-        tree.setOverride(::PhosphorSurfaceShaders::decorationPopupLayoutPickerPath(), card);
-        tree.setOverride(::PhosphorSurfaceShaders::decorationPopupZoneSelectorPath(), card);
-        tree.setOverride(::PhosphorSurfaceShaders::decorationPopupCheatsheetPath(), card);
+        // Through the accessors that the overlays resolve at and that
+        // decorationSurfaces() registers: a seed written at a path the tree
+        // does not support decorates nothing and says so nowhere.
+        tree.setOverride(::PhosphorEngineRuntime::decorationOsdPath(), card);
+        tree.setOverride(::PhosphorEngineRuntime::decorationPopupLayoutPickerPath(), card);
+        tree.setOverride(::PhosphorEngineRuntime::decorationPopupZoneSelectorPath(), card);
+        tree.setOverride(::PhosphorEngineRuntime::decorationPopupCheatsheetPath(), card);
 
         return tree;
     }

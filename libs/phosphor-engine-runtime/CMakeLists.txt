@@ -175,6 +175,7 @@ set(phosphorengineruntime_public_HDRS
     include/PhosphorEngineRuntime/ControlService.h
     include/PhosphorEngineRuntime/CrossSurfaceResolver.h
     include/PhosphorEngineRuntime/DaemonGeometryResolver.h
+    include/PhosphorEngineRuntime/DecorationSurfaces.h
     include/PhosphorEngineRuntime/DmabufThumbnail.h
     include/PhosphorEngineRuntime/DragActivation.h
     include/PhosphorEngineRuntime/DragResolver.h
@@ -365,6 +366,7 @@ set(phosphorengineruntime_SRCS
     src/runtime/overlay/animation_config.cpp
     src/runtime/overlay/cheatsheet.cpp
     src/runtime/overlay/decoration.cpp
+    src/runtime/overlay/decorationsurfaces.cpp
     src/runtime/overlay/lifecycle.cpp
     src/runtime/overlay/osd.cpp
     src/runtime/overlay/overlay.cpp

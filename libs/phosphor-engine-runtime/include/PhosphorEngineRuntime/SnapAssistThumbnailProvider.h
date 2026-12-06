@@ -66,8 +66,8 @@ public:
     /// side is byte-cost LRU over @ref CacheMaxBytes (urlFor / requestImage
     /// promotes recency), the effect is an entry-COUNT LRU of posted
     /// handles (its skip and re-mark paths promote). The effect captures at
-    /// the size the snap-assist card draws (ServiceConstants.h's
-    /// snapAssistThumbnailBoxPx), which is well under 256² for any crowded
+    /// the size the snap-assist card draws
+    /// (PhosphorEngine::SnapAssist::thumbnailBoxPx), which is well under 256² for any crowded
     /// show, so in practice this side holds at least as many entries as the
     /// effect's window. A run of large captures (a lone candidate in a big
     /// zone on a HiDPI output) can still make this side evict earlier than

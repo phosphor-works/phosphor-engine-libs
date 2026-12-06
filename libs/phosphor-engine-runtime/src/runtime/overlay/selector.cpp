@@ -7,7 +7,7 @@
 #include "runtime/overlay/phosphor_slot_keys.h"
 #include <PhosphorEngineRuntime/OverlayQmlPropertyNames.h>
 #include <PhosphorOverlay/ShellHost.h>
-#include <PhosphorSurface/DecorationSupportedPaths.h>
+#include <PhosphorEngineRuntime/DecorationSurfaces.h>
 #include <PhosphorSurfaces/SurfaceManager.h>
 #include <PhosphorZones/Layout.h>
 #include <PhosphorZones/LayoutRegistry.h>
@@ -140,7 +140,7 @@ void OverlayService::showZoneSelector(const QString& targetScreenId)
         // Stage d: resolve + push the zone-selector surface-shader decoration
         // (same SurfaceDecoration host the OSD uses, retargeted to the
         // "popup.zoneSelector" surface path). Empty resolution = no decoration.
-        applyDecoration(slot, PhosphorSurfaceShaders::decorationPopupZoneSelectorPath());
+        applyDecoration(slot, PhosphorEngineRuntime::decorationPopupZoneSelectorPath());
         // OSD-style content lifecycle: toggle `loaded` false→true so the
         // Loader re-instantiates ZoneSelectorContent fresh per show.
         writeQmlProperty(slot, QStringLiteral("loaded"), false);
@@ -778,7 +778,7 @@ void OverlayService::showZoneSelectorSlotOnScreen(const QString& effectiveId, QS
     // back flat for the rest of the drag after any mid-drag OSD or modal, because
     // SurfaceDecoration gates uHasBackdrop on the texture being non-null and nothing here
     // rewrote it. updateZoneSelectorWindow touches no decoration property.
-    applyDecoration(slot, PhosphorSurfaceShaders::decorationPopupZoneSelectorPath());
+    applyDecoration(slot, PhosphorEngineRuntime::decorationPopupZoneSelectorPath());
     writeQmlProperty(slot, QStringLiteral("loaded"), false);
     writeQmlProperty(slot, QStringLiteral("loaded"), true);
     cancelSurfacePrime(state->shell->shellSurface());

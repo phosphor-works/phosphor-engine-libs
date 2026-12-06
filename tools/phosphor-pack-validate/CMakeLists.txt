@@ -44,6 +44,9 @@ target_link_libraries(phosphor_pack_validators
         PhosphorSurface::PhosphorSurface
         PhosphorPointer::PhosphorPointer
         Qt6::Core
+        # PUBLIC: packvalidatorcommon.h, which the tests include, names QShader
+        # (rhi/qshader.h), and the validators bake through ShaderCompiler.h
+        # (rhi/qshaderbaker.h). Qt ships the rhi/ headers only as private headers.
         Qt6::GuiPrivate
         Qt6::ShaderToolsPrivate
 )

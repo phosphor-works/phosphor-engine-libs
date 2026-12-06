@@ -42,6 +42,7 @@
 #include <PhosphorRendering/ShaderCompiler.h>
 #include <PhosphorShaders/ShaderPreset.h>
 
+// QRhi: Qt ships the rhi/ headers only in its private include directory, and no public API covers them.
 #include <rhi/qshader.h>
 
 #include "packvalidatortesthelpers.h"

@@ -416,8 +416,8 @@ private Q_SLOTS:
         QCOMPARE(quoted.errors, 0);
     }
 
-    /// The per-window compositor path declares `pzFinalizeColor` and the
-    /// `PZ_FINALIZE_COLOR` macro above the pack; the bake splices an identity
+    /// The per-window compositor path declares `phosphorFinalizeColor` and the
+    /// `PHOSPHOR_FINALIZE_COLOR` macro above the pack; the bake splices an identity
     /// stand-in with the same names, so a pack that defines the function
     /// itself collides here the way it collides live. The desktop and strip
     /// passes splice no such block, so the same source is clean for them.
@@ -427,8 +427,8 @@ private Q_SLOTS:
         REQUIRE_ANIMATION_FIXTURE(tmp);
 
         const QByteArray body =
-            "vec4 pzFinalizeColor(vec4 c) { return c * 0.5; }\n"
-            "vec4 pTransition(vec2 uv, float t) { return pzFinalizeColor(vec4(t)); }\n";
+            "vec4 phosphorFinalizeColor(vec4 c) { return c * 0.5; }\n"
+            "vec4 pTransition(vec2 uv, float t) { return phosphorFinalizeColor(vec4(t)); }\n";
 
         QJsonObject window = basePack(QStringLiteral("finalize-window"));
         window.insert(QStringLiteral("appliesTo"), toArray({QStringLiteral("appearance")}));
@@ -437,7 +437,7 @@ private Q_SLOTS:
         QVERIFY2(collides.errors > 0, qPrintable(collides.report));
         QVERIFY2(collides.report.contains(compositorLine(QStringLiteral("effect.frag"), QStringLiteral("ERROR"))),
                  qPrintable(collides.report));
-        QVERIFY2(collides.report.contains(QStringLiteral("pzFinalizeColor")), qPrintable(collides.report));
+        QVERIFY2(collides.report.contains(QStringLiteral("phosphorFinalizeColor")), qPrintable(collides.report));
 
         QJsonObject desktop = basePack(QStringLiteral("finalize-desktop"));
         desktop.insert(QStringLiteral("appliesTo"), toArray({QStringLiteral("desktop")}));

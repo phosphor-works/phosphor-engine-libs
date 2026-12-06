@@ -546,7 +546,7 @@ int validateAnimationPack(const QString& packDir, QTextStream& out)
         }
         // The strip pass abandons a pack that ships its own main() before it
         // compiles anything (striptransitionshader.cpp): the generated main's
-        // PZ_FINALIZE_COLOR call is the re-composite of the pack's output over
+        // PHOSPHOR_FINALIZE_COLOR call is the re-composite of the pack's output over
         // the undisplaced below-strip content, and a hand-rolled main() skips
         // it, blacking out every gap between the columns. Both bakes pass
         // such a pack, so this is the only place it can be caught offline.
@@ -571,7 +571,7 @@ int validateAnimationPack(const QString& packDir, QTextStream& out)
             }
         }
         // On the per-window path the compositor routes the generated main's
-        // fragColor write through PZ_FINALIZE_COLOR, its HDR colour
+        // fragColor write through PHOSPHOR_FINALIZE_COLOR, its HDR color
         // management. A main() pack writes fragColor itself, and unless it
         // calls the macro (or bmw_compat's setOutputColor, which does) its
         // output skips that transfer and renders dim on an HDR output with
@@ -580,11 +580,13 @@ int validateAnimationPack(const QString& packDir, QTextStream& out)
         // held to it (a strip hybrid's main() is refused above regardless).
         if (perWindowLeg && fragDefinesMain) {
             const QString code = withoutLineComments(fragRaw);
-            if (!code.contains(QLatin1String("PZ_FINALIZE_COLOR")) && !code.contains(QLatin1String("setOutputColor"))) {
+            if (!code.contains(QLatin1String("PHOSPHOR_FINALIZE_COLOR"))
+                && !code.contains(QLatin1String("PZ_FINALIZE_COLOR"))
+                && !code.contains(QLatin1String("setOutputColor"))) {
                 lints << QStringLiteral(
-                    "fragment shader defines main() but never routes fragColor through PZ_FINALIZE_COLOR "
-                    "(it renders without HDR colour management on the compositor. Write an entry-only pack, or "
-                    "assign `fragColor = PZ_FINALIZE_COLOR(color)`)");
+                    "fragment shader defines main() but never routes fragColor through PHOSPHOR_FINALIZE_COLOR "
+                    "(it renders without HDR color management on the compositor. Write an entry-only pack, or "
+                    "assign `fragColor = PHOSPHOR_FINALIZE_COLOR(color)`)");
             }
         }
     }

@@ -907,7 +907,7 @@ private Q_SLOTS:
 
         const QString assign = QStringLiteral(
             "#ifdef PHOSPHOR_KWIN\n"
-            "    gl_Position = pzNoSuchFunction(position);\n"
+            "    gl_Position = noSuchFunction(position);\n"
             "#else\n"
             "    gl_Position = vec4(position, 0.0, 1.0);\n"
             "#endif\n");

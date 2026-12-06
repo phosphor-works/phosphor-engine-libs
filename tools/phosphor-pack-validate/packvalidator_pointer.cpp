@@ -983,14 +983,15 @@ int validatePointerPack(const QString& packDir, QTextStream& out)
                      .arg(QFileInfo(eff.vertexShaderPath).fileName());
     }
     // The main pass routes the generated main()'s fragColor through
-    // PZ_FINALIZE_COLOR (HDR colour management), as the animation arm lints: a
+    // PHOSPHOR_FINALIZE_COLOR (HDR color management), as the animation arm lints: a
     // main() pack that skips it renders dim on an HDR output, unreported.
     if (!fragText.isEmpty() && PhosphorShaders::definesMain(fragText)
+        && !mentionsToken(fragText, QStringLiteral("PHOSPHOR_FINALIZE_COLOR"))
         && !mentionsToken(fragText, QStringLiteral("PZ_FINALIZE_COLOR"))) {
         lints << QStringLiteral(
-            "fragment shader defines main() but never routes fragColor through PZ_FINALIZE_COLOR (it renders "
-            "without HDR colour management on the compositor. Write an entry-only pack, or assign "
-            "`fragColor = PZ_FINALIZE_COLOR(color)`)");
+            "fragment shader defines main() but never routes fragColor through PHOSPHOR_FINALIZE_COLOR (it renders "
+            "without HDR color management on the compositor. Write an entry-only pack, or assign "
+            "`fragColor = PHOSPHOR_FINALIZE_COLOR(color)`)");
     }
 
     if (lints.isEmpty()) {

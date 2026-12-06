@@ -99,6 +99,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
   the runtime: `PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance())`. phosphor-rules
   registers no action of its own any more. The evaluators of the runtime and of `phosphor-zones` take their terminal
   scopes from `evaluatorScope()`.
+- phosphor-pack-validate: the compositor bake declares the color hook with the generic names
+  `PHOSPHOR_FINALIZE_COLOR` and `phosphorFinalizeColor`, and the lint for a `main()` pack names
+  `PHOSPHOR_FINALIZE_COLOR`. Until the packs move to the new names, the bake and the lint also accept the old name of
+  the hook.
 - The schemas in `data/schemas/` have the `$id` values `urn:phosphor-works:schema:layout` and
   `urn:phosphor-works:schema:scrolling-template`, and titles that name no app. No tracked file names an app, and the
   `App names` CI job checks it.

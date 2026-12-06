@@ -533,8 +533,8 @@ private Q_SLOTS:
     }
 
     /// A window-class pack that ships its own main() must route its fragColor
-    /// write through PZ_FINALIZE_COLOR, or it renders without the
-    /// compositor's HDR colour management; and it must carry a #version
+    /// write through PHOSPHOR_FINALIZE_COLOR, or it renders without the
+    /// compositor's HDR color management; and it must carry a #version
     /// line, since only the scaffold supplies one. The desktop pass keeps the
     /// identity macro, so a desktop main() pack is exempt from the first.
     void mainPacksAreToldAboutFinalizeColorAndVersion()
@@ -549,7 +549,7 @@ private Q_SLOTS:
                               "layout(location = 0) out vec4 fragColor;\n"
                               "void main() { fragColor = surfaceColor(vTexCoord); }\n"));
         const PackResult b = validate(tmp, QStringLiteral("main-bare"), bare, /*writeFragment=*/false);
-        QVERIFY2(b.report.contains(QStringLiteral("never routes fragColor through PZ_FINALIZE_COLOR")),
+        QVERIFY2(b.report.contains(QStringLiteral("never routes fragColor through PHOSPHOR_FINALIZE_COLOR")),
                  qPrintable(b.report));
         QVERIFY2(b.report.contains(QStringLiteral("defines main() but no #version directive")), qPrintable(b.report));
 
@@ -564,7 +564,7 @@ private Q_SLOTS:
         // Clean on both hosts, and no lint: a main() pack that does the right
         // thing must not be nagged about it.
         QCOMPARE(r.errors, 0);
-        QVERIFY2(!r.report.contains(QStringLiteral("PZ_FINALIZE_COLOR")), qPrintable(r.report));
+        QVERIFY2(!r.report.contains(QStringLiteral("FINALIZE_COLOR")), qPrintable(r.report));
 
         QJsonObject desktop = basePack(QStringLiteral("main-desktop"));
         desktop.insert(QStringLiteral("appliesTo"), toArray({QStringLiteral("desktop")}));
@@ -576,7 +576,7 @@ private Q_SLOTS:
                               "layout(location = 0) out vec4 fragColor;\n"
                               "void main() { fragColor = getToColor(vTexCoord); }\n"));
         const PackResult d = validate(tmp, QStringLiteral("main-desktop"), desktop, /*writeFragment=*/false);
-        QVERIFY2(!d.report.contains(QStringLiteral("PZ_FINALIZE_COLOR")), qPrintable(d.report));
+        QVERIFY2(!d.report.contains(QStringLiteral("FINALIZE_COLOR")), qPrintable(d.report));
     }
 
     /// The buffer lints the OVERLAY arm was missing while both siblings had

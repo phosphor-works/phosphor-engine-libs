@@ -45,8 +45,8 @@
 #include <PhosphorSnapEngine/SnapEngine.h>
 #include <PhosphorTileEngine/AutotileEngine.h>
 #include <PhosphorScrollEngine/ScrollEngine.h>
-#include <PhosphorRules/ActionTypes.h>
-#include <PhosphorRules/ExclusionRules.h>
+#include <PhosphorEngineRules/ActionTypes.h>
+#include <PhosphorEngineRules/ExclusionRules.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleStore.h>
@@ -87,11 +87,11 @@ QList<PhosphorRules::Rule> tabColorRuleSliceOf(const PhosphorRules::RuleSet& sou
         }
         const bool canMoveTabColors =
             std::any_of(rule.actions.cbegin(), rule.actions.cend(), [](const PhosphorRules::RuleAction& action) {
-                return action.type == PhosphorRules::ActionType::TabColorActive
-                    || action.type == PhosphorRules::ActionType::TabColorInactive
-                    || action.type == PhosphorRules::ActionType::TabColorUrgent
-                    || action.type == PhosphorRules::ActionType::Exclude
-                    || action.type == PhosphorRules::ActionType::ExcludePlacement;
+                return action.type == PhosphorEngineRules::ActionType::TabColorActive
+                    || action.type == PhosphorEngineRules::ActionType::TabColorInactive
+                    || action.type == PhosphorEngineRules::ActionType::TabColorUrgent
+                    || action.type == PhosphorEngineRules::ActionType::Exclude
+                    || action.type == PhosphorEngineRules::ActionType::ExcludePlacement;
             });
         if (canMoveTabColors) {
             kept.append(rule);
@@ -356,9 +356,10 @@ void EngineRuntime::initEnginesAndWiring()
     // derefs it unguarded; the refilter lambda's null check below exists
     // only for a future refactor that moves store ownership.
     snapEngine->setExcludeRuleSet(&m_excludeRuleSet);
-    m_excludeRuleSet.setRules(PhosphorRules::ExclusionRules::excludePlacementRulesFrom(m_ruleStore->ruleSet()).rules());
+    m_excludeRuleSet.setRules(
+        PhosphorEngineRules::ExclusionRules::excludePlacementRulesFrom(m_ruleStore->ruleSet()).rules());
     m_windowTracker->pruneExcludedPlacements(
-        PhosphorRules::ExclusionRules::applicationExcludePatternsFrom(m_excludeRuleSet));
+        PhosphorEngineRules::ExclusionRules::applicationExcludePatternsFrom(m_excludeRuleSet));
 
     auto refilterExcludeRules = [this, snapEnginePtr = QPointer(snapEngine)] {
         // QPointer null-checks defend the rulesChanged subscription
@@ -392,7 +393,7 @@ void EngineRuntime::initEnginesAndWiring()
         // (the same semantics as `RuleSet::operator==`, which delegates to
         // this list compare) — exactly the rules-list-only comparison we want.
         const QList<PhosphorRules::Rule> newSlice =
-            PhosphorRules::ExclusionRules::excludePlacementRulesFrom(m_ruleStore->ruleSet()).rules();
+            PhosphorEngineRules::ExclusionRules::excludePlacementRulesFrom(m_ruleStore->ruleSet()).rules();
         if (newSlice == m_excludeRuleSet.rules()) {
             return;
         }
@@ -409,7 +410,7 @@ void EngineRuntime::initEnginesAndWiring()
         // loads them all), so the priming call above and this refilter are the
         // daemon's only pruneExcludedPlacements calls.
         m_windowTracker->pruneExcludedPlacements(
-            PhosphorRules::ExclusionRules::applicationExcludePatternsFrom(m_excludeRuleSet));
+            PhosphorEngineRules::ExclusionRules::applicationExcludePatternsFrom(m_excludeRuleSet));
     };
     // The rule store is constructed once in the Daemon ctor and SURVIVES a
     // stop() → init() cycle, so re-wiring here would stack duplicates of every rulesChanged

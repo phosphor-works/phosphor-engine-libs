@@ -247,7 +247,7 @@ public:
     // resolved by the DAEMON before the value crosses D-Bus, so the effect's
     // empty-reply skew guard keeps meaning skew and only ever sees concrete
     // colours from config. The rules vocabulary is separate: rule actions
-    // still carry PhosphorRules::BorderColorToken::Accent, because a rule
+    // still carry PhosphorEngineRules::BorderColorToken::Accent, because a rule
     // param's empty slot already means "unset". The inactive accessor
     // forwards to the active one, but only the STORED sentinel mirrors: the
     // two resolve against different targets (active → zone highlight,

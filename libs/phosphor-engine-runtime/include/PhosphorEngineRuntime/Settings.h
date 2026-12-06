@@ -277,7 +277,7 @@ public:
     // excludedWindowClasses) retired in v4 along with the standalone
     // Exclusions settings page; the lists folded into Rules and
     // the daemon serves the runtime evaluator from
-    // PhosphorRules::ExclusionRules over the unified rule store.
+    // PhosphorEngineRules::ExclusionRules over the unified rule store.
     Q_PROPERTY(
         int minimumWindowWidth READ minimumWindowWidth WRITE setMinimumWindowWidth NOTIFY minimumWindowWidthChanged)
     Q_PROPERTY(
@@ -306,7 +306,7 @@ public:
     // Q_PROPERTYs retired in v4 — the lists folded into `ExcludeAnimations`
     // Rules and the effect's `shouldAnimateWindow` gate now resolves
     // against the slice
-    // `PhosphorRules::ExclusionRules::excludeAnimationsRulesFrom`
+    // `PhosphorEngineRules::ExclusionRules::excludeAnimationsRulesFrom`
     // produces from the unified rule store.
 
     // Zone Selector

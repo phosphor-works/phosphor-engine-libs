@@ -23,6 +23,7 @@ for each library, in three areas.
 | [`phosphor-tiles`](libs/phosphor-tiles/README.md) | Models | The Luau tiling algorithms, `TilingState`, the algorithm registry and the `ILayoutSource` adapter for autotile output. |
 | [`phosphor-workspaces`](libs/phosphor-workspaces/README.md) | Models | Virtual desktop and activity tracking, and the dynamic-workspace model for each monitor. |
 | [`phosphor-placement`](libs/phosphor-placement/README.md) | Models | Window placement state: zone assignments, floating state, auto-snap, resnap, rotation and empty-zone queries. |
+| [`phosphor-engine-rules`](libs/phosphor-engine-rules/README.md) | Models | The rule action vocabulary of the engines and of the compositor that hosts them, with its registration. |
 | [`phosphor-context-resolver`](libs/phosphor-context-resolver/README.md) | Models | A frozen snapshot of the mode, desktop, activity, disable and lock state that applies to each screen. |
 | [`phosphor-engine-runtime`](libs/phosphor-engine-runtime/README.md) | Hosting | The runtime that a host embeds: the host of the engines, with its services, overlays and settings. |
 | [`phosphor-zone-rendering`](libs/phosphor-zone-rendering/README.md) | Hosting | `ZoneShaderItem`, the Qt Quick item that draws a zone-overlay shader pack over the zones of a layout. |

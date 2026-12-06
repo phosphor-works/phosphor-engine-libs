@@ -16,7 +16,7 @@
 #include <PhosphorEngine/WindowPlacementStore.h>
 #include <PhosphorEngine/WindowRegistry.h>
 #include <PhosphorPlacement/WindowTrackingService.h>
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/RuleStore.h>
 #include <PhosphorScrollEngine/ScrollEngine.h>
 #include <PhosphorWorkspaces/ActivityManager.h>
@@ -32,12 +32,14 @@ namespace {
 /// The rules (layouts, modes, templates, gaps, the disable switches, which
 /// are rules too, and the window rules that name a desktop) moved by @p remap
 /// in one write: setAllRules persists once and emits rulesChanged once.
-void applyContextRemap(PhosphorRules::RuleStore* store, const PhosphorRules::ContextRuleBridge::ContextRemap& remap)
+void applyContextRemap(PhosphorRules::RuleStore* store,
+                       const PhosphorEngineRules::ContextRuleBridge::ContextRemap& remap)
 {
     if (!store) {
         return;
     }
-    if (const auto remapped = PhosphorRules::ContextRuleBridge::remapContextRules(store->ruleSet().rules(), remap)) {
+    if (const auto remapped =
+            PhosphorEngineRules::ContextRuleBridge::remapContextRules(store->ruleSet().rules(), remap)) {
         store->setAllRules(*remapped);
     }
 }
@@ -62,7 +64,7 @@ std::function<bool(const PhosphorRules::Rule&)> unchangedStartupRule(const QList
 /// remapContextRules applies; anything else is a window rule.
 bool isContextSettingRule(const PhosphorRules::Rule& rule)
 {
-    namespace Bridge = PhosphorRules::ContextRuleBridge;
+    namespace Bridge = PhosphorEngineRules::ContextRuleBridge;
     QString screenId;
     int desktop = 0;
     QString activity;

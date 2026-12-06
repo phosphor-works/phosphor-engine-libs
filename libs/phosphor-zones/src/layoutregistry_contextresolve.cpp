@@ -26,11 +26,14 @@
 #include <PhosphorScreens/ScreenIdentity.h>
 #include <PhosphorScreens/VirtualScreen.h>
 
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/WindowQuery.h>
 #include <PhosphorRules/Rule.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionSlots.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 
 #include <QColor>
 #include <QJsonValue>
@@ -195,7 +198,7 @@ const PWR::Rule* LayoutRegistry::resolveLockRule(const PWR::RuleEvaluator& evalu
             return false;
         }
         for (const PWR::RuleAction& action : r.actions) {
-            if (action.type == QLatin1String(PWR::ActionType::LockContext)) {
+            if (action.type == QLatin1String(PhosphorEngineRules::ActionType::LockContext)) {
                 return true;
             }
         }
@@ -467,10 +470,13 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
             // is not admitted, so an unrelated rule can neither be ranked into a
             // tier nor terminate the walk with an Exclude action.
             static const QSet<QString> gapSlots = {
-                QString(PWR::ActionSlot::InnerGap),           QString(PWR::ActionSlot::OuterGap),
-                QString(PWR::ActionSlot::UsePerSideOuterGap), QString(PWR::ActionSlot::OuterGapTop),
-                QString(PWR::ActionSlot::OuterGapBottom),     QString(PWR::ActionSlot::OuterGapLeft),
-                QString(PWR::ActionSlot::OuterGapRight),
+                QString(PhosphorEngineRules::ActionSlot::InnerGap),
+                QString(PhosphorEngineRules::ActionSlot::OuterGap),
+                QString(PhosphorEngineRules::ActionSlot::UsePerSideOuterGap),
+                QString(PhosphorEngineRules::ActionSlot::OuterGapTop),
+                QString(PhosphorEngineRules::ActionSlot::OuterGapBottom),
+                QString(PhosphorEngineRules::ActionSlot::OuterGapLeft),
+                QString(PhosphorEngineRules::ActionSlot::OuterGapRight),
             };
             // A mode-agnostic caller (empty @p mode) leaves WindowQuery::mode
             // unstamped, and valueForField returns an ENGAGED empty string
@@ -562,7 +568,7 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
             // the cascade.
             const auto readInt = [&winningAction](QLatin1StringView slot, std::optional<int>& out) {
                 if (const auto action = winningAction(slot)) {
-                    const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+                    const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
                     if (v.isDouble()) {
                         out = qRound(v.toDouble());
                     }
@@ -570,19 +576,19 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
             };
             const auto readBool = [&winningAction](QLatin1StringView slot, std::optional<bool>& out) {
                 if (const auto action = winningAction(slot)) {
-                    const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+                    const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
                     if (v.isBool()) {
                         out = v.toBool();
                     }
                 }
             };
-            readInt(PWR::ActionSlot::InnerGap, gaps.innerGap);
-            readInt(PWR::ActionSlot::OuterGap, gaps.outerGap);
-            readBool(PWR::ActionSlot::UsePerSideOuterGap, gaps.usePerSideOuterGap);
-            readInt(PWR::ActionSlot::OuterGapTop, gaps.outerGapTop);
-            readInt(PWR::ActionSlot::OuterGapBottom, gaps.outerGapBottom);
-            readInt(PWR::ActionSlot::OuterGapLeft, gaps.outerGapLeft);
-            readInt(PWR::ActionSlot::OuterGapRight, gaps.outerGapRight);
+            readInt(PhosphorEngineRules::ActionSlot::InnerGap, gaps.innerGap);
+            readInt(PhosphorEngineRules::ActionSlot::OuterGap, gaps.outerGap);
+            readBool(PhosphorEngineRules::ActionSlot::UsePerSideOuterGap, gaps.usePerSideOuterGap);
+            readInt(PhosphorEngineRules::ActionSlot::OuterGapTop, gaps.outerGapTop);
+            readInt(PhosphorEngineRules::ActionSlot::OuterGapBottom, gaps.outerGapBottom);
+            readInt(PhosphorEngineRules::ActionSlot::OuterGapLeft, gaps.outerGapLeft);
+            readInt(PhosphorEngineRules::ActionSlot::OuterGapRight, gaps.outerGapRight);
             return gaps;
         });
 }
@@ -606,29 +612,30 @@ bool LayoutRegistry::resolveContextLocked(const QString& screenId, int virtualDe
     // Hot-path cache via the shared revision-invalidated memoizer: the lock
     // check runs per cursor-move while a selector is open and on every
     // layout-switch attempt.
-    return resolveCachedContext(m_contextLockCache, m_contextLockCacheRevision, screenId, virtualDesktop, activity,
-                                contextCacheKeyToken(QString(), activeLayoutId, shape, schemeToken), [&]() -> bool {
-                                    PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
-                                    applyScreenShape(query, shape);
-                                    query.activeLayout = activeLayoutId;
-                                    query.colorScheme = schemeToken;
-                                    const PWR::Rule* rule = resolveLockRule(*m_evaluator, query);
-                                    if (!rule) {
-                                        return false;
-                                    }
-                                    for (const PWR::RuleAction& action : rule->actions) {
-                                        if (action.type == QLatin1String(PWR::ActionType::LockContext)) {
-                                            // isBool() gate: unreachable hardening (the store gates
-                                            // validate the payload); the correct degradation for a
-                                            // hypothetical malformed value is "no rule lock".
-                                            const QJsonValue v = action.params.value(PWR::ActionParam::Value);
-                                            if (v.isBool()) {
-                                                return v.toBool();
-                                            }
-                                        }
-                                    }
-                                    return false;
-                                });
+    return resolveCachedContext(
+        m_contextLockCache, m_contextLockCacheRevision, screenId, virtualDesktop, activity,
+        contextCacheKeyToken(QString(), activeLayoutId, shape, schemeToken), [&]() -> bool {
+            PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
+            applyScreenShape(query, shape);
+            query.activeLayout = activeLayoutId;
+            query.colorScheme = schemeToken;
+            const PWR::Rule* rule = resolveLockRule(*m_evaluator, query);
+            if (!rule) {
+                return false;
+            }
+            for (const PWR::RuleAction& action : rule->actions) {
+                if (action.type == QLatin1String(PhosphorEngineRules::ActionType::LockContext)) {
+                    // isBool() gate: unreachable hardening (the store gates
+                    // validate the payload); the correct degradation for a
+                    // hypothetical malformed value is "no rule lock".
+                    const QJsonValue v = action.params.value(PhosphorEngineRules::ActionParam::Value);
+                    if (v.isBool()) {
+                        return v.toBool();
+                    }
+                }
+            }
+            return false;
+        });
 }
 
 std::optional<bool> LayoutRegistry::resolveContextDefaultAssignment(const QString& screenId, int virtualDesktop,
@@ -687,7 +694,7 @@ std::optional<bool> LayoutRegistry::resolveContextDefaultAssignment(const QStrin
                     return false;
                 }
                 for (const PWR::RuleAction& action : r.actions) {
-                    if (action.type == QLatin1String(PWR::ActionType::DefaultLayoutAssignment)) {
+                    if (action.type == QLatin1String(PhosphorEngineRules::ActionType::DefaultLayoutAssignment)) {
                         return true;
                     }
                 }
@@ -695,12 +702,12 @@ std::optional<bool> LayoutRegistry::resolveContextDefaultAssignment(const QStrin
             });
             if (rule != nullptr) {
                 for (const PWR::RuleAction& action : rule->actions) {
-                    if (action.type == QLatin1String(PWR::ActionType::DefaultLayoutAssignment)) {
+                    if (action.type == QLatin1String(PhosphorEngineRules::ActionType::DefaultLayoutAssignment)) {
                         // isBool() gate: unreachable hardening (the store
                         // gates validate the payload); a malformed value must
                         // fall through to the global setting, not resolve an
                         // engaged false.
-                        const QJsonValue v = action.params.value(PWR::ActionParam::Value);
+                        const QJsonValue v = action.params.value(PhosphorEngineRules::ActionParam::Value);
                         if (v.isBool()) {
                             return v.toBool();
                         }
@@ -769,7 +776,7 @@ std::optional<bool> LayoutRegistry::resolveContextBoolSlot(QHash<ContextResolveK
                         // hypothetical future ingress would read an engaged
                         // false — an explicit "suppress" — where fall-through
                         // to the global toggle is the correct degradation.
-                        const QJsonValue v = action.params.value(PWR::ActionParam::Value);
+                        const QJsonValue v = action.params.value(PhosphorEngineRules::ActionParam::Value);
                         if (v.isBool()) {
                             return v.toBool();
                         }
@@ -784,16 +791,16 @@ std::optional<bool> LayoutRegistry::resolveContextOsdEnabled(const QString& scre
                                                              const QString& activity) const
 {
     return resolveContextBoolSlot(m_contextOsdCache, m_contextOsdCacheRevision,
-                                  QLatin1StringView(PWR::ActionType::SetOsdEnabled), screenId, virtualDesktop,
-                                  activity);
+                                  QLatin1StringView(PhosphorEngineRules::ActionType::SetOsdEnabled), screenId,
+                                  virtualDesktop, activity);
 }
 
 std::optional<bool> LayoutRegistry::resolveContextDragSelectorEnabled(const QString& screenId, int virtualDesktop,
                                                                       const QString& activity) const
 {
     return resolveContextBoolSlot(m_contextDragSelectorCache, m_contextDragSelectorCacheRevision,
-                                  QLatin1StringView(PWR::ActionType::SetDragSelectorEnabled), screenId, virtualDesktop,
-                                  activity);
+                                  QLatin1StringView(PhosphorEngineRules::ActionType::SetDragSelectorEnabled), screenId,
+                                  virtualDesktop, activity);
 }
 
 AssignmentEntry LayoutRegistry::resolveDefaultAssignmentEntryForContext(const QString& screenId, int virtualDesktop,
@@ -846,14 +853,19 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
             // lets a higher-priority context Exclude drop every overlay
             // override below it.
             static const QSet<QString> overlaySlots = {
-                QString(PWR::ActionSlot::OverlayStyle),           QString(PWR::ActionSlot::OverlayHighlightColor),
-                QString(PWR::ActionSlot::OverlayInactiveColor),   QString(PWR::ActionSlot::OverlayBorderColor),
-                QString(PWR::ActionSlot::OverlayActiveOpacity),   QString(PWR::ActionSlot::OverlayInactiveOpacity),
-                QString(PWR::ActionSlot::OverlayBorderWidth),     QString(PWR::ActionSlot::OverlayBorderRadius),
-                QString(PWR::ActionSlot::OverlayShowZoneNumbers),
+                QString(PhosphorEngineRules::ActionSlot::OverlayStyle),
+                QString(PhosphorEngineRules::ActionSlot::OverlayHighlightColor),
+                QString(PhosphorEngineRules::ActionSlot::OverlayInactiveColor),
+                QString(PhosphorEngineRules::ActionSlot::OverlayBorderColor),
+                QString(PhosphorEngineRules::ActionSlot::OverlayActiveOpacity),
+                QString(PhosphorEngineRules::ActionSlot::OverlayInactiveOpacity),
+                QString(PhosphorEngineRules::ActionSlot::OverlayBorderWidth),
+                QString(PhosphorEngineRules::ActionSlot::OverlayBorderRadius),
+                QString(PhosphorEngineRules::ActionSlot::OverlayShowZoneNumbers),
             };
             const auto isOverlaySlot = [](const QString& slot) {
-                return overlaySlots.contains(slot) || slot.startsWith(PWR::ActionSlot::OverlayShaderPrefix);
+                return overlaySlots.contains(slot)
+                    || slot.startsWith(PhosphorEngineRules::ActionSlot::OverlayShaderPrefix);
             };
             // Mode-referencing rules are structurally excluded: this resolver
             // is mode-agnostic, so mode is unstamped and a negated
@@ -900,27 +912,30 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
             // vanish into "no rule matched". The two are distinguishable only
             // because the evaluator records a slot as filled by presence, not
             // by payload.
-            auto shaderAction = resolved.slot(QString(PWR::ActionSlot::OverlayShaderPrefix) + activeLayoutId);
+            auto shaderAction =
+                resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayShaderPrefix) + activeLayoutId);
             if (!shaderAction) {
-                shaderAction = resolved.slot(QString(PWR::ActionSlot::OverlayShaderPrefix));
+                shaderAction = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayShaderPrefix));
             }
             if (shaderAction) {
-                overlay.shaderId = shaderAction->params.value(PWR::ActionParam::EffectId).toString();
+                overlay.shaderId = shaderAction->params.value(PhosphorEngineRules::ActionParam::EffectId).toString();
                 // Optional shader uniform overrides — empty when the rule
                 // overrides only the shader id (shader defaults apply).
-                overlay.shaderParams = shaderAction->params.value(PWR::ActionParam::Params).toObject().toVariantMap();
+                overlay.shaderParams =
+                    shaderAction->params.value(PhosphorEngineRules::ActionParam::Params).toObject().toVariantMap();
                 // Optional preset the params above are deltas against, the same
                 // shape a tree node carries.
-                overlay.shaderPresetId = shaderAction->params.value(PWR::ActionParam::PresetId).toString();
+                overlay.shaderPresetId =
+                    shaderAction->params.value(PhosphorEngineRules::ActionParam::PresetId).toString();
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayStyle))) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayStyle))) {
                 // Wire token → OverlayDisplayMode int so consumers compare against
                 // the same enum Layout::overlayDisplayMode() exposes (0 =
                 // ZoneRectangles, 1 = LayoutPreview).
-                const QString token = action->params.value(PWR::ActionParam::Value).toString();
-                if (token == PWR::OverlayStyleToken::Rectangles) {
+                const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+                if (token == PhosphorEngineRules::OverlayStyleToken::Rectangles) {
                     overlay.style = 0;
-                } else if (token == PWR::OverlayStyleToken::Preview) {
+                } else if (token == PhosphorEngineRules::OverlayStyleToken::Preview) {
                     overlay.style = 1;
                 }
             }
@@ -942,28 +957,31 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
             // QJsonValue::toInt() would have turned a fractional 2.5 into 0; the
             // load validator enforces the upper bounds, which the shared constants
             // own).
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayHighlightColor))) {
-                if (const QColor c(action->params.value(PWR::ActionParam::Value).toString()); c.isValid()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayHighlightColor))) {
+                if (const QColor c(action->params.value(PhosphorEngineRules::ActionParam::Value).toString());
+                    c.isValid()) {
                     overlay.highlightColor = c;
                 }
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayInactiveColor))) {
-                if (const QColor c(action->params.value(PWR::ActionParam::Value).toString()); c.isValid()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayInactiveColor))) {
+                if (const QColor c(action->params.value(PhosphorEngineRules::ActionParam::Value).toString());
+                    c.isValid()) {
                     overlay.inactiveColor = c;
                 }
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayBorderColor))) {
-                if (const QColor c(action->params.value(PWR::ActionParam::Value).toString()); c.isValid()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayBorderColor))) {
+                if (const QColor c(action->params.value(PhosphorEngineRules::ActionParam::Value).toString());
+                    c.isValid()) {
                     overlay.borderColor = c;
                 }
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayActiveOpacity))) {
-                if (const QJsonValue v = action->params.value(PWR::ActionParam::Value); v.isDouble()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayActiveOpacity))) {
+                if (const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value); v.isDouble()) {
                     overlay.activeOpacity = qBound(0.0, v.toDouble(), 1.0);
                 }
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayInactiveOpacity))) {
-                if (const QJsonValue v = action->params.value(PWR::ActionParam::Value); v.isDouble()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayInactiveOpacity))) {
+                if (const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value); v.isDouble()) {
                     overlay.inactiveOpacity = qBound(0.0, v.toDouble(), 1.0);
                 }
             }
@@ -971,18 +989,18 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
             // re-validation in the effect's shader_resolve: the load-time
             // descriptor validator already rejects out-of-range payloads, so
             // this is the defence-in-depth half rather than the only guard.
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayBorderWidth))) {
-                if (const QJsonValue v = action->params.value(PWR::ActionParam::Value); v.isDouble()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayBorderWidth))) {
+                if (const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value); v.isDouble()) {
                     overlay.borderWidth = std::clamp(qRound(v.toDouble()), 0, ZoneDefaults::BorderWidthMax);
                 }
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayBorderRadius))) {
-                if (const QJsonValue v = action->params.value(PWR::ActionParam::Value); v.isDouble()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayBorderRadius))) {
+                if (const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value); v.isDouble()) {
                     overlay.borderRadius = std::clamp(qRound(v.toDouble()), 0, ZoneDefaults::BorderRadiusMax);
                 }
             }
-            if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverlayShowZoneNumbers))) {
-                if (const QJsonValue v = action->params.value(PWR::ActionParam::Value); v.isBool()) {
+            if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverlayShowZoneNumbers))) {
+                if (const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value); v.isBool()) {
                     overlay.showZoneNumbers = v.toBool();
                 }
             }
@@ -1064,7 +1082,8 @@ const PhosphorRules::Rule* LayoutRegistry::findExactContextRule(const QString& s
     // path, and the rule it builds carries this exact id, which RuleSet
     // rejects as a collision. A malformed id-carrying rule therefore falls
     // THROUGH to the shape scan rather than short-circuiting the lookup.
-    const QUuid candidateId = PWR::ContextRuleBridge::assignmentRuleIdFor(screenId, virtualDesktop, activity);
+    const QUuid candidateId =
+        PhosphorEngineRules::ContextRuleBridge::assignmentRuleIdFor(screenId, virtualDesktop, activity);
     const PWR::Rule* shapeMatch = nullptr;
     for (const PWR::Rule& rule : m_ruleStore->ruleSet().rules()) {
         if (rule.id == candidateId) {

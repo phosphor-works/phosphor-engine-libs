@@ -23,11 +23,13 @@
 #include <PhosphorScreens/ScreenIdentity.h>
 #include <PhosphorScreens/VirtualScreen.h>
 
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/WindowQuery.h>
 #include <PhosphorRules/Rule.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 
 #include <algorithm>
 #include <optional>
@@ -108,9 +110,9 @@ bool LayoutRegistry::upsertAssignmentRule(const QString& screenId, int virtualDe
     // title from the rule's match (with lookup-resolved screen/activity
     // labels). Stamping a raw `screenId · Desktop N · Activity` here would
     // bake connector strings and activity UUIDs into the stored rule.
-    PWR::Rule rule = PWR::ContextRuleBridge::makeAssignmentRule(QString(), screenId, virtualDesktop, activity,
-                                                                modeToken, entry.snappingLayout, entry.tilingAlgorithm,
-                                                                priority, entry.scrollingTemplateLayout);
+    PWR::Rule rule = PhosphorEngineRules::ContextRuleBridge::makeAssignmentRule(
+        QString(), screenId, virtualDesktop, activity, modeToken, entry.snappingLayout, entry.tilingAlgorithm, priority,
+        entry.scrollingTemplateLayout);
 
     if (existing == nullptr) {
         // A rule may already hold this DETERMINISTIC id without being claimable
@@ -262,9 +264,9 @@ bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
     for (const PWR::Rule& rule : m_ruleStore->ruleSet().rules()) {
         const bool referencesDeleted =
             std::any_of(rule.actions.cbegin(), rule.actions.cend(), [&layoutId](const PWR::RuleAction& action) {
-                return (action.type == QLatin1String(PWR::ActionType::SetSnappingLayout)
-                        || action.type == QLatin1String(PWR::ActionType::SetScrollingTemplate))
-                    && action.params.value(PWR::ActionParam::LayoutId).toString() == layoutId;
+                return (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetSnappingLayout)
+                        || action.type == QLatin1String(PhosphorEngineRules::ActionType::SetScrollingTemplate))
+                    && action.params.value(PhosphorEngineRules::ActionParam::LayoutId).toString() == layoutId;
             });
         if (!referencesDeleted) {
             kept.append(rule);
@@ -340,9 +342,9 @@ bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
             // Snapping. A rule whose SNAPPING layout was deleted never
             // arrives empty: it takes the reserved word above.
             PWR::Rule rebuilt = rule;
-            rebuilt.actions =
-                PWR::ContextRuleBridge::makeAssignmentActions(modeToWireString(entry.mode), entry.snappingLayout,
-                                                              entry.tilingAlgorithm, entry.scrollingTemplateLayout);
+            rebuilt.actions = PhosphorEngineRules::ContextRuleBridge::makeAssignmentActions(
+                modeToWireString(entry.mode), entry.snappingLayout, entry.tilingAlgorithm,
+                entry.scrollingTemplateLayout);
             kept.append(rebuilt);
             qCDebug(lcZonesLib) << "purgeLayoutIdFromAssignments: rebuilt context rule" << rule.id.toString()
                                 << "— cleared the deleted layout's references, preserved the other slots";
@@ -420,9 +422,9 @@ bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
             const bool snappingSlotInForce = declaresMode ? ruleMode == AssignmentEntry::Snapping : true;
             if (scrollingSlotInForce) {
                 for (PWR::RuleAction& action : trimmed.actions) {
-                    if (action.type == QLatin1String(PWR::ActionType::SetScrollingTemplate)
-                        && action.params.value(PWR::ActionParam::LayoutId).toString() == layoutId) {
-                        action.params.insert(PWR::ActionParam::LayoutId, QString(NoScrollingTemplate));
+                    if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetScrollingTemplate)
+                        && action.params.value(PhosphorEngineRules::ActionParam::LayoutId).toString() == layoutId) {
+                        action.params.insert(PhosphorEngineRules::ActionParam::LayoutId, QString(NoScrollingTemplate));
                     }
                 }
             }
@@ -434,20 +436,21 @@ bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
             // erase.
             if (snappingSlotInForce) {
                 for (PWR::RuleAction& action : trimmed.actions) {
-                    if (action.type == QLatin1String(PWR::ActionType::SetSnappingLayout)
-                        && action.params.value(PWR::ActionParam::LayoutId).toString() == layoutId) {
-                        action.params.insert(PWR::ActionParam::LayoutId, QString(NoSnappingLayout));
+                    if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetSnappingLayout)
+                        && action.params.value(PhosphorEngineRules::ActionParam::LayoutId).toString() == layoutId) {
+                        action.params.insert(PhosphorEngineRules::ActionParam::LayoutId, QString(NoSnappingLayout));
                     }
                 }
             }
         }
         trimmed.actions.erase(
-            std::remove_if(trimmed.actions.begin(), trimmed.actions.end(),
-                           [&layoutId](const PWR::RuleAction& action) {
-                               return (action.type == QLatin1String(PWR::ActionType::SetSnappingLayout)
-                                       || action.type == QLatin1String(PWR::ActionType::SetScrollingTemplate))
-                                   && action.params.value(PWR::ActionParam::LayoutId).toString() == layoutId;
-                           }),
+            std::remove_if(
+                trimmed.actions.begin(), trimmed.actions.end(),
+                [&layoutId](const PWR::RuleAction& action) {
+                    return (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetSnappingLayout)
+                            || action.type == QLatin1String(PhosphorEngineRules::ActionType::SetScrollingTemplate))
+                        && action.params.value(PhosphorEngineRules::ActionParam::LayoutId).toString() == layoutId;
+                }),
             trimmed.actions.end());
         if (trimmed.actions.isEmpty()) {
             // The rule's only action was the dead reference — nothing

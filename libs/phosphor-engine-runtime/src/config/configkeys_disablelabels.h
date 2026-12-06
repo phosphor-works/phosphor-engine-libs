@@ -7,7 +7,7 @@
 // keys, which is why they are free functions rather than ConfigKeys members.
 // Include this header directly where a disable-rule name is built.
 
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorZones/AssignmentEntry.h>
 
 #include <QString>
@@ -71,7 +71,8 @@ inline QString disableRulePrefixFor(PhosphorZones::AssignmentEntry::Mode mode)
 inline QString disableRuleName(PhosphorZones::AssignmentEntry::Mode mode, const QString& screenId, int desktop,
                                const QString& activity)
 {
-    return disableRulePrefixFor(mode) + PhosphorRules::ContextRuleBridge::contextRuleName(screenId, desktop, activity);
+    return disableRulePrefixFor(mode)
+        + PhosphorEngineRules::ContextRuleBridge::contextRuleName(screenId, desktop, activity);
 }
 
 } // namespace PhosphorEngineRuntime

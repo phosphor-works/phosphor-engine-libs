@@ -9,16 +9,18 @@
 
 #include "zoneslogging.h"
 
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 
 #include <algorithm>
 
 namespace PhosphorZones::RuleHelpers {
 
-namespace CRB = PhosphorRules::ContextRuleBridge;
+namespace CRB = PhosphorEngineRules::ContextRuleBridge;
 
 PWR::WindowQuery makeContextQuery(const QString& screenId, int virtualDesktop, const QString& activity,
                                   const QString& mode)
@@ -80,7 +82,7 @@ bool matchIsExactContext(const PWR::MatchExpression& match, const QString& scree
 bool hasEngineModeAction(const PWR::Rule& rule)
 {
     for (const PWR::RuleAction& action : rule.actions) {
-        if (action.type == QLatin1String(PWR::ActionType::SetEngineMode)) {
+        if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetEngineMode)) {
             return true;
         }
     }
@@ -90,7 +92,7 @@ bool hasEngineModeAction(const PWR::Rule& rule)
 bool hasSnappingLayoutAction(const PWR::Rule& rule)
 {
     for (const PWR::RuleAction& action : rule.actions) {
-        if (action.type == QLatin1String(PWR::ActionType::SetSnappingLayout)) {
+        if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetSnappingLayout)) {
             return true;
         }
     }
@@ -100,7 +102,7 @@ bool hasSnappingLayoutAction(const PWR::Rule& rule)
 bool hasTilingAlgorithmAction(const PWR::Rule& rule)
 {
     for (const PWR::RuleAction& action : rule.actions) {
-        if (action.type == QLatin1String(PWR::ActionType::SetTilingAlgorithm)) {
+        if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetTilingAlgorithm)) {
             return true;
         }
     }
@@ -110,7 +112,7 @@ bool hasTilingAlgorithmAction(const PWR::Rule& rule)
 bool hasScrollingTemplateAction(const PWR::Rule& rule)
 {
     for (const PWR::RuleAction& action : rule.actions) {
-        if (action.type == QLatin1String(PWR::ActionType::SetScrollingTemplate)) {
+        if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetScrollingTemplate)) {
             return true;
         }
     }
@@ -126,10 +128,10 @@ namespace {
 /// template rules as mixed.
 bool isAssignmentSlotAction(const PWR::RuleAction& action)
 {
-    return action.type == QLatin1String(PWR::ActionType::SetEngineMode)
-        || action.type == QLatin1String(PWR::ActionType::SetSnappingLayout)
-        || action.type == QLatin1String(PWR::ActionType::SetTilingAlgorithm)
-        || action.type == QLatin1String(PWR::ActionType::SetScrollingTemplate);
+    return action.type == QLatin1String(PhosphorEngineRules::ActionType::SetEngineMode)
+        || action.type == QLatin1String(PhosphorEngineRules::ActionType::SetSnappingLayout)
+        || action.type == QLatin1String(PhosphorEngineRules::ActionType::SetTilingAlgorithm)
+        || action.type == QLatin1String(PhosphorEngineRules::ActionType::SetScrollingTemplate);
 }
 } // namespace
 
@@ -233,11 +235,11 @@ AssignmentEntry entryFromRuleMatchActions(const PWR::Rule& rule)
     // default member initializer.
     entry.mode = AssignmentEntry::Snapping;
     for (const PWR::RuleAction& action : rule.actions) {
-        if (action.type == QLatin1String(PWR::ActionType::SetEngineMode)) {
+        if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetEngineMode)) {
             // Decode through `modeFromWireString` so every token the
             // ActionRegistry validator accepts round-trips end-to-end.
             // The canonical vocabulary lives at `engineModeOptions()` in
-            // libs/phosphor-rules/src/ruleaction_builtins_p.h — today
+            // libs/phosphor-engine-rules/src/descriptors_p.h — today
             // snapping / autotile / scrolling. The previous two-valued
             // `== "autotile"` ternary silently coerced every non-Autotile
             // token to Snapping — including the registered, picker-exposed
@@ -247,7 +249,7 @@ AssignmentEntry entryFromRuleMatchActions(const PWR::Rule& rule)
             // its prior value, which is the Snapping default initialized
             // above — matching the bridge's open-vocabulary contract
             // documented in ContextRuleBridge.h's makeAssignmentActions.
-            const QString modeToken = action.params.value(PWR::ActionParam::Mode).toString();
+            const QString modeToken = action.params.value(PhosphorEngineRules::ActionParam::Mode).toString();
             if (const auto mode = modeFromWireString(modeToken)) {
                 entry.mode = *mode;
             } else if (!modeToken.isEmpty()) {
@@ -259,12 +261,12 @@ AssignmentEntry entryFromRuleMatchActions(const PWR::Rule& rule)
                     << "Assignment rule" << rule.id.toString() << "carries an unrecognized SetEngineMode token"
                     << modeToken << "— keeping the Snapping default";
             }
-        } else if (action.type == QLatin1String(PWR::ActionType::SetSnappingLayout)) {
-            entry.snappingLayout = action.params.value(PWR::ActionParam::LayoutId).toString();
-        } else if (action.type == QLatin1String(PWR::ActionType::SetTilingAlgorithm)) {
-            entry.tilingAlgorithm = action.params.value(PWR::ActionParam::Algorithm).toString();
-        } else if (action.type == QLatin1String(PWR::ActionType::SetScrollingTemplate)) {
-            entry.scrollingTemplateLayout = action.params.value(PWR::ActionParam::LayoutId).toString();
+        } else if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetSnappingLayout)) {
+            entry.snappingLayout = action.params.value(PhosphorEngineRules::ActionParam::LayoutId).toString();
+        } else if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetTilingAlgorithm)) {
+            entry.tilingAlgorithm = action.params.value(PhosphorEngineRules::ActionParam::Algorithm).toString();
+        } else if (action.type == QLatin1String(PhosphorEngineRules::ActionType::SetScrollingTemplate)) {
+            entry.scrollingTemplateLayout = action.params.value(PhosphorEngineRules::ActionParam::LayoutId).toString();
         }
     }
     return entry;
@@ -297,7 +299,7 @@ int nextAssignmentPriority(const QList<PWR::Rule>& rules)
     // band number only affects cross-section display order, never which
     // assignment a context resolves to.
     if (!sawAny) {
-        return PWR::ContextRuleBridge::kContextBandBase + 99;
+        return PhosphorEngineRules::ContextRuleBridge::kContextBandBase + 99;
     }
     return maxPriority + 1;
 }

@@ -213,7 +213,7 @@ inline QString templateColumnDisplay()
 /// the preset list, and the persisted-blob boundary.
 ///
 /// KEEP IN SYNC with ConfigDefaults::scrollingDefaultColumnWidthProportionMin and
-/// the rules-side PhosphorRules::MinColumnWidthRatio. Neither is reachable
+/// the rules-side PhosphorEngineRules::MinColumnWidthRatio. Neither is reachable
 /// from here — ConfigDefaults is app-side, and PhosphorRules is a library this
 /// one does not link (the dependency runs the other way) — so the bound is
 /// hand-mirrored, but at least it is hand-mirrored once.
@@ -223,7 +223,7 @@ inline constexpr qreal MinColumnWidthFraction = 0.05;
 /// work area. The height twin of MinColumnWidthFraction, deliberately its own
 /// name: the two bounds happen to share a value today, and a caller that
 /// clamps a HEIGHT against the width constant would silently follow a later
-/// width-only change. KEEP IN SYNC with PhosphorRules::MinColumnWidthRatio
+/// width-only change. KEEP IN SYNC with PhosphorEngineRules::MinColumnWidthRatio
 /// (ActionParams.h), which the rules-side height validation currently uses for
 /// BOTH fractions; like the width constant above, the bound is hand-mirrored
 /// because the dependency runs the other way.

@@ -9,6 +9,7 @@
 // A change to where the vocabulary lives must leave all of this as it is, so
 // that the rules files of users keep loading and give the same result.
 
+#include <PhosphorEngineRules/Registration.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/MatchTypes.h>
 #include <PhosphorRules/Rule.h>
@@ -210,6 +211,13 @@ class TestRulesGolden : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
+    /// The vocabulary is registered as a host registers it. The data of this
+    /// test does not change with the move: that is the point of it.
+    void initTestCase()
+    {
+        PhosphorEngineRules::registerAllActions(ActionRegistry::instance());
+    }
+
     /// Every rule and every action of the golden file loads, and writing the
     /// set again gives the same JSON.
     void goldenFileLoadsAndRoundTrips()

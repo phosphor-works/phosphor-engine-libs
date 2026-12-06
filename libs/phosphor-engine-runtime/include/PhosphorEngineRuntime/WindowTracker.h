@@ -1340,7 +1340,7 @@ public:
      *      slice (Exclude ∪ ExcludePlacement) differs
      *      from the cached one (equality-guarded). Drives live rule edits into the prune.
      * The daemon derives @p patterns from the unified Rule store via
-     * `PhosphorRules::ExclusionRules::applicationExcludePatternsFrom`.
+     * `PhosphorEngineRules::ExclusionRules::applicationExcludePatternsFrom`.
      *
      * Safe to call at any time. An empty @p patterns short-circuits.
      */

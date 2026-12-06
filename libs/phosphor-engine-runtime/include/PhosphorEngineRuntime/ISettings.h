@@ -136,7 +136,7 @@ public:
     // animationExcludedApplications / animationExcludedWindowClasses virtuals
     // retired in v4 — the lists folded into ExcludeAnimations Rules; the
     // KWin effect now derives its m_animationExclusionRuleSet from the unified
-    // rule store via PhosphorRules::ExclusionRules::excludeAnimationsRulesFrom.
+    // rule store via PhosphorEngineRules::ExclusionRules::excludeAnimationsRulesFrom.
 
     // Autotile focus settings (fetched by KWin effect via D-Bus)
     virtual bool autotileFocusFollowsMouse() const = 0;

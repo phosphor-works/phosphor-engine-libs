@@ -70,8 +70,8 @@
 #include <PhosphorEngineRuntime/DragResolver.h>
 #include <PhosphorEngineRuntime/TilingService.h>
 #include <PhosphorEngineRuntime/SnapService.h>
-#include <PhosphorRules/ActionParams.h> // MaxGap, static_asserted below
-#include <PhosphorRules/ExclusionRules.h>
+#include <PhosphorEngineRules/ActionParams.h> // MaxGap, static_asserted below
+#include <PhosphorEngineRules/ExclusionRules.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleStore.h>
@@ -106,7 +106,7 @@ static_assert(Defaults::OuterGap == PhosphorTiles::AutotileDefaults::DefaultOute
 // and publishes that same number as the rule editor's spin-box max. If it
 // drifted above the value the engines clamp to, the editor would offer gaps
 // that silently collapse to MaxGap on consumption.
-static_assert(static_cast<int>(PhosphorRules::MaxGap) == Defaults::MaxGap,
+static_assert(static_cast<int>(PhosphorEngineRules::MaxGap) == Defaults::MaxGap,
               "Rule gap ceiling and the placement gap ceiling must match");
 // The zone-overlay border bounds are hand-mirrored on the rules side, which
 // cannot include PhosphorZones. The daemon sees both, and the drift is silent:
@@ -116,7 +116,7 @@ static_assert(static_cast<int>(PhosphorRules::MaxGap) == Defaults::MaxGap,
 static_assert(::PhosphorZones::ZoneDefaults::BorderWidthMax == 10
                   && ::PhosphorZones::ZoneDefaults::BorderRadiusMax == 50,
               "Zone-overlay border bounds moved — update kMaxOverlayBorderWidth / kMaxOverlayBorderRadius "
-              "in phosphor-libs' libs/phosphor-rules/src/ruleaction_builtins_p.h to match");
+              "in libs/phosphor-engine-rules/src/descriptors_p.h to match");
 
 namespace {
 

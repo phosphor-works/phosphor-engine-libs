@@ -54,6 +54,11 @@ namespace PhosphorEngineRuntime {
  * interfaces set before init(): IWorkspaceHost and ISystemOsd. The compositor
  * reaches it through its services (the runtime/ service classes) and
  * compositorConnected().
+ *
+ * The host registers the rule vocabulary before it constructs the runtime or
+ * runs the config migration, because both load rules.json:
+ * `PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance())`.
+ * The runtime writes the rule file, so the host registers every domain.
  */
 class PHOSPHORENGINERUNTIME_EXPORT EngineRuntime : public QObject
 {
@@ -1326,7 +1331,7 @@ private:
     std::unique_ptr<PhosphorRules::RuleStoreWatcher> m_ruleStoreWatcher;
     // Filtered slice of m_ruleStore — only rules carrying an `Exclude` or
     // `ExcludePlacement` action (a kept rule may carry other actions too),
-    // built via `PhosphorRules::ExclusionRules::excludePlacementRulesFrom` and
+    // built via `PhosphorEngineRules::ExclusionRules::excludePlacementRulesFrom` and
     // kept in lockstep with the store via the rulesChanged subscription wired
     // in init(). SnapEngine borrows a pointer into this set for its exclusion resolves;
     // the WindowTracker's pruneExcludedPlacements receives the

@@ -7,6 +7,8 @@
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/RuleSet.h>
 #include <PhosphorRules/RuleStore.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 #include <PhosphorSnapEngine/SnapEngine.h>
 #include <PhosphorZones/LayoutRegistry.h>
 #include <PhosphorZones/Layout.h>
@@ -194,8 +196,8 @@ bool anyRuleRefusesZoneRestore(const PhosphorRules::RuleSet& rules)
             continue;
         }
         for (const PhosphorRules::RuleAction& action : rule.actions) {
-            if (action.type == PhosphorRules::ActionType::SetRestoreToZoneOnLogin
-                && !action.params.value(QString(PhosphorRules::ActionParam::Value)).toBool()) {
+            if (action.type == PhosphorEngineRules::ActionType::SetRestoreToZoneOnLogin
+                && !action.params.value(QString(PhosphorEngineRules::ActionParam::Value)).toBool()) {
                 return true;
             }
         }

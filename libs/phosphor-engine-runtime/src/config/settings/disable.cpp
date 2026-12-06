@@ -8,7 +8,7 @@
 #include <PhosphorEngineRuntime/ConfigKeys.h>
 #include "config/configkeys_disablelabels.h"
 
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 
@@ -78,7 +78,7 @@ namespace {
 // lists must not rewrite.
 std::optional<DisableAxis> axisOf(const PhosphorRules::MatchExpression& match)
 {
-    namespace CRB = PhosphorRules::ContextRuleBridge;
+    namespace CRB = PhosphorEngineRules::ContextRuleBridge;
     switch (CRB::contextAxisFor(match)) {
     case CRB::ContextAxis::Monitor:
         return DisableAxis::Monitor;
@@ -115,7 +115,7 @@ QString disableEntryFor(DisableAxis axis, const QString& screenId, int desktop, 
 
 QStringList Settings::disableEntriesFor(PhosphorZones::AssignmentEntry::Mode mode, int axisInt) const
 {
-    namespace CRB = PhosphorRules::ContextRuleBridge;
+    namespace CRB = PhosphorEngineRules::ContextRuleBridge;
     const auto axis = static_cast<DisableAxis>(axisInt);
     const QString wantToken = PhosphorZones::modeToWireString(mode);
     QStringList out;
@@ -153,7 +153,7 @@ QStringList Settings::disableEntriesFor(PhosphorZones::AssignmentEntry::Mode mod
 void Settings::writeDisableEntries(PhosphorZones::AssignmentEntry::Mode mode, int axisInt, const QStringList& entries,
                                    DisableModeSignalFn signalFn)
 {
-    namespace CRB = PhosphorRules::ContextRuleBridge;
+    namespace CRB = PhosphorEngineRules::ContextRuleBridge;
     const auto axis = static_cast<DisableAxis>(axisInt);
     const QString modeToken = PhosphorZones::modeToWireString(mode);
 

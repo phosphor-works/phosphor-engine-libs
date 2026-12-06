@@ -57,3 +57,10 @@ target_link_libraries(test_bundled_data PRIVATE PhosphorFsLoader::PhosphorFsLoad
                                                 PhosphorZones::PhosphorZones)
 target_compile_definitions(test_bundled_data
     PRIVATE "PHOSPHOR_ENGINE_DATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../../../data\"")
+
+# The golden test of the rule vocabulary: a rules file written before the
+# vocabulary moved, and what that tree resolved from it.
+phosphorengineruntime_add_test(test_rules_golden)
+target_link_libraries(test_rules_golden PRIVATE PhosphorRules::PhosphorRules)
+target_compile_definitions(test_rules_golden
+    PRIVATE "PHOSPHOR_RULES_GOLDEN_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/data/rules-golden\"")

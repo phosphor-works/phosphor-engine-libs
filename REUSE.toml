@@ -16,3 +16,10 @@ SPDX-License-Identifier = "CC0-1.0"
 path = ["data/layouts/*.json", "data/scrolling-templates/*.json", "data/schemas/*.json", "data/algorithms/.luaurc"]
 SPDX-FileCopyrightText = "2026 Phosphor Works Team"
 SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+# JSON has no comment syntax: the rules file and the snapshot of the golden
+# test of the rule vocabulary.
+[[annotations]]
+path = "libs/phosphor-engine-runtime/tests/data/rules-golden/*.json"
+SPDX-FileCopyrightText = "2026 Phosphor Works Team"
+SPDX-License-Identifier = "LGPL-2.1-or-later"

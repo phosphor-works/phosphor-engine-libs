@@ -581,7 +581,6 @@ int validateAnimationPack(const QString& packDir, QTextStream& out)
         if (perWindowLeg && fragDefinesMain) {
             const QString code = withoutLineComments(fragRaw);
             if (!code.contains(QLatin1String("PHOSPHOR_FINALIZE_COLOR"))
-                && !code.contains(QLatin1String("PZ_FINALIZE_COLOR"))
                 && !code.contains(QLatin1String("setOutputColor"))) {
                 lints << QStringLiteral(
                     "fragment shader defines main() but never routes fragColor through PHOSPHOR_FINALIZE_COLOR "

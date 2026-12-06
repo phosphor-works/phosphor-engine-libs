@@ -986,8 +986,7 @@ int validatePointerPack(const QString& packDir, QTextStream& out)
     // PHOSPHOR_FINALIZE_COLOR (HDR color management), as the animation arm lints: a
     // main() pack that skips it renders dim on an HDR output, unreported.
     if (!fragText.isEmpty() && PhosphorShaders::definesMain(fragText)
-        && !mentionsToken(fragText, QStringLiteral("PHOSPHOR_FINALIZE_COLOR"))
-        && !mentionsToken(fragText, QStringLiteral("PZ_FINALIZE_COLOR"))) {
+        && !mentionsToken(fragText, QStringLiteral("PHOSPHOR_FINALIZE_COLOR"))) {
         lints << QStringLiteral(
             "fragment shader defines main() but never routes fragColor through PHOSPHOR_FINALIZE_COLOR (it renders "
             "without HDR color management on the compositor. Write an entry-only pack, or assign "

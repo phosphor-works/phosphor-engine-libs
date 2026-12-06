@@ -64,10 +64,10 @@ set(PHOSPHOR_ENGINE_LIBS_TEST_DEPS phosphor-shader-packs)
 # phosphor-works/phosphor-shader-packs), whose shared contracts the
 # phosphor-pack-validate tests build their fixture packs on. A commit, not a
 # release, so VERSION is the commit hash.
-set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_VERSION "db5f0e46f30b5adeb3c7072506fc0035ad2f5b39")
-set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_URL "https://github.com/phosphor-works/phosphor-shader-packs/archive/db5f0e46f30b5adeb3c7072506fc0035ad2f5b39.tar.gz")
-set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-db5f0e46f30b5adeb3c7072506fc0035ad2f5b39.tar.gz")
-set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_SHA256 "f2015622487600f10e852c45c72b3f006ae61280def1f10ef03e1323153cd9f3")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_VERSION "af9638df9dfcd0baf01a780b66fa25a85e90a5f4")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_URL "https://github.com/phosphor-works/phosphor-shader-packs/archive/af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_FILE "phosphor-shader-packs-af9638df9dfcd0baf01a780b66fa25a85e90a5f4.tar.gz")
+set(PHOSPHOR_ENGINE_LIBS_DEP_phosphor-shader-packs_SHA256 "6ad7adfc7aa8e93a4339c50f8259590cd9a3aac5d0ec91d146a269116f005cdc")
 
 # glslang's prebuilt tools, a test-time program and not a source dependency:
 # phosphor-pack-validate runs glslangValidator to compile the compositor's

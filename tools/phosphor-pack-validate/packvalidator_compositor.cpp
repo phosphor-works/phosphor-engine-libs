@@ -448,9 +448,7 @@ QString finalizeColorStub()
 {
     return QStringLiteral(
         "vec4 phosphorFinalizeColor(vec4 c) { return c; }\n"
-        "#define PHOSPHOR_FINALIZE_COLOR(c) phosphorFinalizeColor(c)\n"
-        // The old name of the hook, which packs of an earlier contract still call.
-        "#define PZ_FINALIZE_COLOR(c) phosphorFinalizeColor(c)\n");
+        "#define PHOSPHOR_FINALIZE_COLOR(c) phosphorFinalizeColor(c)\n");
 }
 
 std::optional<CompositorStage> assembleCompositorStage(QTextStream& out, const QString& label,

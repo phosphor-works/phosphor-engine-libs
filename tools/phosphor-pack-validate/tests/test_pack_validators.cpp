@@ -559,7 +559,7 @@ private Q_SLOTS:
                               "#include <animation_uniforms.glsl>\n"
                               "layout(location = 0) in vec2 vTexCoord;\n"
                               "layout(location = 0) out vec4 fragColor;\n"
-                              "void main() { fragColor = PZ_FINALIZE_COLOR(surfaceColor(vTexCoord)); }\n"));
+                              "void main() { fragColor = PHOSPHOR_FINALIZE_COLOR(surfaceColor(vTexCoord)); }\n"));
         const PackResult r = validate(tmp, QStringLiteral("main-routed"), routed, /*writeFragment=*/false);
         // Clean on both hosts, and no lint: a main() pack that does the right
         // thing must not be nagged about it.

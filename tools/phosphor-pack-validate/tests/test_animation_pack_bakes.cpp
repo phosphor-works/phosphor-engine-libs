@@ -836,7 +836,7 @@ private Q_SLOTS:
                               "#include <animation_uniforms.glsl>\n"
                               "layout(location = 0) in vec2 vTexCoord;\n"
                               "layout(location = 0) out vec4 fragColor;\n"
-                              "void main() { fragColor = PZ_FINALIZE_COLOR(vec4(vTexCoord, 0.0, 1.0)); }\n"));
+                              "void main() { fragColor = PHOSPHOR_FINALIZE_COLOR(vec4(vTexCoord, 0.0, 1.0)); }\n"));
         const PackResult r = validate(tmp, QStringLiteral("colour-first"), obj, /*writeFragment=*/false);
         QVERIFY2(r.report.contains(linkLine(QStringLiteral("effect.frag"), QStringLiteral("ERROR"))),
                  qPrintable(r.report));
@@ -874,7 +874,7 @@ private Q_SLOTS:
         QJsonObject obj = basePack(QStringLiteral("gles-67"));
         obj.insert(QStringLiteral("appliesTo"), toArray({QStringLiteral("appearance")}));
         QVERIFY(writePackFile(tmp.filePath(QStringLiteral("gles-67")), QStringLiteral("effect.frag"),
-                              "#if defined(PHOSPHOR_KWIN) && !defined(PZ_KWIN_OFFSCREEN_TEXCOORDS_TOP_DOWN)\n"
+                              "#if defined(PHOSPHOR_KWIN) && !defined(PHOSPHOR_OFFSCREEN_TEXCOORDS_TOP_DOWN)\n"
                               "const float kBottomUpOnly = 1;\n"
                               "#else\n"
                               "const float kBottomUpOnly = 1.0;\n"

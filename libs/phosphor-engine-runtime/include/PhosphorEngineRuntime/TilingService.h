@@ -559,7 +559,7 @@ Q_SIGNALS:
     /**
      * @brief Emitted when any screen's rules-visible active layout changes
      *
-     * The KWin effect listens to this to stamp Field::ActiveLayout onto its
+     * The KWin effect listens to this to stamp PhosphorEngineRules::MatchField::ActiveLayout onto its
      * window-domain rule queries and to invalidate its rule-verdict caches.
      *
      * @param activeLayouts screenId → rules-visible active layout id string

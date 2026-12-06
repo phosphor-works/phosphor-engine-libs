@@ -10,6 +10,7 @@
 #include "zoneslogging.h"
 
 #include <PhosphorEngineRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
@@ -29,7 +30,7 @@ PWR::WindowQuery makeContextQuery(const QString& screenId, int virtualDesktop, c
     query.screenId = screenId;
     query.virtualDesktop = virtualDesktop;
     query.activity = activity;
-    query.mode = mode;
+    query.registeredValues.insert(PhosphorEngineRules::MatchField::Mode, mode);
     return query;
 }
 

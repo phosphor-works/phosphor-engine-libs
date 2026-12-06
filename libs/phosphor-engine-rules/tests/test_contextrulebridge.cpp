@@ -19,6 +19,7 @@
 #include <QTest>
 
 #include <PhosphorEngineRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
@@ -60,6 +61,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance());
+        PhosphorEngineRules::registerPlacementFields(PhosphorRules::FieldRegistry::instance());
     }
 
     // ─── makeContextMatch ─────────────────────────────────────────────────
@@ -260,7 +262,7 @@ private Q_SLOTS:
         // succeeds with only the screen pinned and the Mode leaf ignored.
         const MatchExpression m = MatchExpression::makeAll({
             MatchExpression::makeLeaf(Field::ScreenId, Operator::Equals, QStringLiteral("DP-1")),
-            MatchExpression::makeLeaf(Field::Mode, Operator::Equals, QString(ModeToken::Tiling)),
+            MatchExpression::makeLeaf(MatchField::Mode, Operator::Equals, QString(ModeToken::Tiling)),
         });
         QString sid;
         int desk = 0;
@@ -282,7 +284,7 @@ private Q_SLOTS:
         // alone and silently drop the count leaf.
         const MatchExpression m = MatchExpression::makeAll({
             MatchExpression::makeLeaf(Field::ScreenId, Operator::Equals, QStringLiteral("DP-1")),
-            MatchExpression::makeLeaf(Field::TiledWindowCount, Operator::GreaterThan, 1),
+            MatchExpression::makeLeaf(MatchField::TiledWindowCount, Operator::GreaterThan, 1),
         });
         QVERIFY(m.isContextOnly());
         QCOMPARE(CRB::contextAxisFor(m), CRB::ContextAxis::CatchAll);
@@ -721,7 +723,7 @@ private Q_SLOTS:
         rule.id = QUuid::createUuid();
         rule.priority = CRB::kContextBandBase;
         const MatchExpression modeLeaf =
-            MatchExpression::makeLeaf(Field::Mode, Operator::Equals, QStringLiteral("snapping"));
+            MatchExpression::makeLeaf(MatchField::Mode, Operator::Equals, QStringLiteral("snapping"));
         rule.match = MatchExpression::makeAll({
             MatchExpression::makeLeaf(Field::ScreenId, Operator::Equals, QStringLiteral("DP-1")),
             MatchExpression::makeLeaf(Field::VirtualDesktop, Operator::Equals, 3),

@@ -43,6 +43,7 @@ function(phosphorenginerules_add_test _name)
 endfunction()
 
 phosphorenginerules_add_test(test_registration)
+phosphorenginerules_add_test(test_matchfields)
 phosphorenginerules_add_test(test_actionregistry)
 phosphorenginerules_add_test(test_ruleaction)
 phosphorenginerules_add_test(test_ruleaction_contextbools)

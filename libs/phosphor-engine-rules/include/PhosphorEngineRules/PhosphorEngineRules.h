@@ -14,6 +14,8 @@
  *   - Tags                — the tag strings of the actions
  *   - Registration        — registers the descriptors and the evaluator
  *                           scopes in a PhosphorRules::ActionRegistry
+ *   - MatchFields         — the placement match fields (mode, zone, tiling
+ *                           state, active layout) and their registration
  *   - ContextRuleBridge   — header-only context-rule helpers (zone
  *                           assignments and per-mode disables as rules)
  *   - ExclusionRules      — slicers for the exclusion actions
@@ -27,5 +29,6 @@
 #include "ContextRuleBridge.h"
 #include "ExclusionRules.h"
 #include "LiveEffect.h"
+#include "MatchFields.h"
 #include "Registration.h"
 #include "Tags.h"

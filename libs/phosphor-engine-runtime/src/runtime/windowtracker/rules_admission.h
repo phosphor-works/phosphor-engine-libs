@@ -12,6 +12,7 @@
 // the first resolver to touch a window seeds the verdict the others reuse. Keeping
 // the tests in one header is what keeps that precondition checkable.
 
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/WindowQuery.h>
@@ -45,7 +46,7 @@ namespace PhosphorEngineRuntime::RuleAdmission {
 inline const QSet<PhosphorRules::Field>& neverStampedFields()
 {
     static const QSet<PhosphorRules::Field> fields = {
-        PhosphorRules::Field::TiledWindowCount,
+        PhosphorEngineRules::MatchField::TiledWindowCount,
     };
     return fields;
 }
@@ -62,8 +63,9 @@ inline const QSet<PhosphorRules::Field>& neverStampedFields()
 inline const QSet<PhosphorRules::Field>& screenDerivedContextFields()
 {
     static const QSet<PhosphorRules::Field> fields = {
-        PhosphorRules::Field::ScreenId,    PhosphorRules::Field::ActiveLayout, PhosphorRules::Field::ScreenOrientation,
-        PhosphorRules::Field::ScreenWidth, PhosphorRules::Field::ScreenHeight, PhosphorRules::Field::ScreenAspectRatio,
+        PhosphorRules::Field::ScreenId,          PhosphorEngineRules::MatchField::ActiveLayout,
+        PhosphorRules::Field::ScreenOrientation, PhosphorRules::Field::ScreenWidth,
+        PhosphorRules::Field::ScreenHeight,      PhosphorRules::Field::ScreenAspectRatio,
     };
     return fields;
 }
@@ -83,8 +85,9 @@ inline const QSet<PhosphorRules::Field>& screenDerivedContextFields()
 inline const QSet<PhosphorRules::Field>& unanswerableWindowFields()
 {
     static const QSet<PhosphorRules::Field> fields = {
-        PhosphorRules::Field::WindowClass, PhosphorRules::Field::IsFloating, PhosphorRules::Field::IsSnapped,
-        PhosphorRules::Field::Zone,        PhosphorRules::Field::IsTiled,
+        PhosphorRules::Field::WindowClass,          PhosphorEngineRules::MatchField::IsFloating,
+        PhosphorEngineRules::MatchField::IsSnapped, PhosphorEngineRules::MatchField::Zone,
+        PhosphorEngineRules::MatchField::IsTiled,
     };
     return fields;
 }
@@ -98,7 +101,7 @@ inline const QSet<PhosphorRules::Field>& unanswerableWindowFields()
 /// (placementZonesByRule), and the RestorePosition and RestoreToZoneOnLogin
 /// predicates (shouldRestoreFloatedPosition, shouldRestoreToZoneOnLogin).
 ///
-/// CONSEQUENCE FOR RULE AUTHORS: a rule whose match references Field::Mode
+/// CONSEQUENCE FOR RULE AUTHORS: a rule whose match references PhosphorEngineRules::MatchField::Mode
 /// never applies any action those callers read: RouteToWorkspace,
 /// RouteToScreen, RouteToDesktop, SnapToZone at open, RestorePosition and
 /// RestoreToZoneOnLogin. The exclusion is not a local oversight: every cached
@@ -110,7 +113,7 @@ inline const QSet<PhosphorRules::Field>& unanswerableWindowFields()
 inline bool admitScreenStamped(const PhosphorRules::Rule& rule)
 {
     return !rule.match.referencesAnyField(neverStampedFields())
-        && !rule.match.referencesAnyField({PhosphorRules::Field::Mode})
+        && !rule.match.referencesAnyField({PhosphorEngineRules::MatchField::Mode})
         && !rule.match.negatesAnyField(unanswerableWindowFields());
 }
 
@@ -160,7 +163,9 @@ inline auto admissionForStamped(const PhosphorRules::WindowQuery& query)
     if (query.screenId.isEmpty()) {
         return &admitNothingStamped;
     }
-    return query.mode.isEmpty() ? &admitScreenStamped : &admitScreenAndModeStamped;
+    return query.registeredValues.value(PhosphorEngineRules::MatchField::Mode).toString().isEmpty()
+        ? &admitScreenStamped
+        : &admitScreenAndModeStamped;
 }
 
 /// The screen-shape fields @p query leaves unanswered: ScreenOrientation and

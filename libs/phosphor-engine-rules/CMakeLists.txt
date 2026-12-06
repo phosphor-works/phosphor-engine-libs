@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Phosphor Works Team
 # SPDX-License-Identifier: LGPL-2.1-or-later
 #
-# PhosphorEngineRules — the rule action vocabulary of the placement engines
-# and of a compositor that hosts them.
+# PhosphorEngineRules — the rule action vocabulary and the match fields of the
+# placement engines and of a compositor that hosts them.
 #
 # phosphor-rules ships no action vocabulary. This library holds the wire
 # strings, param keys, bounds, token sets and slot ids of the placement,
 # context and appearance actions, the descriptors that validate them, the
-# evaluator scopes, and the helpers built on them (ContextRuleBridge,
+# evaluator scopes, the placement match fields (MatchFields.h), and the
+# helpers built on them (ContextRuleBridge,
 # ExclusionRules, ruleHasLiveEffectAction). A process registers the
 # descriptors at its composition root (Registration.h).
 #
@@ -17,7 +18,7 @@
 
 cmake_minimum_required(VERSION 3.16)
 
-set(PHOSPHORENGINERULES_VERSION "0.1.0")
+set(PHOSPHORENGINERULES_VERSION "0.2.0")
 
 # The Qt floor this library requires AND advertises in its generated
 # PhosphorEngineRulesConfig.cmake. Taken from the top-level QT_MIN_VERSION when
@@ -45,7 +46,7 @@ include(GenerateExportHeader)
 find_package(Qt6 ${PHOSPHORENGINERULES_QT_MIN} REQUIRED COMPONENTS Core)
 
 if(NOT TARGET PhosphorRules::PhosphorRules)
-    find_package(PhosphorRules 0.2.0 CONFIG REQUIRED)
+    find_package(PhosphorRules 0.3.0 CONFIG REQUIRED)
 endif()
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -59,6 +60,7 @@ set(phosphorenginerules_public_HDRS
     include/PhosphorEngineRules/ActionSlots.h
     include/PhosphorEngineRules/Tags.h
     include/PhosphorEngineRules/Registration.h
+    include/PhosphorEngineRules/MatchFields.h
     include/PhosphorEngineRules/ContextRuleBridge.h
     include/PhosphorEngineRules/ExclusionRules.h
     include/PhosphorEngineRules/LiveEffect.h
@@ -70,6 +72,7 @@ set(phosphorenginerules_SRCS
     src/descriptors_appearance.cpp
     src/descriptors_indicators.cpp
     src/registration.cpp
+    src/matchfields.cpp
     src/exclusionrules.cpp
     src/liveeffect.cpp
 )

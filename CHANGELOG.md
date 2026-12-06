@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- phosphor-engine-rules: the placement match fields (`MatchFields.h`): `isFloating`, `isSnapped`, `zone`,
+  `isTiled`, `mode`, `tiledWindowCount` and `activeLayout`, with the wire strings that `rules.json` holds, as
+  `MatchField` ids, and `ModeToken` and `kModeTokens`. A process registers them at its composition root with
+  `registerPlacementFields(PhosphorRules::FieldRegistry::instance())`, beside `registerAllActions()`.
 - `phosphor-engine-rules`, a new library: the rule action vocabulary of the placement engines and of the compositor
   that hosts them, moved from phosphor-rules with the same wire strings. It holds the action type ids, param keys,
   bounds, token sets, slot ids and tags, the descriptors, `ContextRuleBridge`, `ExclusionRules` and
@@ -95,6 +99,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `phosphor-zones`, `phosphor-engine-runtime` and `ContextRuleBridge` stamp and read the placement fields through
+  `WindowQuery::registeredValues` and `MatchField`. A host of `phosphor-engine-runtime` also registers the placement
+  match fields: `PhosphorEngineRules::registerPlacementFields(PhosphorRules::FieldRegistry::instance())`.
+  `ContextRuleBridge::pinsNonDimensionContextField()` counts a registered context field and an opaque leaf as a pin.
 - `phosphor-engine-runtime` takes the config migration from its host. A host installs the schema version of its
   config files and its migration with `setConfigMigrationHost()` from `<PhosphorEngineRuntime/ConfigMigrationHost.h>`.
   The owning `Settings` constructor runs that migration, and the schema and the config backends stamp that version.

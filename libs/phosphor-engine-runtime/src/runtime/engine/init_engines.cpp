@@ -814,7 +814,7 @@ void EngineRuntime::initEnginesAndWiring()
         });
 
     // Re-resolve the per-screen tiling algorithm when a screen's tiled-window
-    // count changes, so a Field::TiledWindowCount rule (e.g. a centered
+    // count changes, so a PhosphorEngineRules::MatchField::TiledWindowCount rule (e.g. a centered
     // single-window layout that gives way once a second window opens) takes
     // effect as windows open and close. Gated on an ACTUAL count change so the
     // per-retile placementChanged stream (drags, resizes) does not re-walk the

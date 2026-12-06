@@ -6,7 +6,7 @@
 #include "config/settings/settings_detail.h"
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigKeys.h>
-#include "config/configkeys_disablelabels.h"
+#include <PhosphorEngineRuntime/DisableRuleNames.h>
 
 #include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/Rule.h>
@@ -72,7 +72,7 @@ namespace {
 // Excluded here instead, a Combined disable rule is invisible to the disable
 // lists (it cannot be keyed by them) and the rebuild's kept-walk preserves it
 // untouched, exactly as it already does for a rule that pins a non-dimension
-// context field. Nothing in-tree authors one — the v3→v4 migration emits
+// context field. Nothing in-tree authors one — a host's migration of v3 disable lists emits
 // desktop-only and activity-only disables — so this is only reachable for a
 // rule hand-built in the rule editor, which is precisely the rule the disable
 // lists must not rewrite.
@@ -260,7 +260,7 @@ void Settings::writeDisableEntries(PhosphorZones::AssignmentEntry::Mode mode, in
             break;
         }
         }
-        // The same name the v3→v4 migration gives the rule: the mode prefix
+        // The same name a host's migration of a v3 disable list gives the rule: the mode prefix
         // plus the context label of the (screen, desktop, activity) tuple the
         // rule pins (disableRuleName). The tuple half is what tells a desktop
         // or activity disable rule apart from the monitor-axis rule for the

@@ -83,8 +83,8 @@ P_STORE_SET_BOOL(setFilterLayoutsByAspectRatio, snappingBehaviorDisplayGroup, fi
 // `TransientWindows` key in an existing config is dropped silently). The
 // animation and decoration filters below keep their own transient knobs,
 // which the KWin effect does read. Per-app / per-class exclusion lists
-// retired in v4 — the migration in src/config/configmigration.cpp drains
-// the legacy lists into Application-subject Rules, and runtime
+// retired in v4 — a host's config migration drains the legacy lists
+// into Application-subject Rules, and runtime
 // evaluators in SnapEngine, the KWin effect, and the WTA
 // placement prune route through `PhosphorEngineRules::ExclusionRules`
 // over the unified store.
@@ -150,7 +150,7 @@ P_STORE_SET_INT(setDecorationMinimumWindowHeight, decorationsWindowFilteringGrou
                 decorationMinimumWindowHeightChanged)
 
 // animationExcludedApplications / animationExcludedWindowClasses (+ their
-// add*/remove* convenience methods) retired in v4 — the v4 migration drains
+// add*/remove* convenience methods) retired in v4 — a host's config migration drains
 // the Animations.WindowFiltering group's Applications / WindowClasses leaves
 // into `ExcludeAnimations` Rules. The settings accessors had no
 // consumers after the KWin effect rewired off the loadSettingAsync fetches.

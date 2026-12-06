@@ -95,6 +95,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- `phosphor-engine-runtime` takes the config migration from its host. A host installs the schema version of its
+  config files and its migration with `setConfigMigrationHost()` from `<PhosphorEngineRuntime/ConfigMigrationHost.h>`.
+  The owning `Settings` constructor runs that migration, and the schema and the config backends stamp that version.
+  A save keeps each root key whose name starts with an underscore, the host's migration scratch data. The disable rule
+  names are a public header, `DisableRuleNames.h`.
 - A host of `phosphor-engine-runtime` registers the rule vocabulary before it runs the config migration or constructs
   the runtime: `PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance())`. phosphor-rules
   registers no action of its own any more. The evaluators of the runtime and of `phosphor-zones` take their terminal
@@ -116,6 +121,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - Builds on phosphor-libs `bf8bf88b`, which installs the licence notices of the Wayland protocols that
   phosphor-wayland compiles in.
 - `phosphor-engine-runtime`: `scrollingCropStraddlers` is on by default, and so is the `IScrollSettings` getter.
+
+### Removed
+
+- `phosphor-engine-runtime`: the migration steps of one app's config file. `ConfigMigration`, `ConfigMigrationUtil.h`,
+  `ConfigSchemaVersion`, `ConfigKeys::Legacy` and `ConfigDefaults::legacyConfigFilePath()` are removed. The app
+  keeps its steps and installs them with `setConfigMigrationHost()`.
 
 ### Fixed
 

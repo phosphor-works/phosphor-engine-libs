@@ -8,8 +8,9 @@ overlays and its settings. An app's placement daemon hosts it beside the composi
 
 ## Responsibility
 
-- The settings schema that declares every engine setting (keys, defaults, types, coercion, choices). Also the
-  versioned migrations that bring an older config file up to that schema.
+- The settings schema that declares every engine setting (keys, defaults, types, coercion, choices).
+- The config migration host. Through it, a host gives the schema version of its config files and the migration that
+  brings an older file up to that version. The migration steps are the host's own.
 - `Settings`, the store-backed model that the runtime reads and writes. It has a NOTIFY for each key, and announces
   changes on reload, discard and reset.
 - The host settings extension. Through it, a host adds its own keys to the same file, names the keys that belong to
@@ -54,7 +55,7 @@ overlays and its settings. An app's placement daemon hosts it beside the composi
 | `ISettings` | `ISettings.h` | The interface the runtime and its services read settings through |
 | `ConfigDefaults` | `ConfigDefaults.h` | Default values and the config group and key accessors |
 | `HostSettingsExtension` | `SettingsSchema.h` | A host's own keys, machine-scoped keys and labels |
-| `ConfigMigration` | `ConfigMigration.h` | The schema-version migration chain run at startup |
+| `ConfigMigrationHost` | `ConfigMigrationHost.h` | A host's schema version and the migration that brings an older config up to it |
 | `PerScreenResolver` | `PerScreenResolver.h` | Per-screen overrides resolved over the global values |
 | `IOverlayService` | `IOverlayService.h` | The overlays, zone selector, snap assist, OSDs and pickers the runtime shows |
 | `ScreenModeRouter` | `ScreenModeRouter.h` | Which placement mode each screen runs, per desktop and activity |
@@ -79,6 +80,7 @@ overlays and its settings. An app's placement daemon hosts it beside the composi
 // At the top of main(), before anything reads a path or builds a Settings.
 PhosphorPaths::setAppDirectoryName(QStringLiteral("myhost"));
 PhosphorEngineRuntime::setHostSettingsExtension({&appendMyHostSchema, &isMyMachineScopedKey, &myHostLabels});
+PhosphorEngineRuntime::setConfigMigrationHost({MyConfigSchemaVersion, &myEnsureConfig});
 
 PhosphorEngineRuntime::Settings settings;
 settings.setWorkspacesEnabled(true);
@@ -107,9 +109,10 @@ To start the runtime, a host follows these steps:
   files (`~/.config/phosphor-works/<app>/config.json`), state (workspaces) and cache.
 - **No default directory name.** If code reads the app directory name before a host sets it, the process aborts. It
   does not give out a path that every app shares.
-- **The 3.x config and data move one time.** The first start that finds no `config.json` in the app's folder moves
-  the 3.x `<config root>/<app>/` and the user's data trees under `<data root>/<app>/` into the new places. The
-  migration chain then brings the config up to date. The runtime does not read the old places again.
+- **The history of a config file is the host's.** The runtime declares the keys of the config file, and the host
+  keeps the migration steps from each older shape of it. The host runs them with `PhosphorConfig::MigrationRunner`
+  against `ConfigKeys::versionKey()`. A host's migration scratch data goes in a root key that starts with an
+  underscore, which a save keeps.
 - **Install the extension first.** A store built without the extension deletes the host's keys as undeclared on its
   next save. Thus the host installs the extension before the first `Settings`.
 - **Logging** is under `phosphor.engineruntime.*`: `.config` for the model, `.core`, `.daemon` and its `.overlay` and

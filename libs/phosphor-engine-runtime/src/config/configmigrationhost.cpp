@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+#include <PhosphorEngineRuntime/ConfigMigrationHost.h>
+
+#include <PhosphorEngineRuntime/ConfigLogging.h>
+
+#include <atomic>
+
+namespace PhosphorEngineRuntime {
+
+namespace {
+ConfigMigrationHost& installedConfigMigrationHost()
+{
+    static ConfigMigrationHost host;
+    return host;
+}
+
+/// Set when something read the schema version. A host installed after that
+/// comes too late: a schema or a backend already took the old version.
+std::atomic<bool> s_versionRead{false};
+} // namespace
+
+void setConfigMigrationHost(const ConfigMigrationHost& host)
+{
+    if (s_versionRead.load(std::memory_order_acquire) && host.schemaVersion != configMigrationHost().schemaVersion) {
+        qCWarning(lcConfig) << "setConfigMigrationHost: installed after the schema version" << configSchemaVersion()
+                            << "was read. Install it at the start of main().";
+    }
+    installedConfigMigrationHost() = host;
+}
+
+const ConfigMigrationHost& configMigrationHost()
+{
+    return installedConfigMigrationHost();
+}
+
+int configSchemaVersion()
+{
+    s_versionRead.store(true, std::memory_order_release);
+    return configMigrationHost().schemaVersion;
+}
+
+bool ensureHostConfig()
+{
+    const auto ensure = configMigrationHost().ensureConfig;
+    return ensure ? ensure() : true;
+}
+
+} // namespace PhosphorEngineRuntime

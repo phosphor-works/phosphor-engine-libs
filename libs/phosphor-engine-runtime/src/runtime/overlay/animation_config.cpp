@@ -69,7 +69,7 @@ namespace {
 // library defaults (150 ms OutCubic). Per-event overrides come from the
 // `Animations/MotionProfileTree` config key, installed into the registry by
 // `installMotionProfileTree`. The pre-v8 `<app>/profiles/<path>.json`
-// files are read once by the v7→v8 migration and never again — nothing
+// files are read once by a host's config migration and never again — nothing
 // watches that directory now, so editing one has no effect.
 //
 // **Within-family scale-leg coupling (intentional, scoped).** Each

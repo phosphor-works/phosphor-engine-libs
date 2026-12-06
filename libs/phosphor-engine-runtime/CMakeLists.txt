@@ -168,14 +168,14 @@ set(phosphorengineruntime_public_HDRS
     include/PhosphorEngineRuntime/ConfigKeysScrolling.h
     include/PhosphorEngineRuntime/ConfigKeysWorkspaces.h
     include/PhosphorEngineRuntime/ConfigLogging.h
-    include/PhosphorEngineRuntime/ConfigMigration.h
-    include/PhosphorEngineRuntime/ConfigMigrationUtil.h
+    include/PhosphorEngineRuntime/ConfigMigrationHost.h
     include/PhosphorEngineRuntime/Constants.h
     include/PhosphorEngineRuntime/ContextResolverWiring.h
     include/PhosphorEngineRuntime/ControlService.h
     include/PhosphorEngineRuntime/CrossSurfaceResolver.h
     include/PhosphorEngineRuntime/DaemonGeometryResolver.h
     include/PhosphorEngineRuntime/DecorationSurfaces.h
+    include/PhosphorEngineRuntime/DisableRuleNames.h
     include/PhosphorEngineRuntime/DmabufThumbnail.h
     include/PhosphorEngineRuntime/DragActivation.h
     include/PhosphorEngineRuntime/DragResolver.h
@@ -255,21 +255,8 @@ set(phosphorengineruntime_SRCS
     src/common/stripcardserialize.cpp
     src/config/configbackends.cpp
     src/config/configdefaults.cpp
-    src/config/configkeys_disablelabels.h
     src/config/configlogging.cpp
-    src/config/configmigration.cpp
-    src/config/configmigration_v2.cpp
-    src/config/configmigration_v3.cpp
-    src/config/configmigration_v4.cpp
-    src/config/configmigration_v4detail.h
-    src/config/configmigration_v4finalize.cpp
-    src/config/configmigration_v4rules.cpp
-    src/config/configmigration_v5.cpp
-    src/config/configmigration_v6.cpp
-    src/config/configmigration_v7.cpp
-    src/config/configmigration_v8.cpp
-    src/config/configmigration_v8overlay.cpp
-    src/config/configmigration_v9.cpp
+    src/config/configmigrationhost.cpp
     src/config/perscreenresolver.cpp
     src/config/settings.cpp
     src/config/settings/animationprofile.cpp

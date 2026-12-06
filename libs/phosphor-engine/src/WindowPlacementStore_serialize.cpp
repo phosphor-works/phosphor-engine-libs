@@ -89,7 +89,7 @@ void migrateV1ToV2(QJsonObject& root, const WindowPlacementStore::OutputOrigin& 
 }
 
 /// The format migrations, one step per version bump, each transforming the whole root in place and stamping the
-/// version it produces (the ConfigSchemaVersion chain's shape, for the placements blob).
+/// version it produces (the shape of a config migration chain, for the placements blob).
 struct FormatMigration
 {
     int from;

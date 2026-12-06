@@ -96,7 +96,7 @@ AnimationLoaderHandles constructAnimationLoaders(PhosphorAnimation::CurveRegistr
     // The profiles dir is materialised too, but for an unrelated reason and
     // NOT for live reload: nothing watches it since schema v8. It holds the
     // user's saved-preset library, which the animations page creates on
-    // demand, and the v8 migration reads pre-v8 override files out of it.
+    // demand, and a host's config migration reads pre-v8 override files out of it.
     QDir().mkpath(writableUserDir(ConfigDefaults::curvesSubdir()));
     QDir().mkpath(writableUserDir(ConfigDefaults::profilesSubdir()));
 

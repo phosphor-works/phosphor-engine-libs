@@ -186,8 +186,8 @@ namespace {
 /// This is a PERSISTENCE boundary, not a UI convenience. The tree is one shared
 /// config key that every read of per-event timing copies whole, the file is
 /// hand-editable, and several writers reach it: the animations page, a settings
-/// profile being applied, `setMotionProfileTreeJson` from QML, and the v7→v8
-/// migration. The page filtered its own writes and the migration filtered its
+/// profile being applied, `setMotionProfileTreeJson` from QML, and a host's
+/// config migration. The page filtered its own writes and the migration filtered its
 /// own import, which left every other door unguarded — a stray key or a 64 KB
 /// string entering through one of them would then stay, because
 /// `Profile::fromJson` ignores what it does not recognise rather than pruning
@@ -227,7 +227,7 @@ QVariantMap boundedProfileMap(const QVariantMap& profile, const QString& path)
 /// A free function because BOTH halves need it. `Settings::setMotionProfileTree` is the
 /// write path, and `sanitizeMotionProfileTree` (registered on the key in
 /// settingsschema.cpp) is the read path — which the setter alone could never cover:
-/// `configmigration_v8` writes this key straight into the JSON document, outside the
+/// a host's config migration can write this key straight into the JSON document, outside the
 /// store, and config.json is hand-editable, so neither of those ever passed through a
 /// setter. The canonicalisation and the bound have to happen on ONE pass or the stored
 /// value and the compared value end up different shapes, which is why this is one

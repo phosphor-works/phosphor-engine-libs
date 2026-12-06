@@ -20,6 +20,7 @@
 
 #include "layoutregistry_rulehelpers_p.h"
 
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/WindowQuery.h>
@@ -79,11 +80,13 @@ ContextTilingParams LayoutRegistry::resolveContextTilingParams(const QString& sc
     // The shape is read once and serves both the query stamp and the active
     // layout's own resolve, so the two cannot describe different readings.
     const ScreenShape shape = screenShape(screenId);
-    PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity, QString(PWR::ModeToken::Tiling));
+    PWR::WindowQuery query =
+        makeContextQuery(screenId, virtualDesktop, activity, QString(PhosphorEngineRules::ModeToken::Tiling));
     applyScreenShape(query, shape);
     stampColorScheme(query);
-    query.activeLayout = rulesVisibleActiveLayoutId(screenId, virtualDesktop, activity, shape,
-                                                    tiledWindowCount(screenId, virtualDesktop, activity));
+    query.registeredValues.insert(PhosphorEngineRules::MatchField::ActiveLayout,
+                                  rulesVisibleActiveLayoutId(screenId, virtualDesktop, activity, shape,
+                                                             tiledWindowCount(screenId, virtualDesktop, activity)));
     // Filtered resolve, but with NO managed catch-all exclusion (unlike
     // resolveContextGaps'): the baseline rule carries only gap/default slots,
     // never tiling params, so there is no catch-all to exclude here. The
@@ -113,7 +116,7 @@ ContextTilingParams LayoutRegistry::resolveContextTilingParams(const QString& sc
             // fields and unknown screen-shape fields carry the negation-scoped
             // guard (positive leaves stay inert by design; a `none{}` leaf
             // inverts on absence).
-            if (r.match.referencesAnyField({PWR::Field::TiledWindowCount})
+            if (r.match.referencesAnyField({PhosphorEngineRules::MatchField::TiledWindowCount})
                 || r.match.negatesAnyField(PWR::windowSourcedFields())
                 || negatesUnknownScreenShape(r.match, unknownShape)) {
                 return false;
@@ -216,17 +219,19 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
     // it runs on screen / layout changes rather than the hot per-cursor path, which
     // lets the query carry the active layout and the screen shape without
     // folding either into a cache key.
-    // Field::Mode IS stamped: this resolver only runs for screens the
+    // PhosphorEngineRules::MatchField::Mode IS stamped: this resolver only runs for screens the
     // cascade already put in Scrolling mode, so the stamp costs nothing —
     // but a user rule that pins `Mode Equals "scrolling"` alongside a
     // scroll-param action (a redundant-but-legal spelling) would silently
     // never fire against an unstamped query.
     const ScreenShape shape = screenShape(screenId);
-    PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity, QString(PWR::ModeToken::Scrolling));
+    PWR::WindowQuery query =
+        makeContextQuery(screenId, virtualDesktop, activity, QString(PhosphorEngineRules::ModeToken::Scrolling));
     applyScreenShape(query, shape);
     stampColorScheme(query);
-    query.activeLayout = rulesVisibleActiveLayoutId(screenId, virtualDesktop, activity, shape,
-                                                    tiledWindowCount(screenId, virtualDesktop, activity));
+    query.registeredValues.insert(PhosphorEngineRules::MatchField::ActiveLayout,
+                                  rulesVisibleActiveLayoutId(screenId, virtualDesktop, activity, shape,
+                                                             tiledWindowCount(screenId, virtualDesktop, activity)));
     // Filtered resolve with no managed catch-all exclusion: same baseline-slot
     // rationale as the tiling-param resolver above. The slot-carrying gate is
     // the same one too, and load-bearing for the same reason: the walk STOPS at
@@ -282,7 +287,7 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
             // IS stamped above, so it stays admitted. Window-sourced fields and
             // unknown screen-shape fields carry the negation-scoped guard, same as
             // the tiling-param twin.
-            if (r.match.referencesAnyField({PWR::Field::TiledWindowCount})
+            if (r.match.referencesAnyField({PhosphorEngineRules::MatchField::TiledWindowCount})
                 || r.match.negatesAnyField(PWR::windowSourcedFields())
                 || negatesUnknownScreenShape(r.match, unknownShape)) {
                 return false;

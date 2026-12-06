@@ -509,37 +509,38 @@ inline bool contextDimsOf(const MatchExpression& match, QString& screenId, int& 
 inline constexpr Field kContextDimensionFields[] = {Field::ScreenId, Field::VirtualDesktop, Field::Activity};
 
 /// True if @p match pins a context field that is NOT one of the three cascade
-/// dimensions — any context field outside @ref kContextDimensionFields (Mode,
-/// TiledWindowCount, the screen orientation, width, height and aspect ratio,
-/// ActiveLayout, ColorScheme). Such a match is more specific than the
-/// (screen, desktop, activity) shape @c makeContextMatch emits, so it must not
-/// be treated as an exact-context assignment: the batch reader/writers and
-/// exact-rule upsert rebuild the context base from the decoded dims alone, which
-/// would silently drop the extra leaf (the same hazard
-/// @c matchIsExactContextActivityStrict guards against for Combined rules).
+/// dimensions — any context field outside @ref kContextDimensionFields (the
+/// registered Mode, TiledWindowCount and ActiveLayout of MatchFields.h, the
+/// screen orientation, width, height and aspect ratio, ColorScheme). Such a
+/// match is more specific than the (screen, desktop, activity) shape
+/// @c makeContextMatch emits, so it must not be treated as an exact-context
+/// assignment: the batch reader/writers and exact-rule upsert rebuild the
+/// context base from the decoded dims alone, which would silently drop the
+/// extra leaf (the same hazard @c matchIsExactContextActivityStrict guards
+/// against for Combined rules).
 ///
-/// The set is derived from @ref kFieldTable — every @c FieldSource::Context row
-/// that is not one of @ref kContextDimensionFields — so a context field added to
-/// the table is guarded here without a second edit. It is built once into a
-/// function-local static, so the per-rule batch classifiers do not reconstruct it
-/// on every call.
+/// Each leaf is classified through @c fieldIsContext, which answers for the
+/// built-in table and the field registry, so a context field added to either is
+/// guarded here without a second edit. An opaque leaf (a field that the process
+/// did not register) counts as such a pin: the rule is not rebuilt from the
+/// dims, which would drop the leaf.
 inline bool pinsNonDimensionContextField(const MatchExpression& match)
 {
-    static const QSet<Field> kNonDimensionContextFields = [] {
-        QSet<Field> fields;
-        for (const FieldDescriptor& descriptor : kFieldTable) {
-            if (descriptor.source != FieldSource::Context) {
-                continue;
-            }
-            if (std::find(std::begin(kContextDimensionFields), std::end(kContextDimensionFields), descriptor.field)
-                != std::end(kContextDimensionFields)) {
-                continue;
-            }
-            fields.insert(descriptor.field);
+    if (match.isOpaque()) {
+        return true;
+    }
+    if (match.isLeaf()) {
+        const Field field = match.predicate().field;
+        return fieldIsContext(field)
+            && std::find(std::begin(kContextDimensionFields), std::end(kContextDimensionFields), field)
+            == std::end(kContextDimensionFields);
+    }
+    for (const MatchExpression& child : match.children()) {
+        if (pinsNonDimensionContextField(child)) {
+            return true;
         }
-        return fields;
-    }();
-    return match.referencesAnyField(kNonDimensionContextFields);
+    }
+    return false;
 }
 
 /**

@@ -9,7 +9,9 @@
 // A change to where the vocabulary lives must leave all of this as it is, so
 // that the rules files of users keep loading and give the same result.
 
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorEngineRules/Registration.h>
+#include <PhosphorRules/FieldRegistry.h>
 #include <PhosphorRules/MatchExpression.h>
 #include <PhosphorRules/MatchTypes.h>
 #include <PhosphorRules/Rule.h>
@@ -110,14 +112,14 @@ QList<QPair<QString, WindowQuery>> goldenQueries()
         WindowQuery context;
         context.screenId = screens.at(s);
         context.virtualDesktop = s + 1;
-        context.mode = modes.at(s);
+        context.registeredValues.insert(PhosphorEngineRules::MatchField::Mode, modes.at(s));
         out.append({QStringLiteral("context:") + screens.at(s), context});
         for (int a = 0; a < apps.size(); ++a) {
             WindowQuery window = context;
             window.appId = apps.at(a);
             window.windowClass = apps.at(a);
             window.title = QStringLiteral("Window");
-            window.isFloating = false;
+            window.registeredValues.insert(PhosphorEngineRules::MatchField::IsFloating, false);
             out.append({QStringLiteral("window:") + apps.at(a) + QLatin1Char('@') + screens.at(s), window});
         }
     }
@@ -216,6 +218,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         PhosphorEngineRules::registerAllActions(ActionRegistry::instance());
+        PhosphorEngineRules::registerPlacementFields(FieldRegistry::instance());
     }
 
     /// Every rule and every action of the golden file loads, and writing the

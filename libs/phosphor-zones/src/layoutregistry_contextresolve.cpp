@@ -22,6 +22,7 @@
 #include "layoutregistry_rulehelpers_p.h"
 #include "zoneslogging.h"
 
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorLayoutApi/LayoutId.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 #include <PhosphorScreens/VirtualScreen.h>
@@ -100,7 +101,7 @@ std::optional<LayoutRegistry::RuleSlotResolution> LayoutRegistry::resolveRuleSlo
                                                                                    const PWR::WindowQuery& query)
 {
     // Highest-priority matching rule per slot wins (ties by list order).
-    // A rule that REFERENCES Field::ActiveLayout is structurally excluded from
+    // A rule that REFERENCES PhosphorEngineRules::MatchField::ActiveLayout is structurally excluded from
     // the assignment path: the cascade leaves activeLayout unstamped (it IS the
     // cascade's output, and reading it would recurse), so such a rule evaluates
     // against a placeholder empty value. A positive leaf (ActiveLayout Equals X)
@@ -110,7 +111,7 @@ std::optional<LayoutRegistry::RuleSlotResolution> LayoutRegistry::resolveRuleSlo
     // ActiveLayout a strictly post-assignment field regardless of predicate
     // polarity, not merely by relying on the empty-value coincidence.
     //
-    // Field::Mode is excluded for exactly the same reason: these resolvers are
+    // PhosphorEngineRules::MatchField::Mode is excluded for exactly the same reason: these resolvers are
     // MODE-AGNOSTIC, so makeContextQuery leaves mode unstamped, and
     // WindowQuery::valueForField returns an ENGAGED empty string for it — which
     // a positive leaf never matches but a negated None{Mode Equals "tiling"}
@@ -140,7 +141,9 @@ std::optional<LayoutRegistry::RuleSlotResolution> LayoutRegistry::resolveRuleSlo
             // a `none{}` INVERTS on absence and would match every context.
             // Table-derived, so a new window field can never silently miss the
             // guard.
-            return carriesSlot(rule) && !rule.match.referencesAnyField({PWR::Field::ActiveLayout, PWR::Field::Mode})
+            return carriesSlot(rule)
+                && !rule.match.referencesAnyField(
+                    {PhosphorEngineRules::MatchField::ActiveLayout, PhosphorEngineRules::MatchField::Mode})
                 && !rule.match.negatesAnyField(PWR::windowSourcedFields())
                 && !negatesUnknownScreenShape(rule.match, unknownShape);
         });
@@ -192,7 +195,8 @@ const PWR::Rule* LayoutRegistry::resolveLockRule(const PWR::RuleEvaluator& evalu
         // field the query leaves unknown, carry the negation-scoped form of the
         // same guard: a positive leaf is inert by design, but
         // `none{AppId == x}` would lock EVERY context.
-        if (r.match.referencesAnyField({PWR::Field::Mode, PWR::Field::TiledWindowCount})
+        if (r.match.referencesAnyField(
+                {PhosphorEngineRules::MatchField::Mode, PhosphorEngineRules::MatchField::TiledWindowCount})
             || r.match.negatesAnyField(PWR::windowSourcedFields())
             || negatesUnknownScreenShape(r.match, unknownShape)) {
             return false;
@@ -302,39 +306,41 @@ std::optional<AssignmentEntry> LayoutRegistry::resolveAssignmentEntry(const QStr
     const QString schemeToken = colorSchemeToken();
     const QString countCacheKey = assignmentCacheKeyToken(tiledCount, shape, schemeToken);
 
-    const std::optional<RuleSlotResolution> rules =
-        resolveCachedContext(m_contextResolveCache, m_contextResolveCacheRevision, screenId, virtualDesktop, activity,
-                             countCacheKey, [&]() -> std::optional<RuleSlotResolution> {
-                                 PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
-                                 // The tiled count is supplied ONLY to the assignment resolver's
-                                 // query, because algorithm switching is its only intended use.
-                                 //
-                                 // Every OTHER resolver therefore excludes Field::TiledWindowCount
-                                 // STRUCTURALLY rather than relying on the field being absent.
-                                 // "Absent means inert" is true for a positive leaf and FALSE for a
-                                 // negated one: an absent field evaluates its leaf false, and
-                                 // `None{}` matches when no child matched, so
-                                 // `None{TiledWindowCount Equals 0}` would fire on EVERY context —
-                                 // gapping, locking or restyling all of them. Same polarity trap as
-                                 // Mode and ActiveLayout, same structural fix.
-                                 query.tiledWindowCount = tiledCount;
-                                 // The screen shape is layout-independent, so it is stamped on EVERY
-                                 // context query (unlike tiledWindowCount / activeLayout) — an
-                                 // orientation or screen-size rule can drive the assignment itself
-                                 // (portrait monitor, or a monitor's half-width split mode → different
-                                 // layout). Reuse the shape already read for the cache key (mirrors
-                                 // the gap/lock/overlay lambdas) rather than re-reading the provider.
-                                 applyScreenShape(query, shape);
-                                 // Colour scheme: layout-independent like orientation, so it is
-                                 // stamped on every context query including this cascade.
-                                 query.colorScheme = schemeToken;
-                                 // Field::ActiveLayout is deliberately NOT stamped here: the active
-                                 // layout IS this resolver's output, and reading it (assignmentIdForScreen
-                                 // → resolveAssignmentEntry) would recurse. So an ActiveLayout rule cannot
-                                 // drive the layout assignment (a circular request); it is populated only
-                                 // by the post-assignment resolvers (gap / lock / overlay).
-                                 return resolveRuleSlots(*m_evaluator, query);
-                             });
+    const std::optional<RuleSlotResolution> rules = resolveCachedContext(
+        m_contextResolveCache, m_contextResolveCacheRevision, screenId, virtualDesktop, activity, countCacheKey,
+        [&]() -> std::optional<RuleSlotResolution> {
+            PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
+            // The tiled count is supplied ONLY to the assignment resolver's
+            // query, because algorithm switching is its only intended use.
+            //
+            // Every OTHER resolver therefore excludes PhosphorEngineRules::MatchField::TiledWindowCount
+            // STRUCTURALLY rather than relying on the field being absent.
+            // "Absent means inert" is true for a positive leaf and FALSE for a
+            // negated one: an absent field evaluates its leaf false, and
+            // `None{}` matches when no child matched, so
+            // `None{TiledWindowCount Equals 0}` would fire on EVERY context —
+            // gapping, locking or restyling all of them. Same polarity trap as
+            // Mode and ActiveLayout, same structural fix.
+            if (tiledCount) {
+                query.registeredValues.insert(PhosphorEngineRules::MatchField::TiledWindowCount, *tiledCount);
+            }
+            // The screen shape is layout-independent, so it is stamped on EVERY
+            // context query (unlike tiledWindowCount / activeLayout) — an
+            // orientation or screen-size rule can drive the assignment itself
+            // (portrait monitor, or a monitor's half-width split mode → different
+            // layout). Reuse the shape already read for the cache key (mirrors
+            // the gap/lock/overlay lambdas) rather than re-reading the provider.
+            applyScreenShape(query, shape);
+            // Colour scheme: layout-independent like orientation, so it is
+            // stamped on every context query including this cascade.
+            query.colorScheme = schemeToken;
+            // PhosphorEngineRules::MatchField::ActiveLayout is deliberately NOT stamped here: the active
+            // layout IS this resolver's output, and reading it (assignmentIdForScreen
+            // → resolveAssignmentEntry) would recurse. So an ActiveLayout rule cannot
+            // drive the layout assignment (a circular request); it is populated only
+            // by the post-assignment resolvers (gap / lock / overlay).
+            return resolveRuleSlots(*m_evaluator, query);
+        });
 
     if (!rules) {
         return std::nullopt; // genuine miss — the caller routes to the default
@@ -415,7 +421,7 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
     // resolver in this file, already did.
 
     // The active layout AND the screen shape are folded into the cache key
-    // (see contextCacheKeyToken) so a Field::ActiveLayout or screen-shape (orientation,
+    // (see contextCacheKeyToken) so a PhosphorEngineRules::MatchField::ActiveLayout or screen-shape (orientation,
     // width, height, aspect ratio) gap rule refreshes when either changes; both are stamped onto the query below.
     // Safe from recursion: rulesVisibleActiveLayoutId routes through resolveAssignmentEntry,
     // which never calls back into the gap resolver.
@@ -436,7 +442,7 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
             // the asking engine and stays inert for the others.
             PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity, mode);
             applyScreenShape(query, shape);
-            query.activeLayout = activeLayoutId;
+            query.registeredValues.insert(PhosphorEngineRules::MatchField::ActiveLayout, activeLayoutId);
             query.colorScheme = schemeToken;
 
             // Resolve each gap slot from the highest-priority matching rule that
@@ -482,7 +488,7 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
             // unstamped, and valueForField returns an ENGAGED empty string
             // for it — which a positive `Mode Equals x` leaf never matches
             // but a negated `None{Mode Equals x}` matches on EVERY context.
-            // So exclude Field::Mode structurally in that case, exactly as
+            // So exclude PhosphorEngineRules::MatchField::Mode structurally in that case, exactly as
             // the four mode-agnostic resolvers do, rather than relying on
             // the empty value to coincide with a non-match.
             const bool modeAgnostic = mode.isEmpty();
@@ -491,14 +497,14 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
                 if (rule.managed && rule.match.isCatchAll()) {
                     return false;
                 }
-                if (modeAgnostic && rule.match.referencesAnyField({PWR::Field::Mode})) {
+                if (modeAgnostic && rule.match.referencesAnyField({PhosphorEngineRules::MatchField::Mode})) {
                     return false;
                 }
                 // TiledWindowCount is never stamped on a gap query, and an
                 // ABSENT field makes a leaf evaluate false — which makes
                 // `None{TiledWindowCount Equals 0}` evaluate TRUE for every
                 // context. Excluded structurally, exactly as Mode is.
-                if (rule.match.referencesAnyField({PWR::Field::TiledWindowCount})) {
+                if (rule.match.referencesAnyField({PhosphorEngineRules::MatchField::TiledWindowCount})) {
                     return false;
                 }
                 // Same polarity trap for every WINDOW-sourced field, but
@@ -541,7 +547,8 @@ ContextGapOverride LayoutRegistry::resolveContextGaps(const QString& screenId, i
             const PWR::ResolvedActions modeTier = modeAgnostic
                 ? PWR::ResolvedActions{}
                 : m_evaluator->resolveFiltered(query, [&carries](const PWR::Rule& rule) {
-                      return carries(rule) && matchPinsFieldPositively(rule.match, PWR::Field::Mode);
+                      return carries(rule)
+                          && matchPinsFieldPositively(rule.match, PhosphorEngineRules::MatchField::Mode);
                   });
             const PWR::ResolvedActions anyTier = m_evaluator->resolveFiltered(query, carries);
             const auto winningAction = [&screenTier, &modeTier,
@@ -602,7 +609,7 @@ bool LayoutRegistry::resolveContextLocked(const QString& screenId, int virtualDe
     // a lock-only context rule is a first-class overlay.
 
     // Active layout + screen shape folded into the cache key + stamped onto the
-    // query, so a Field::ActiveLayout or screen-shape lock rule works and
+    // query, so a PhosphorEngineRules::MatchField::ActiveLayout or screen-shape lock rule works and
     // refreshes when either changes.
     const ScreenShape shape = screenShape(screenId);
     const QString activeLayoutId = rulesVisibleActiveLayoutId(screenId, virtualDesktop, activity, shape,
@@ -617,7 +624,7 @@ bool LayoutRegistry::resolveContextLocked(const QString& screenId, int virtualDe
         contextCacheKeyToken(QString(), activeLayoutId, shape, schemeToken), [&]() -> bool {
             PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
             applyScreenShape(query, shape);
-            query.activeLayout = activeLayoutId;
+            query.registeredValues.insert(PhosphorEngineRules::MatchField::ActiveLayout, activeLayoutId);
             query.colorScheme = schemeToken;
             const PWR::Rule* rule = resolveLockRule(*m_evaluator, query);
             if (!rule) {
@@ -670,7 +677,7 @@ std::optional<bool> LayoutRegistry::resolveContextDefaultAssignment(const QStrin
             PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
             applyScreenShape(query, shape); // reuse the cache-key reading
             query.colorScheme = schemeToken;
-            // Field::ActiveLayout NOT stamped here: this resolver is part of the
+            // PhosphorEngineRules::MatchField::ActiveLayout NOT stamped here: this resolver is part of the
             // assignment cascade (assignmentIdForScreen reaches it via
             // resolveDefaultAssignmentEntryForContext), so stamping the active
             // layout here would recurse. See resolveAssignmentEntry.
@@ -687,8 +694,9 @@ std::optional<bool> LayoutRegistry::resolveContextDefaultAssignment(const QStrin
                 // an unstamped window field (or a screen-shape field the query
                 // leaves unknown) matches every context and would wrongly
                 // force/suppress the default everywhere.
-                if (r.match.referencesAnyField(
-                        {PWR::Field::ActiveLayout, PWR::Field::Mode, PWR::Field::TiledWindowCount})
+                if (r.match.referencesAnyField({PhosphorEngineRules::MatchField::ActiveLayout,
+                                                PhosphorEngineRules::MatchField::Mode,
+                                                PhosphorEngineRules::MatchField::TiledWindowCount})
                     || r.match.negatesAnyField(PWR::windowSourcedFields())
                     || negatesUnknownScreenShape(r.match, unknownShape)) {
                     return false;
@@ -743,7 +751,7 @@ std::optional<bool> LayoutRegistry::resolveContextBoolSlot(QHash<ContextResolveK
         contextCacheKeyToken(QString(), activeLayoutId, shape, schemeToken), [&]() -> std::optional<bool> {
             PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
             applyScreenShape(query, shape);
-            query.activeLayout = activeLayoutId;
+            query.registeredValues.insert(PhosphorEngineRules::MatchField::ActiveLayout, activeLayoutId);
             query.colorScheme = schemeToken;
             // Same structural exclusions as resolveContextLocked: Mode and
             // TiledWindowCount are unstamped here, so a negated leaf on
@@ -753,7 +761,8 @@ std::optional<bool> LayoutRegistry::resolveContextBoolSlot(QHash<ContextResolveK
             const QSet<PWR::Field> unknownShape = unknownScreenShapeFields(query);
             const PWR::Rule* rule =
                 m_evaluator->highestPriorityMatch(query, [&actionType, &unknownShape](const PWR::Rule& r) {
-                    if (r.match.referencesAnyField({PWR::Field::Mode, PWR::Field::TiledWindowCount})
+                    if (r.match.referencesAnyField(
+                            {PhosphorEngineRules::MatchField::Mode, PhosphorEngineRules::MatchField::TiledWindowCount})
                         || r.match.negatesAnyField(PWR::windowSourcedFields())
                         || negatesUnknownScreenShape(r.match, unknownShape)) {
                         return false;
@@ -829,7 +838,7 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
     // build site. No engine-mode gate — an overlay-only context rule is first-class.
 
     // Active layout + screen shape folded into the cache key + stamped onto the
-    // query, so a Field::ActiveLayout or screen-shape overlay rule works and
+    // query, so a PhosphorEngineRules::MatchField::ActiveLayout or screen-shape overlay rule works and
     // refreshes when either changes.
     const ScreenShape shape = screenShape(screenId);
     const QString activeLayoutId = rulesVisibleActiveLayoutId(screenId, virtualDesktop, activity, shape,
@@ -842,7 +851,7 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
             ContextOverlayOverride overlay;
             PWR::WindowQuery query = makeContextQuery(screenId, virtualDesktop, activity);
             applyScreenShape(query, shape);
-            query.activeLayout = activeLayoutId;
+            query.registeredValues.insert(PhosphorEngineRules::MatchField::ActiveLayout, activeLayoutId);
             query.colorScheme = schemeToken;
             // The slots this resolver reads: nine fixed ones plus the
             // node-scoped shader family ("overlay-shader:<node>"). A rule
@@ -882,7 +891,8 @@ ContextOverlayOverride LayoutRegistry::resolveContextOverlay(const QString& scre
                     // Window-sourced fields and unknown screen-shape fields get
                     // the negation-scoped guard for the same inversion (positive
                     // leaves stay inert by design).
-                    if (r.match.referencesAnyField({PWR::Field::Mode, PWR::Field::TiledWindowCount})
+                    if (r.match.referencesAnyField(
+                            {PhosphorEngineRules::MatchField::Mode, PhosphorEngineRules::MatchField::TiledWindowCount})
                         || r.match.negatesAnyField(PWR::windowSourcedFields())
                         || negatesUnknownScreenShape(r.match, unknownShape)) {
                         return false;

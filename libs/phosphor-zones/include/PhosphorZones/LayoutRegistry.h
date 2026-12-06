@@ -293,7 +293,7 @@ public:
      *
      * The count is fed into the windowless WindowQuery built during
      * @ref resolveAssignmentEntry, letting a SetTilingAlgorithm rule match on
-     * @c Field::TiledWindowCount, for example to switch algorithm once a second
+     * @c PhosphorEngineRules::MatchField::TiledWindowCount, for example to switch algorithm once a second
      * window opens. The value also participates in that resolver's cache key, so
      * a count change yields a distinct entry rather than a stale hit; the caller
      * (the daemon) re-resolves and re-applies the per-screen algorithm when the
@@ -535,7 +535,7 @@ public:
     /// of the registry.
     /// An EMPTY @p mode is a supported caller shape meaning "mode-agnostic".
     /// It is not the same as a mode that happens to be empty: the resolver
-    /// structurally excludes Field::Mode in that case, so neither a positive
+    /// structurally excludes PhosphorEngineRules::MatchField::Mode in that case, so neither a positive
     /// `Mode Equals x` nor a negated `None{Mode Equals x}` rule participates.
     /// Without that exclusion the negated form would match every context.
     ///
@@ -667,11 +667,10 @@ public:
     /// the highest-priority admitted rule per slot (engine mode, snapping
     /// layout, tiling algorithm, scrolling template), ties by list order, or
     /// nullopt when no admitted rule fills any slot. Admission refuses a rule
-    /// that references @c Field::ActiveLayout or @c Field::Mode (the cascade
-    /// stamps neither), one that negates a window-sourced field, and one that
-    /// negates a screen-shape field @p query leaves unknown. @p query must
-    /// already carry everything the cascade stamps (context, tiled-window
-    /// count, screen shape, colour scheme). The one implementation:
+    /// that references @c PhosphorEngineRules::MatchField::ActiveLayout or @c PhosphorEngineRules::MatchField::Mode
+    /// (the cascade stamps neither), one that negates a window-sourced field, and one that negates a screen-shape field
+    /// @p query leaves unknown. @p query must already carry everything the cascade stamps (context, tiled-window count,
+    /// screen shape, colour scheme). The one implementation:
     /// @ref resolveAssignmentEntry calls it on a cache miss, and the settings
     /// process calls it to show what a context resolves to under staged rules.
     static std::optional<RuleSlotResolution> resolveRuleSlots(const PhosphorRules::RuleEvaluator& evaluator,
@@ -679,8 +678,8 @@ public:
 
     /// The lock resolver's rule walk for one windowless context @p query: the
     /// highest-priority admitted rule carrying a LockContext action, or nullptr.
-    /// Admission refuses a rule that references @c Field::Mode or
-    /// @c Field::TiledWindowCount (neither is stamped), one that negates a
+    /// Admission refuses a rule that references @c PhosphorEngineRules::MatchField::Mode or
+    /// @c PhosphorEngineRules::MatchField::TiledWindowCount (neither is stamped), one that negates a
     /// window-sourced field, and one that negates a screen-shape field @p query
     /// leaves unknown. The one implementation: @ref resolveContextLocked calls
     /// it on a cache miss and reads the winner's value. The returned pointer
@@ -1604,7 +1603,7 @@ private:
     /// Empty = provider unset. Returns the tiled-window count for a context
     /// (or nullopt when it is not actively tiling), fed into the windowless
     /// query during @ref resolveAssignmentEntry so a SetTilingAlgorithm rule
-    /// can match @c Field::TiledWindowCount. See @ref setTiledWindowCountProvider.
+    /// can match @c PhosphorEngineRules::MatchField::TiledWindowCount. See @ref setTiledWindowCountProvider.
     std::function<std::optional<int>(const QString& screenId, int virtualDesktop, const QString& activity)>
         m_tiledWindowCountProvider;
     /// Empty = provider unset. Returns a screen's orientation token

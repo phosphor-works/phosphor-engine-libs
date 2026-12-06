@@ -65,7 +65,7 @@ inline size_t qHash(const ContextDims& dims, size_t seed = 0) noexcept
 // tiling/scrolling param resolvers, which stamp their own engine's token)
 // so a per-mode `Mode Equals "…"` rule resolves. Left empty for the four
 // mode-agnostic resolvers (assignment / lock / overlay / default-assignment),
-// which exclude Field::Mode STRUCTURALLY rather than relying on the empty
+// which exclude PhosphorEngineRules::MatchField::Mode STRUCTURALLY rather than relying on the empty
 // value to be a non-match — an unstamped mode reads back engaged-empty, which
 // a negated `None{Mode Equals …}` leaf matches.
 PWR::WindowQuery makeContextQuery(const QString& screenId, int virtualDesktop, const QString& activity,

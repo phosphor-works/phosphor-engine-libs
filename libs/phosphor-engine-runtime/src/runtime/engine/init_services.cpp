@@ -206,7 +206,7 @@ void EngineRuntime::initLayoutAndSettingsWiring()
         return m_settings->defaultAutotileAlgorithm();
     });
     // Tiled-window-count provider — lets a SetTilingAlgorithm rule match on
-    // Field::TiledWindowCount (e.g. switch algorithm once a second window
+    // PhosphorEngineRules::MatchField::TiledWindowCount (e.g. switch algorithm once a second window
     // opens). Reads the engine's live per-screen state (non-creating); nullopt
     // when the screen is not actively tiling so a count predicate stays inert
     // there. The screen's current-context state aligns with the (desktop,

@@ -21,6 +21,7 @@
 
 #include <PhosphorEngineRuntime/ISettings.h>
 #include <PhosphorEngine/IPlacementEngine.h>
+#include <PhosphorEngineRules/MatchFields.h>
 #include <PhosphorEngine/WindowRegistry.h>
 #include <PhosphorIdentity/WindowId.h>
 #include <PhosphorSnapEngine/SnapEngine.h>
@@ -67,7 +68,7 @@ bool isHexColorString(const QString& s)
     return true;
 }
 
-/// The Field::Mode MATCH vocabulary for a placement mode — NOT the SetEngineMode
+/// The PhosphorEngineRules::MatchField::Mode MATCH vocabulary for a placement mode — NOT the SetEngineMode
 /// action vocabulary, which spells the middle one "autotile". The one spelling
 /// site in this file: every resolver that stamps Mode goes through here, so a
 /// token cannot drift between the stampers and the scrolling open path.
@@ -403,8 +404,9 @@ void WindowTracker::stampScreenContext(PhosphorRules::WindowQuery& query, const 
     // explicit: a window on desktop 2 whose screen currently shows desktop 1
     // matches desktop 1's layout.
     const int screenDesktop = currentDesktopForScreen(screenId);
-    query.activeLayout =
-        m_layoutManager->assignmentIdForScreen(screenId, screenDesktop, m_layoutManager->currentActivity());
+    query.registeredValues.insert(
+        PhosphorEngineRules::MatchField::ActiveLayout,
+        m_layoutManager->assignmentIdForScreen(screenId, screenDesktop, m_layoutManager->currentActivity()));
 
     // ScreenOrientation was dead here for exactly the reason ActiveLayout was:
     // nothing stamped it on this side, and the effect resolves only APPEARANCE
@@ -444,7 +446,8 @@ void WindowTracker::stampScreenAndMode(PhosphorRules::WindowQuery& query, const 
             activity = ctx->effectiveActivity(activity);
         }
     }
-    query.mode = modeMatchToken(m_layoutManager->modeForScreen(screenId, desktop, activity));
+    query.registeredValues.insert(PhosphorEngineRules::MatchField::Mode,
+                                  modeMatchToken(m_layoutManager->modeForScreen(screenId, desktop, activity)));
 }
 
 bool WindowTracker::shouldFloatByRule(const QString& windowId, const QString& screenId)
@@ -650,7 +653,8 @@ QVariantMap WindowTracker::scrollOpenRuleParams(const QString& windowId, const Q
     // never matches, and those are the two conditions the settings editor
     // offers alongside the scrolling open actions.
     stampScreenContext(*query, screenId);
-    query->mode = modeMatchToken(PhosphorZones::AssignmentEntry::Scrolling);
+    query->registeredValues.insert(PhosphorEngineRules::MatchField::Mode,
+                                   modeMatchToken(PhosphorZones::AssignmentEntry::Scrolling));
 
     ensureRuleEvaluator();
     // Deliberately UNCACHED, unlike the sibling predicates. resolveCached is

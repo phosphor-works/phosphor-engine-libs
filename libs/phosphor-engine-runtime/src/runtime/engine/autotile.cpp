@@ -655,7 +655,7 @@ void EngineRuntime::updateEngineScreens()
     WindowTrackingInternal::dropOptOutFloats(m_windowTracker);
 
     // Push the per-screen RULES-VISIBLE active layout map to the effect so
-    // window-domain (appearance/animation) rules can match Field::ActiveLayout
+    // window-domain (appearance/animation) rules can match PhosphorEngineRules::MatchField::ActiveLayout
     // with the same vocabulary the daemon's context rules see (snapping UUID,
     // "autotile:<algo>", "scrolling:<templateUuid>", bare sentinel). Runs
     // UNCONDITIONALLY at this tail and must never move behind a

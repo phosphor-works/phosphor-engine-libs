@@ -57,7 +57,8 @@ namespace PhosphorEngineRuntime {
  *
  * The host registers the rule vocabulary before it constructs the runtime or
  * runs the config migration, because both load rules.json:
- * `PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance())`.
+ * `PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance())`
+ * and `PhosphorEngineRules::registerPlacementFields(PhosphorRules::FieldRegistry::instance())`.
  * The runtime writes the rule file, so the host registers every domain.
  */
 class PHOSPHORENGINERUNTIME_EXPORT EngineRuntime : public QObject
@@ -2020,7 +2021,7 @@ private:
 
     // Last observed tiled-window count per screen, so the engine's placementChanged
     // stream only re-resolves the per-screen tiling algorithm when the count actually
-    // changes (a Field::TiledWindowCount rule keys on it); without the gate every
+    // changes (a PhosphorEngineRules::MatchField::TiledWindowCount rule keys on it); without the gate every
     // retile re-walked the assignment cascade. The value carries the ENGINE that
     // recorded it, because after a mode flip the incoming engine's first count must not
     // compare against the outgoing one's cache — an equal count would swallow the

@@ -139,6 +139,36 @@ private Q_SLOTS:
         QCOMPARE(remap.map(3), 0);
         QCOMPARE(remap.successor(3), 2);
     }
+
+    /// A setting stored for a desktop that is absent after the change keeps
+    /// its number. Only a removed desktop whose number another desktop holds
+    /// now loses it.
+    void settingTargetKeepsAnAbsentDesktop()
+    {
+        // A desktop set that is smaller in a new session: no id in common.
+        const DesktopRemap recreated = DesktopRemap::fromIds(ids("ABCD"), ids("X"));
+        QCOMPARE(recreated.settingTarget(1), 1);
+        QCOMPARE(recreated.settingTarget(2), 2);
+        QCOMPARE(recreated.settingTarget(4), 4);
+        // The last desktop removed: its number is free.
+        const DesktopRemap last = DesktopRemap::removal(4, 4);
+        QCOMPARE(last.settingTarget(4), 4);
+        QCOMPARE(last.settingTarget(3), 3);
+        // A desktop in the middle removed: the next one takes its number.
+        const DesktopRemap mid = DesktopRemap::removal(2, 4);
+        QCOMPARE(mid.settingTarget(2), 0);
+        QCOMPARE(mid.settingTarget(3), 2);
+        QCOMPARE(mid.settingTarget(4), 3);
+        // Two removed: the first number is taken, the third is free.
+        const DesktopRemap twoGone = DesktopRemap::fromIds(ids("ABCD"), ids("BD"));
+        QCOMPARE(twoGone.settingTarget(1), 0);
+        QCOMPARE(twoGone.settingTarget(2), 1);
+        QCOMPARE(twoGone.settingTarget(3), 3);
+        QCOMPARE(twoGone.settingTarget(4), 2);
+        // A number outside the old list is kept, as map() keeps it.
+        QCOMPARE(mid.settingTarget(7), 7);
+        QCOMPARE(mid.settingTarget(0), 0);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestDesktopRemap)

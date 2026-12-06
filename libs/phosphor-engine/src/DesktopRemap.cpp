@@ -87,6 +87,17 @@ int DesktopRemap::map(int oldPosition) const
     return m_newPositions.at(oldPosition - 1);
 }
 
+int DesktopRemap::settingTarget(int oldPosition) const
+{
+    const int mapped = map(oldPosition);
+    // Every desktop that is left holds a number from 1 to the new count, so a
+    // number past it is free.
+    if (mapped == 0 && oldPosition > m_newCount) {
+        return oldPosition;
+    }
+    return mapped;
+}
+
 int DesktopRemap::successor(int oldPosition) const
 {
     if (oldPosition < 1 || oldPosition > m_newPositions.size()) {

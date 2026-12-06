@@ -175,6 +175,7 @@ set(phosphorengineruntime_public_HDRS
     include/PhosphorEngineRuntime/CrossSurfaceResolver.h
     include/PhosphorEngineRuntime/DaemonGeometryResolver.h
     include/PhosphorEngineRuntime/DecorationSurfaces.h
+    include/PhosphorEngineRuntime/DesktopRuleRemap.h
     include/PhosphorEngineRuntime/DisableRuleNames.h
     include/PhosphorEngineRuntime/DmabufThumbnail.h
     include/PhosphorEngineRuntime/DragActivation.h

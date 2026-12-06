@@ -794,7 +794,7 @@ void EngineRuntime::connectDesktopActivity()
     if (m_activityManager && m_activityManager->isAvailable()) {
         m_activityManager->start();
 
-        // Prune the rules and engine state of removed activities (desktop_renumber.cpp).
+        // Prune the engine state of removed activities. Their rules stay (desktop_renumber.cpp).
         connect(m_activityManager.get(), &PhosphorWorkspaces::ActivityManager::activitiesChanged, this,
                 &EngineRuntime::onActivitiesChanged);
 

@@ -135,9 +135,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 - `phosphor-engine-runtime`: the migration steps of one app's config file. `ConfigMigration`, `ConfigMigrationUtil.h`,
   `ConfigSchemaVersion`, `ConfigKeys::Legacy` and `ConfigDefaults::legacyConfigFilePath()` are removed. The app
   keeps its steps and installs them with `setConfigMigrationHost()`.
+- `phosphor-engine-runtime`: `pruneDisabledDesktopEntries()` and `pruneDisabledActivityEntries()`. The disable rules
+  of a desktop or an activity that is absent now stay in the rule store.
 
 ### Fixed
 
+- `phosphor-engine-runtime`: the rules of a virtual desktop or an activity that is absent now stay in the rule store,
+  and apply again when it is back. Before, a start with fewer desktops (a new session, another machine, a nested
+  session) or a missing activity deleted their layouts, modes and disable rules from the rules file. A renumber of the
+  desktop list still moves the rules with their desktops. Only a removed desktop whose number another desktop holds
+  now loses its context rules. `DesktopRemap::settingTarget()` and `renumberDesktopRules()` give this mapping.
 - `phosphor-engine-runtime`: a window that closes on a scrolling or autotile screen before its engine adopted it,
   with no placement record of its own, leaves no record. At login, an app's splash screen that opened while the
   daemon started and closed before the engine took it left a floating record, and the app's main window took that

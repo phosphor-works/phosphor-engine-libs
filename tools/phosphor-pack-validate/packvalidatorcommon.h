@@ -282,12 +282,12 @@ QString nameDiagnosticSource(const QString& line, const QString& label, const QS
 /// preview and compositor arms do not each report the same file.
 bool readStageSource(QTextStream& out, const QString& label, const QString& path, QString& raw);
 
-/// The compositor's HDR colour-management block declares `pzFinalizeColor`
+/// The compositor's HDR color-management block declares `phosphorFinalizeColor`
 /// and routes the generated main()'s fragColor write through it. The real
 /// block includes KWin's `colormanagement.glsl` from a resource path glslang
 /// cannot see, so the bake splices an identity stand-in that declares the SAME
-/// symbol and macro: a pack that defines its own `pzFinalizeColor`, or
-/// redefines `PZ_FINALIZE_COLOR`, collides here the way it collides live. The
+/// symbol and macro: a pack that defines its own `phosphorFinalizeColor`, or
+/// redefines `PHOSPHOR_FINALIZE_COLOR`, collides here the way it collides live. The
 /// compositor splices the real block into every pass that authors new sRGB
 /// content: an animation's per-window fragment and a pointer pack's main pass.
 QString finalizeColorStub();

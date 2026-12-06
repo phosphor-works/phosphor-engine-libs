@@ -495,11 +495,6 @@ public:
     // via the eye toggle, and existing installs are never reseeded.
     PHOSPHORENGINERUNTIME_EXPORT static QJsonObject defaultLayoutVisibilitySettings();
 
-    // Returns the absolute path to the legacy <app>rc file (INI format), where
-    // <app> is PhosphorPaths::appDirectoryName().
-    // Used only by the migration module (ConfigMigration::ensureJsonConfig).
-    PHOSPHORENGINERUNTIME_EXPORT static QString legacyConfigFilePath();
-
     // ═══════════════════════════════════════════════════════════════════════════
     // Autotile Settings
     // ═══════════════════════════════════════════════════════════════════════════

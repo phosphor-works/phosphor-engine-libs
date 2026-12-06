@@ -16,15 +16,14 @@ namespace PhosphorEngineRuntime {
 
 // ─── Disable-rule label helpers ─────────────────────────────────────────────
 // Shared between the live Settings disable-list writer
-// (Settings::writeDisableEntries) and the v3→v4 migration's disable-rule
-// builders (configmigration_v4finalize.cpp). Both call sites must produce the
-// same `Rule::name` string for a given (mode, screen, desktop, activity) tuple
-// so that resaving an existing disable list (e.g. after a UI edit) doesn't
-// fork into two slightly different labels for what is otherwise the same
-// rule. The tuple half of the name is ContextRuleBridge::contextRuleName,
-// the label every context rule carries, which is also what
-// ContextRuleBridge's desktop remap matches on when it renames a moved
-// disable rule.
+// (Settings::writeDisableEntries) and a host's config migration that turns an
+// older disable list into rules. Both must produce the same `Rule::name`
+// string for a given (mode, screen, desktop, activity) tuple, so that resaving
+// an existing disable list (e.g. after a UI edit) doesn't fork into two
+// slightly different labels for what is otherwise the same rule. The tuple
+// half of the name is ContextRuleBridge::contextRuleName, the label every
+// context rule carries, which is also what ContextRuleBridge's desktop remap
+// matches on when it renames a moved disable rule.
 //
 // These are NOT translated. `Rule::name` is the persisted identity
 // surface in rules.json; running the app under different locales must

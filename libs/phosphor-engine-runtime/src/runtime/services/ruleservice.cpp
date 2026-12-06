@@ -259,8 +259,8 @@ void RuleService::resetManagedDefaults()
     // idempotent (emits only on a real change). No managed rule is restored
     // here: window appearance (border / title bar / gap) defaults live in the
     // config store, which the settings side resets, and the managed baseline
-    // rules older builds seeded are stripped by
-    // ConfigMigration::stripManagedAppearanceBaselineRules at start-up.
+    // rules older builds seeded are stripped by the host's config migration
+    // at start-up.
     m_store->load();
 }
 

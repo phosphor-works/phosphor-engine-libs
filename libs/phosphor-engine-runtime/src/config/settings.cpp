@@ -5,7 +5,7 @@
 #include <PhosphorEngineRuntime/ConfigLogging.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 #include <PhosphorEngineRuntime/ConfigBackends.h>
-#include <PhosphorEngineRuntime/ConfigMigration.h>
+#include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/PerScreenResolver.h>
 #include "config/settings/settings_detail.h"
 #include <PhosphorEngineRuntime/SettingsSchema.h>
@@ -393,12 +393,11 @@ NamedEntriesMerge mergeNamedEntriesForReload(const QVariantList& baseline, const
 
 std::unique_ptr<PhosphorConfig::IBackend> migrateAndCreateOwnedBackend()
 {
-    // Defensive: ensure INI→JSON + schema-version migration has run before
-    // we open the backend. Production entry points (daemon/main,
-    // settings/main, editor controller) already call this; routing it
-    // through the owning ctor makes tests and one-off tools safe too.
-    // ensureJsonConfig is idempotent via a process-level atomic.
-    ConfigMigration::ensureJsonConfig();
+    // Defensive: ensure the host's config migration has run before we open
+    // the backend. A host's entry points already call it; routing it through
+    // the owning ctor makes tests and one-off tools safe too. The host's
+    // migration must be cheap to call again.
+    ensureHostConfig();
     return createDefaultConfigBackend();
 }
 
@@ -483,8 +482,7 @@ Settings::Settings(PhosphorConfig::IBackend* backend, PhosphorAnimation::CurveRe
     , m_curveRegistry(curveRegistry)
 {
     // Contract: @p backend MUST already be pointing at a migrated config
-    // file. Production entry points (daemon/main, settings/main, editor
-    // controller) call ConfigMigration::ensureJsonConfig() exactly once at
+    // file. A host's entry points run the host's config migration exactly once at
     // startup, before instantiating the backend. The non-owning ctor is
     // used when callers share one backend across Settings + PhosphorZones::LayoutRegistry
     // + other components, so the migration responsibility lives with them.
@@ -859,7 +857,7 @@ QStringList Settings::managedGroupNames()
         ConfigDefaults::tilingGroup(), // "Tiling"
         ConfigDefaults::scrollingGroup(), // "Scrolling"
         ConfigDefaults::displayGroup(), // "Display" — dead in v4 (per-mode disable lists moved to rules.json);
-                                        // listed so reset() drops any partial-v3 migration husk left in this group
+                                        // listed so reset() drops any husk a partial migration left in this group
         ConfigDefaults::exclusionsGroup(), // "Exclusions"
         ConfigDefaults::performanceGroup(), // "Performance"
         ConfigDefaults::shadersGroup(), // "Shaders"
@@ -917,7 +915,7 @@ void Settings::purgeStaleKeys()
     // independently of Settings::save(). Assignment rules live in
     // rules.json (rule-store sidecar) and QuickLayout slots live
     // in quicklayouts.json (separate sidecar) — neither is visible to
-    // this purge after the v4 migration retired assignments.json.
+    // this purge after the v4 schema retired assignments.json.
     //
     // The backend's root container (where writeRootString / readRootString put
     // ungrouped keys) needs no entry here: IBackend::groupList()'s
@@ -925,25 +923,19 @@ void Settings::purgeStaleKeys()
     // enumeration, so Pass 2 cannot reach it. This holds against the interface
     // and not just the JsonBackend we happen to construct today.
     //
-    // Root-level KEYS holding stash data that must survive Pass 2's
-    // blanket-delete loop. (The legacy "Updates" group used to be carved out
-    // here too; nothing writes or reads it since the dismissed-update-version
-    // moved to the settings app's QSettings, so Pass 2 now sweeps any stale
-    // husk of it like every other unmanaged group.) `_v4DisableStash`,
-    // `_v4ExclusionStash` and `_v4AnimationExclusionStash` are JSON
-    // OBJECTS and survive Pass 2 via `preservedGroups.contains(topLevel)`
-    // membership in the loop body below (without that short-circuit Pass
-    // 2's group iteration WOULD delete them); the `_v4AnimationRulesStash`
-    // is a JSON ARRAY and is additionally preserved by Pass 2 NOT
-    // enumerating non-object root values (jsonbackend's `groupList()`
-    // filter), so the listing here is defence-in-depth for that case
-    // against future Pass 2 restructuring. All four stashes feed the v4
-    // chain-stall retry path in configmigration.cpp::finalizeV4Conversion.
-    const QStringList preservedGroups = {
-        ConfigKeys::Legacy::v4DisableStashKey(),
-        ConfigKeys::Legacy::v4AnimationRulesStashKey(),
-        ConfigKeys::Legacy::v4ExclusionStashKey(),
-        ConfigKeys::Legacy::v4AnimationExclusionStashKey(),
+    // Root-level groups holding a host's migration scratch data must survive
+    // Pass 2's blanket-delete loop. A host names such a key with a leading
+    // underscore (see ConfigMigrationHost.h). A scratch value that is a JSON
+    // OBJECT survives Pass 2 through the isMigrationScratch() check in the
+    // loop body below (without it Pass 2's group iteration WOULD delete it). A
+    // scratch ARRAY or scalar is also kept because Pass 2 does not enumerate
+    // non-object root values (jsonbackend's `groupList()` filter). (The legacy
+    // "Updates" group used to be carved out here too. Nothing writes or reads
+    // it since the dismissed-update-version moved to the settings app's
+    // QSettings, so Pass 2 now sweeps any stale husk of it like every other
+    // unmanaged group.)
+    const auto isMigrationScratch = [](const QString& topLevel) {
+        return topLevel.startsWith(QLatin1Char('_'));
     };
 
     // Compute the set of paths the Store claims. These must not be
@@ -1052,7 +1044,7 @@ void Settings::purgeStaleKeys()
         }
         const int dotIdx = groupName.indexOf(QLatin1Char('.'));
         const QString topLevel = (dotIdx >= 0) ? groupName.left(dotIdx) : groupName;
-        if (deletedTopLevels.contains(topLevel) || preservedGroups.contains(topLevel)) {
+        if (deletedTopLevels.contains(topLevel) || isMigrationScratch(topLevel)) {
             continue;
         }
         // When the top-level itself is a Store ancestor, we can't delete
@@ -1757,8 +1749,8 @@ bool Settings::reset()
     }
     // The root-group container ("General") is deliberately NOT in
     // managedGroupNames (it is the reserved root groupList() never
-    // enumerates), but an INI-migrated install can carry legacy ungrouped
-    // keys in it (ConfigMigration::iniMapToJson routes them there) that
+    // enumerates), but a host's migration can leave legacy ungrouped
+    // keys in it (an older INI config's ungrouped keys land there) that
     // purgeStaleKeys cannot reach. A factory reset is the one sweep that
     // may clear that husk.
     m_configBackend->deleteGroup(ConfigDefaults::generalGroup());

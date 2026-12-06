@@ -7,7 +7,7 @@
 
 #include <PhosphorPaths/SuiteDirectories.h>
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
-#include <PhosphorEngineRuntime/ConfigMigration.h>
+#include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/Settings.h>
 #include <PhosphorEngineRuntime/SettingsSchema.h>
 
@@ -15,6 +15,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -41,6 +44,25 @@ bool testHostMachineScoped(const QString& group, const QString& key)
 {
     return group == hostGroup() && key == hostKey();
 }
+
+// The test host's config history: version 3, and a migration that only counts
+// its calls.
+constexpr int TestSchemaVersion = 3;
+int s_ensureConfigCalls = 0;
+bool countEnsureConfig()
+{
+    ++s_ensureConfigCalls;
+    return true;
+}
+
+QJsonObject readConfigFile()
+{
+    QFile file(ConfigDefaults::configFilePath());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
 } // namespace
 
 class TestSettingsModel : public QObject
@@ -60,6 +82,7 @@ private Q_SLOTS:
     {
         PhosphorPaths::setAppDirectoryName(QStringLiteral("phosphor-engine-runtime-test"));
         setHostSettingsExtension({&appendTestHostSchema, &testHostMachineScoped, nullptr});
+        setConfigMigrationHost({TestSchemaVersion, &countEnsureConfig});
     }
 
     void init()
@@ -71,9 +94,6 @@ private Q_SLOTS:
             QVERIFY(QDir().mkpath(root));
             qputenv(variable, QFile::encodeName(root));
         }
-        // The guard would skip the migration that sets up the new config
-        // directory, since an earlier function's Settings already ran it.
-        ConfigMigration::resetMigrationGuardForTesting();
     }
 
     void cleanup()
@@ -91,6 +111,40 @@ private Q_SLOTS:
         }
         Settings again;
         QVERIFY(again.workspacesEnabled());
+    }
+
+    /// The host's config history: the owning Settings runs the host's
+    /// migration before it reads config.json, and a save stamps the host's
+    /// schema version.
+    void hostMigrationRunsFirstAndStampsItsVersion()
+    {
+        QCOMPARE(configSchemaVersion(), TestSchemaVersion);
+        QCOMPARE(buildSettingsSchema().version, TestSchemaVersion);
+        s_ensureConfigCalls = 0;
+        Settings settings;
+        QCOMPARE(s_ensureConfigCalls, 1);
+        settings.setWorkspacesEnabled(true);
+        QVERIFY(settings.save());
+        QCOMPARE(readConfigFile().value(ConfigDefaults::versionKey()).toInt(), TestSchemaVersion);
+    }
+
+    /// A save deletes an undeclared root group, but keeps a root group whose
+    /// name starts with an underscore: the host's migration scratch data.
+    void saveKeepsTheHostMigrationScratch()
+    {
+        const QString path = ConfigDefaults::configFilePath();
+        QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(QByteArrayLiteral(R"({"_version": 3, "_hostScratch": {"Pending": true}, "Stale": {"Key": 1}})"));
+        file.close();
+
+        Settings settings;
+        settings.setWorkspacesEnabled(true);
+        QVERIFY(settings.save());
+        const QJsonObject root = readConfigFile();
+        QCOMPARE(root.value(QStringLiteral("_hostScratch")).toObject().value(QStringLiteral("Pending")).toBool(), true);
+        QVERIFY(!root.contains(QStringLiteral("Stale")));
     }
 
     void hostKeysAreDeclaredStoredAndAnnounced()

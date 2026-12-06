@@ -20,7 +20,7 @@
 #include "config/settingsschema_p.h"
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
-#include <PhosphorEngineRuntime/ConfigMigration.h>
+#include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/Enums.h>
 
 #include <PhosphorAnimation/CurveRegistry.h>
@@ -76,7 +76,7 @@ QList<std::pair<QString, QString>> hostSchemaKeys()
 PhosphorConfig::Schema buildSettingsSchema()
 {
     PhosphorConfig::Schema s;
-    s.version = ConfigSchemaVersion;
+    s.version = configSchemaVersion();
     s.versionKey = ConfigKeys::versionKey();
 
     appendShadersSchema(s);
@@ -458,9 +458,9 @@ void appendOrderingSchema(PhosphorConfig::Schema& schema)
 // ─── Animations ─────────────────────────────────────────────────────────────
 // The motion profile is one nested JSON object (`Animations.Profile`) holding
 // the curve, duration, minimum distance, sequence mode and stagger interval.
-// migrateV1ToV2 folds the v1 per-field keys into it (clamped), writing it as a
-// JSON string, and migrateV8ToV9 turns that string into the nested object the
-// store reads (the store reads structured keys natively only).
+// An older config can hold it as a JSON string. The host's config migration
+// turns that string into the nested object the store reads (the store reads
+// structured keys natively only).
 //
 // The per-field accessors on Settings (animationDuration and the rest) are
 // projections over the object, in settings/animationprofile.cpp.
@@ -486,8 +486,8 @@ void appendAnimationsSchema(PhosphorConfig::Schema& schema)
          QStringLiteral("Whether window transitions play at all. Off, windows appear and disappear with no motion.")},
         // Profile and the two trees persist as nested JSON objects
         // (QVariantMap) so the on-disk config shows their structure
-        // directly. A string-blob value, as migrateV1ToV2 writes the Profile,
-        // is made native by migrateV8ToV9 before the store reads it.
+        // directly. A string-blob value from an older config is made native
+        // by the host's config migration before the store reads it.
         {CD::animationProfileKey(), CD::animationProfile(registry), QMetaType::QVariantMap,
          QStringLiteral("The active motion profile: easing curve, duration, stagger interval and sequence mode. "
                         "The animations page writes this, so it is not meant to be edited by hand.")},
@@ -812,7 +812,7 @@ void appendExclusionsSchema(PhosphorConfig::Schema& schema)
     using CD = ConfigDefaults;
     schema.groups[CD::exclusionsGroup()] = {
         // The `Applications` / `WindowClasses` leaf keys retired in v4 —
-        // the v4 migration drains them into Application-subject Exclude
+        // a host's config migration drains them into Application-subject Exclude
         // Rules. Re-declaring them here would let the schema-driven
         // backend silently re-write dead defaults under the Exclusions
         // group, re-introducing keys we explicitly migrated out in v3→v4.
@@ -836,7 +836,7 @@ void appendExclusionsSchema(PhosphorConfig::Schema& schema)
     // (or vice versa).
     schema.groups[CD::animationsWindowFilteringGroup()] = {
         // The `Applications` / `WindowClasses` leaf keys retired in v4 —
-        // the v4 migration drains them into ExcludeAnimations Rules.
+        // a host's config migration drains them into ExcludeAnimations Rules.
         // Only the four global knobs survive in this group.
         {CD::transientWindowsKey(), CD::animationExcludeTransientWindows(), QMetaType::Bool,
          QStringLiteral("Skip animations for dialogs, popups, tooltips, and dropdown menus.")},
@@ -876,9 +876,9 @@ void appendExclusionsSchema(PhosphorConfig::Schema& schema)
 // read/write routes through `rules.json` via Settings::disableEntriesFor
 // / writeDisableEntries. Re-declaring them here would let the schema-driven
 // backend silently re-write dead defaults under the mode-neutral Display
-// group, re-introducing keys we explicitly migrated out in v3→v4. The v3
-// key accessors live on solely for migrateV3ToV4 to read the legacy values
-// before they are moved to the rule store.
+// group, re-introducing keys we explicitly migrated out in v3→v4. A host's
+// config migration reads the legacy values through its own frozen names
+// before it moves them to the rule store.
 
 void appendDisplaySchema(PhosphorConfig::Schema& schema)
 {

@@ -9,22 +9,12 @@
 #include <PhosphorAnimation/Profile.h>
 #include <PhosphorLayoutApi/LayoutId.h>
 
-#include <QDir>
 #include <QJsonObject>
 #include <QStandardPaths>
 
 #include <PhosphorPaths/SuiteDirectories.h>
 
 namespace PhosphorEngineRuntime {
-
-static QString configDir()
-{
-    QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-    if (dir.isEmpty()) {
-        dir = QDir::homePath() + QStringLiteral("/.config");
-    }
-    return dir;
-}
 
 QString ConfigDefaults::configFilePath()
 {
@@ -117,13 +107,6 @@ QJsonObject ConfigDefaults::defaultLayoutVisibilitySettings()
         out.insert(PhosphorLayout::LayoutId::makeAutotileId(id), hidden);
     }
     return out;
-}
-
-QString ConfigDefaults::legacyConfigFilePath()
-{
-    // The single-file INI the v1 config lived in, beside 3.x's own config
-    // directory at the config root. Only the migration chain reads it, once.
-    return configDir() + QLatin1Char('/') + PhosphorPaths::appDirectoryName() + QStringLiteral("rc");
 }
 
 PhosphorAnimation::CurveRegistry& ConfigDefaults::fallbackCurveRegistry()

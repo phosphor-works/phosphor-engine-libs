@@ -22,8 +22,8 @@ namespace PhosphorZones {
  *
  * RETAINED PUBLIC API with no in-tree consumer. The daemon now stores
  * assignments as context RULES (ContextRuleBridge), and the v3 group format
- * @c fromGroupName parses is drained by configmigration_v4finalize's own
- * parser — so nothing in this repo constructs one. It stays exported because
+ * @c fromGroupName parses is drained by a host's config migration with its
+ * own parser — so nothing in this repo constructs one. It stays exported because
  * this is an installed LGPL library header whose whole point is third-party
  * linkage: the (screen, desktop, activity) tuple is still the assignment
  * identity, and removing an exported type is an ABI break for consumers we do

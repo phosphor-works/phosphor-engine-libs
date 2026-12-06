@@ -77,9 +77,9 @@ public:
      *
      * CONTRACT: @p backend MUST be pointing at a config file that has
      * already been migrated to the current schema. Callers are responsible
-     * for invoking ConfigMigration::ensureJsonConfig() before constructing
-     * the backend. Production entry points (daemon/main, settings/main,
-     * editor controller) already do this at startup.
+     * for running the host's config migration (ensureHostConfig(), see
+     * ConfigMigrationHost.h) before constructing the backend. A host's entry
+     * points do this at startup.
      *
      * @param backend Non-owned backend pointer (must outlive this Settings)
      * @param curveRegistry Non-owned curve registry pointer used for Profile

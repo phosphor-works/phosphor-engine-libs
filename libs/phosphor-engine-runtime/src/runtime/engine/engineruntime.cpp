@@ -131,8 +131,8 @@ EngineRuntime::EngineRuntime(Platform platform, QObject* parent)
     // Don't pass 'this' as parent for unique_ptr-managed objects.
     // unique_ptr owns lifetime; a Qt parent would double-free.
     , m_configBackend(createDefaultConfigBackend())
-    // Unified Rule store — loads rules.json (written by the v3→v4
-    // migration). The daemon is the primary writer and the RuleAdaptor exposes
+    // Unified Rule store — loads rules.json (first written by the host's
+    // config migration). The daemon is the primary writer and the RuleAdaptor exposes
     // it, but the file is also written out-of-process (settings app, config
     // import, hand edits), so a watcher below keeps the store current.
     // Declared/constructed before m_layoutManager so the registry can borrow it.

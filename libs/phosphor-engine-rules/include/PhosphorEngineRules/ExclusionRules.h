@@ -23,7 +23,7 @@
  *        extracts the bare AppId patterns the WTA placement prune
  *        walks, over the same placement-exclusion membership.
  *
- * After v4 (configmigration.cpp), exclusion rules live exclusively in
+ * After the v4 config schema, exclusion rules live exclusively in
  * the unified Rule store — the legacy `excludedApplications` /
  * `excludedWindowClasses` and their animation-side siblings
  * `animationExcludedApplications` / `animationExcludedWindowClasses`

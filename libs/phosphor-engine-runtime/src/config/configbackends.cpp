@@ -4,7 +4,7 @@
 #include <PhosphorEngineRuntime/ConfigBackends.h>
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
-#include <PhosphorEngineRuntime/ConfigMigration.h>
+#include <PhosphorEngineRuntime/ConfigMigrationHost.h>
 #include <PhosphorEngineRuntime/PerScreenResolver.h>
 
 #include <memory>
@@ -30,7 +30,7 @@ std::unique_ptr<PhosphorConfig::JsonBackend> makeBackend(const QString& path)
     // "General" already, so this is currently a no-op but pins the invariant.
     backend->setRootGroupName(ConfigDefaults::generalGroup());
     backend->setPathResolver(sharedResolver());
-    backend->setVersionStamp(ConfigDefaults::versionKey(), ConfigSchemaVersion);
+    backend->setVersionStamp(ConfigDefaults::versionKey(), configSchemaVersion());
     return backend;
 }
 } // namespace

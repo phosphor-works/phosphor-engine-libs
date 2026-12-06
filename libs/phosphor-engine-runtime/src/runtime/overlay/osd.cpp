@@ -16,7 +16,7 @@
 #include <PhosphorOverlay/ShellHost.h>
 #include <PhosphorScreens/Manager.h>
 #include <PhosphorScreens/ScreenIdentity.h>
-#include <PhosphorSurface/DecorationSupportedPaths.h>
+#include <PhosphorEngineRuntime/DecorationSurfaces.h>
 #include <PhosphorSurfaces/SurfaceManager.h>
 #include <PhosphorZones/GeometryUtils.h>
 #include <PhosphorZones/Layout.h>
@@ -491,7 +491,7 @@ void OverlayService::pushLayoutOsdContent(QObject* osdSlot, const LayoutOsdConte
     // being an argument rather than a call site of its own), showScrollingTemplateOsd,
     // showScrollingStripOsd, the showLayoutOsd(string…) overload and showDisabledOsd.
     // showNavigationOsd calls applyDecoration directly, not routing through here.
-    applyDecoration(osdSlot, PhosphorSurfaceShaders::decorationOsdPath());
+    applyDecoration(osdSlot, PhosphorEngineRuntime::decorationOsdPath());
 }
 
 void OverlayService::showDisabledOsd(const QString& reason, const QString& screenId)
@@ -834,7 +834,7 @@ void OverlayService::showNavigationOsd(bool success, const QString& action, cons
     // Stage d: resolve + push the OSD surface decoration. Navigation OSDs do
     // not route through pushLayoutOsdContent, so apply it explicitly here (same
     // decoration the layout-OSD paths get via pushLayoutOsdContent).
-    applyDecoration(osdSlot, PhosphorSurfaceShaders::decorationOsdPath());
+    applyDecoration(osdSlot, PhosphorEngineRuntime::decorationOsdPath());
 
     // Write mode AFTER data properties so the Loader-instantiated
     // NavigationOsdContent picks up correct values on first binding pass.

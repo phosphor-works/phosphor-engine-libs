@@ -50,9 +50,8 @@ Item {
     property int borderWidth: Kirigami.Units.smallSpacing
     property int borderRadius: Kirigami.Units.gridUnit
     // Layout constants. cardScaleBase, iconSizeRatio and minIconSize have a
-    // C++ twin in PhosphorProtocol/ServiceConstants.h
-    // (snapAssistThumbnailBoxPx): the kwin-effect sizes its captures from
-    // them, so change both together.
+    // C++ twin in PhosphorEngine/SnapAssistSizing.h (thumbnailBoxPx): a
+    // compositor sizes its captures from them, so change both together.
     readonly property real cardScaleBase: 0.35
     readonly property real cardWidthMultiplier: 2.2
     readonly property real minCardWidth: Kirigami.Units.gridUnit * 6

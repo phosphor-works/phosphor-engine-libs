@@ -86,6 +86,8 @@ add_library(PhosphorEngine SHARED
     include/PhosphorEngine/GapResolution.h
     include/PhosphorEngine/LayerFocusSwitch.h
     include/PhosphorEngine/PerScreenStates.h
+    include/PhosphorEngine/PlacementDecorationPaths.h
+    include/PhosphorEngine/SnapAssistSizing.h
     include/PhosphorEngine/ScreenContextTracker.h
     include/PhosphorEngine/WindowPlacement.h
     include/PhosphorEngine/WindowPlacementStore.h

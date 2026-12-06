@@ -7,7 +7,7 @@
 #include "runtime/overlay/phosphor_slot_keys.h"
 #include <PhosphorEngineRuntime/OverlayQmlPropertyNames.h>
 #include <PhosphorOverlay/ShellHost.h>
-#include <PhosphorSurface/DecorationSupportedPaths.h>
+#include <PhosphorEngineRuntime/DecorationSurfaces.h>
 #include <PhosphorSurfaces/SurfaceManager.h>
 #include <PhosphorZones/Layout.h>
 #include <PhosphorZones/LayoutUtils.h>
@@ -292,7 +292,7 @@ void OverlayService::showSnapAssist(const QString& screenId, const PhosphorProto
     // Runs on the in-place refresh path too, so a shader/rule edit made
     // while snap-assist is up takes effect on the next continuation rather
     // than only on the next full show.
-    applyDecoration(slot, PhosphorSurfaceShaders::decorationPopupSnapAssistPath());
+    applyDecoration(slot, PhosphorEngineRuntime::decorationPopupSnapAssistPath());
 
     if (sameScreenRefresh) {
         // In-place refresh: the overlay is already up on this screen (a
@@ -827,7 +827,7 @@ void OverlayService::showLayoutPicker(const QString& screenId)
     // Stage d: resolve + push the layout-picker surface-shader decoration (same
     // SurfaceDecoration host the OSD uses, retargeted to the "popup.layoutPicker"
     // surface path). Empty resolution = no decoration (card draws natively).
-    applyDecoration(slot, PhosphorSurfaceShaders::decorationPopupLayoutPickerPath());
+    applyDecoration(slot, PhosphorEngineRuntime::decorationPopupLayoutPickerPath());
 
     if (shellWindow) {
         // trueGeom, not screenGeom — see the snap-assist site above.

@@ -74,10 +74,11 @@
  *
  * The decoration half is an exception worth stating, because it is not obvious
  * from this file. `sanitizeDecorationProfileTree` parses through
- * `DecorationProfileTree::fromJson`, which DOES drop an override whose surface
- * path this build does not support. Since a validator runs on every read as well
- * as every write, that drop now happens on each read of the key and on every
- * settings-profile export, not only when the user next edits decorations. A
+ * `DecorationProfileTree::fromJson`, which DOES drop an override at a surface
+ * path that the decoration surface table of the process does not support.
+ * Since a validator runs on every read as well as every write, that drop now
+ * happens on each read of the key and on every settings-profile export, not
+ * only when the user next edits decorations. A
  * decoration setting made by a newer build therefore does not survive a
  * downgrade. That is the long-standing behaviour of the decoration tree's parser
  * rather than something introduced here, and it matches the project's

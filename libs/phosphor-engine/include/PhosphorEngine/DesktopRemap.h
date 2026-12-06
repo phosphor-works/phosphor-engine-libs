@@ -49,6 +49,15 @@ public:
     /// The new position of the desktop at @p oldPosition, or 0 when it was
     /// removed. A position outside the old list comes back unchanged.
     int map(int oldPosition) const;
+    /// The number that a stored setting of the desktop at @p oldPosition (a
+    /// rule pinned to it) takes after the change. It is map(), except that a
+    /// removed desktop keeps its number when no desktop holds that number
+    /// after the change. Such a desktop is absent, not replaced: a smaller
+    /// desktop set at start-up, in another session or after a removal at the
+    /// end of the list. Its settings apply again when a desktop has that
+    /// number. 0 only for a removed desktop whose number another desktop holds
+    /// now, because its settings would apply to that desktop.
+    int settingTarget(int oldPosition) const;
     /// Like map(), except that a removed desktop answers the desktop KWin moves
     /// the outputs showing it and the windows on it alone to: the next
     /// surviving desktop after it, which takes its number, or the last one

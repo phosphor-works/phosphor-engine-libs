@@ -5,8 +5,16 @@
 // removed, inserted or moved, live or while the daemon was down), the desktop
 // count changed, an activity went away. Every store keyed on a desktop NUMBER
 // or an activity id is moved here (orchestrator_phaseb_1).
+//
+// The rules are the user's configuration, not run-time state. The rules of a
+// desktop or an activity that is absent now stay in the rule store and apply
+// again when it is back: a start-up with fewer desktops, another session or a
+// missing activity removes none of them. Only a renumber moves them, and only
+// a removed desktop whose number another desktop holds now loses its context
+// settings (renumberDesktopRules).
 
 #include <PhosphorEngineRuntime/EngineRuntime.h>
+#include <PhosphorEngineRuntime/DesktopRuleRemap.h>
 #include <PhosphorEngineRuntime/OverlayService.h>
 #include <PhosphorEngineRuntime/Logging.h>
 #include <PhosphorEngineRuntime/TilingService.h>
@@ -32,14 +40,14 @@ namespace {
 /// The rules (layouts, modes, templates, gaps, the disable switches, which
 /// are rules too, and the window rules that name a desktop) moved by @p remap
 /// in one write: setAllRules persists once and emits rulesChanged once.
-void applyContextRemap(PhosphorRules::RuleStore* store,
-                       const PhosphorEngineRules::ContextRuleBridge::ContextRemap& remap)
+/// @p applies picks the rules that the renumber reaches.
+void applyDesktopRenumber(PhosphorRules::RuleStore* store, const PhosphorEngine::DesktopRemap& remap,
+                          std::function<bool(const PhosphorRules::Rule&)> applies)
 {
     if (!store) {
         return;
     }
-    if (const auto remapped =
-            PhosphorEngineRules::ContextRuleBridge::remapContextRules(store->ruleSet().rules(), remap)) {
+    if (const auto remapped = renumberDesktopRules(store->ruleSet().rules(), remap, std::move(applies))) {
         store->setAllRules(*remapped);
     }
 }
@@ -60,7 +68,7 @@ std::function<bool(const PhosphorRules::Rule&)> unchangedStartupRule(const QList
 
 /// Whether @p rule is one context's own setting (its assignment, a disable
 /// switch, or another rule of the exact context shape carrying only context
-/// actions), which remapContextRules drops with its desktop. The same test
+/// actions), which remapContextRules moves with its desktop. The same test
 /// remapContextRules applies; anything else is a window rule.
 bool isContextSettingRule(const PhosphorRules::Rule& rule)
 {
@@ -78,9 +86,9 @@ bool isContextSettingRule(const PhosphorRules::Rule& rule)
 /// windows come and go, so a desktop number is a position that churns many
 /// times a session. Following those edits would switch off every window rule
 /// naming a reaped desktop for good and rewrite rules.json each time, so the
-/// window rules are held exactly as written: not renumbered, not switched off
-/// for a removed desktop, not swept by the count prune. A context's own
-/// settings still go with their desktop.
+/// window rules are held exactly as written: not renumbered and not switched
+/// off for a removed desktop. A context's own settings still move with their
+/// desktop.
 std::function<bool(const PhosphorRules::Rule&)>
 holdWindowRulesWhile(bool workspacesLive, std::function<bool(const PhosphorRules::Rule&)> applies)
 {
@@ -112,16 +120,9 @@ void EngineRuntime::onDesktopsRenumbered(const PhosphorEngine::DesktopRemap& rem
     // numbers, and the rule change's own deferred reconcile re-resolves each
     // screen against the moved rules.
     if (const std::optional<quint64> restoredUpTo = std::exchange(m_lateStartupRenumberUpTo, std::nullopt)) {
-        // A desktop past the new count goes too: the count prune held these
-        // rules while they were still in the old numbering (F1106).
-        applyContextRemap(m_ruleStore.get(),
-                          {[&remap](int desktop) {
-                               const int to = remap.map(desktop);
-                               return to > remap.newCount() ? 0 : to;
-                           },
-                           {},
-                           holdWindowRulesWhile(m_workspaceController != nullptr,
-                                                unchangedStartupRule(std::exchange(m_lateStartupRules, {})))});
+        applyDesktopRenumber(m_ruleStore.get(), remap,
+                             holdWindowRulesWhile(m_workspaceController != nullptr,
+                                                  unchangedStartupRule(std::exchange(m_lateStartupRules, {}))));
         int recordsMoved = 0;
         if (PhosphorPlacement::WindowTrackingService* service =
                 m_windowTracker ? m_windowTracker->service() : nullptr) {
@@ -145,12 +146,7 @@ void EngineRuntime::onDesktopsRenumbered(const PhosphorEngine::DesktopRemap& rem
     // Moving them afterwards would publish one pass built from the old
     // numbering (F786). While dynamic workspaces run only the context settings
     // move (holdWindowRulesWhile).
-    applyContextRemap(m_ruleStore.get(),
-                      {[&remap](int desktop) {
-                           return remap.map(desktop);
-                       },
-                       {},
-                       holdWindowRulesWhile(m_workspaceController != nullptr, {})});
+    applyDesktopRenumber(m_ruleStore.get(), remap, holdWindowRulesWhile(m_workspaceController != nullptr, {}));
 
     // Same ordering the count handler documents: a live preview resolves its
     // state through a create-if-missing lookup, so a cancel arriving after the
@@ -290,30 +286,11 @@ void EngineRuntime::onDesktopCountChanged(int newCount)
     // per-desktop state and m_lastEngineOrders. What is left for this handler
     // is the genuine out-of-range case.
     //
-    // The rules naming a desktop past the count go too. With KWin's list in
-    // use every count change commits with that list, AFTER desktopsRenumbered,
-    // so the map has already dropped them and this finds nothing to write.
-    // Without the list (the desktop manager's fallback, when KWin's desktop
-    // signals did not add up to a list, commits the count first), and at
-    // start-up (reconcileDesktopsAtStartup), this is the only prune they get
-    // (F1044). While a late first list is awaited the rules start-up found are
-    // still in the previous session's numbering, which a count committed ahead
-    // of that list says nothing about: the held renumber prunes them against
-    // the list's own count (F1106). While dynamic workspaces run the window
-    // rules are not swept at all (holdWindowRulesWhile).
-    std::function<bool(const PhosphorRules::Rule&)> liveNumbered;
-    if (m_lateStartupRenumberUpTo) {
-        liveNumbered = [held = unchangedStartupRule(m_lateStartupRules)](const PhosphorRules::Rule& rule) {
-            return !held(rule);
-        };
-    }
-    applyContextRemap(m_ruleStore.get(),
-                      {[newCount](int desktop) {
-                           return desktop > newCount ? 0 : desktop;
-                       },
-                       {},
-                       holdWindowRulesWhile(m_workspaceController != nullptr, std::move(liveNumbered))});
-
+    // The rules naming a desktop past the count stay. A count says nothing
+    // about which desktop went, and a desktop past the count is absent, not
+    // removed: its rules apply again when the count grows. The engines'
+    // state below is run-time state and goes.
+    //
     // A live preview must unwind BEFORE the prunes: autotile's cancel
     // resolves its state via a create-if-missing lookup, so a cancel arriving
     // AFTER the prune would resurrect a state for the deleted desktop (the two
@@ -369,12 +346,9 @@ void EngineRuntime::onActivitiesChanged()
     }
     const QSet<QString> validSet(activities.begin(), activities.end());
 
-    // The rules pinned to a removed activity go with it: its layouts, modes,
-    // templates, gaps and disable switches (F801). Window rules that name an
-    // activity are left as written.
-    applyContextRemap(m_ruleStore.get(), {{}, [&validSet](const QString& activity) {
-                                              return validSet.contains(activity);
-                                          }});
+    // The rules pinned to an activity that is not in the list stay. The
+    // activity can be absent only for now (another session, an activity
+    // service that reports late), and its rules apply again when it is back.
 
     // Same cancel-before-prune ordering as desktopCountChanged: an
     // after-the-fact cancel would re-create state for a removed activity
@@ -426,11 +400,10 @@ void EngineRuntime::reconcileDesktopsAtStartup()
         m_virtualDesktopManager->setBaselineDesktopIds(knownIds);
     }
     // The count sweep only once the snapshot is in: a failed first read
-    // leaves no ids and a fallback count of 1, and sweeping against that
-    // would delete every rule for desktop 2 and up.
+    // leaves no ids and a fallback count of 1.
     if (!liveIds.isEmpty()) {
         // A desktop past the count with no list to say which one went: the
-        // count handler drops its rules with its engine state.
+        // count handler drops its engine state and keeps its rules.
         onDesktopCountChanged(m_virtualDesktopManager->desktopCount());
         // Remembered for the next start. The first snapshot's desktopsChanged
         // went out before connectDesktopActivity's connection that keeps it

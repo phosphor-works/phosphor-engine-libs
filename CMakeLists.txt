@@ -169,6 +169,7 @@ list(APPEND CMAKE_MODULE_PATH "${PHOSPHOR_LIBS_CMAKE_DIR}")
 # scripting, rendering, shaders, animation, layer, overlay, surfaces) is
 # declared by the time it is added above.
 
+add_subdirectory(libs/phosphor-engine-rules)     # the rule action vocabulary of the engines and their host (depends on phosphor-rules only)
 add_subdirectory(libs/phosphor-zones)            # zone primitives + LayoutManager (depends on phosphor-config IBackend, phosphor-screens ScreenIdentity)
 add_subdirectory(libs/phosphor-context-resolver) # frozen-snapshot per-screen mode + disable/lock cascade façade (depends on phosphor-zones for AssignmentEntry::Mode)
 add_subdirectory(libs/phosphor-tiles)            # auto-tiling algorithm primitives (TilingAlgorithm, AlgorithmRegistry, SplitTree)

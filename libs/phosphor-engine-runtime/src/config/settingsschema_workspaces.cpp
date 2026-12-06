@@ -22,7 +22,7 @@
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
 
-#include <PhosphorRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionParams.h>
 
 #include <QSet>
 #include <QUuid>
@@ -116,7 +116,8 @@ QVariant canonicalNamedEntries(const QVariant& v)
         // Trimmed, and an implausibly long id is read as unpinned: the same
         // grossly-malformed-payload bound the RouteToScreen rule target uses.
         const QString output = src.value(CD::namedEntryOutputField()).toString().trimmed();
-        canon[CD::namedEntryOutputField()] = output.size() > PhosphorRules::MaxScreenIdLength ? QString() : output;
+        canon[CD::namedEntryOutputField()] =
+            output.size() > PhosphorEngineRules::MaxScreenIdLength ? QString() : output;
         // Position is the preferred slice index; -1 means "before the trailing
         // empty". A non-numeric or negative-beyond--1 value falls back to that
         // sentinel rather than persisting an index no reconciler can honour.

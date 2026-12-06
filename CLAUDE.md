@@ -144,6 +144,7 @@ were split out of phosphor-libs, with their history, in November 2026.
 | `phosphor-tiles` | Tiling-algorithm layer (`TilingAlgorithm`, `AlgorithmRegistry`, `SplitTree`, `LuauTileAlgorithm`) |
 | `phosphor-workspaces` | Virtual desktops and workspaces, optional Plasma activities |
 | `phosphor-placement` | Placement state tracking (window to zone, floating, auto-snap, resnap) |
+| `phosphor-engine-rules` | The rule action vocabulary (placement, context, appearance), its registration and evaluator scopes |
 | `phosphor-context-resolver` | Frozen per-screen snapshot of the effective mode and the disable and lock cascade |
 | `phosphor-zone-rendering` | Zone overlays drawn with shader packs (`ZoneShaderItem`, `org.phosphor.zonerendering`) |
 | `phosphor-engine-runtime` | Runtime a host embeds (settings, window tracking, services, overlays, `EngineRuntime`) |

@@ -12,7 +12,7 @@
 #include "layoutregistry_rulehelpers_p.h"
 #include "zoneslogging.h"
 
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
 
@@ -82,7 +82,7 @@ int flipAssignmentModes(QList<PWR::Rule>& updated, QSet<ContextDims>& affected, 
         // fields so the flip can round-trip, and carry over everything that
         // is not an assignment slot.
         const PWR::Rule previous = rule;
-        rule.actions = PWR::ContextRuleBridge::makeAssignmentActions(
+        rule.actions = PhosphorEngineRules::ContextRuleBridge::makeAssignmentActions(
             modeToWireString(target), entry.snappingLayout, entry.tilingAlgorithm, entry.scrollingTemplateLayout);
         carryOverNonAssignmentActions(rule, previous);
         ++flipped;
@@ -393,7 +393,7 @@ void LayoutRegistry::applyBatchAssignments(const QHash<KeyT, QString>& assignmen
         // UPDATE preserves the stored priority; CREATE claims the next winning
         // seed value.
         const int priority = hadOld ? oldSnapshot.priority : seedPriority++;
-        PWR::Rule rebuilt = PWR::ContextRuleBridge::makeAssignmentRule(
+        PWR::Rule rebuilt = PhosphorEngineRules::ContextRuleBridge::makeAssignmentRule(
             QString(), ctx.screenId, ctx.virtualDesktop, ctx.activity, modeToWireString(entry.mode),
             entry.snappingLayout, entry.tilingAlgorithm, priority, entry.scrollingTemplateLayout);
         // Preserve the prior `enabled` flag — `makeAssignmentRule` always
@@ -517,7 +517,7 @@ void LayoutRegistry::setAllActivityAssignments(const QHash<QPair<QString, QStrin
         [](const BatchContext& ctx) {
             return !ctx.screenId.isEmpty() && !ctx.activity.isEmpty();
         },
-        PWR::ContextRuleBridge::matchIsExactContextActivityStrict, /*emitDesktop=*/0, "activity");
+        PhosphorEngineRules::ContextRuleBridge::matchIsExactContextActivityStrict, /*emitDesktop=*/0, "activity");
 }
 
 void LayoutRegistry::setAllCombinedAssignments(const QHash<CombinedAssignmentKey, QString>& assignments)
@@ -592,7 +592,7 @@ void LayoutRegistry::setAllCombinedAssignments(const QHash<CombinedAssignmentKey
     QHash<QUuid, int> keptIndexById;
     QSet<CombinedAssignmentKey> droppedKeys;
     for (const PWR::Rule& rule : m_ruleStore->ruleSet().rules()) {
-        if (hasEngineModeAction(rule) && PWR::ContextRuleBridge::matchIsExactContextCombined(rule.match)
+        if (hasEngineModeAction(rule) && PhosphorEngineRules::ContextRuleBridge::matchIsExactContextCombined(rule.match)
             && isPureAssignmentRule(rule)) {
             const ContextDims dims = decodeDims(rule.match);
             droppedKeys.insert(CombinedAssignmentKey{dims.screenId, dims.virtualDesktop, dims.activity});
@@ -633,7 +633,7 @@ void LayoutRegistry::setAllCombinedAssignments(const QHash<CombinedAssignmentKey
         const AssignmentEntry entry =
             layoutId.isEmpty() ? oldSnapshot.entry : AssignmentEntry::fromLayoutId(layoutId, oldSnapshot.entry);
         const int priority = hadOld ? oldSnapshot.priority : seedPriority++;
-        PWR::Rule rebuilt = PWR::ContextRuleBridge::makeAssignmentRule(
+        PWR::Rule rebuilt = PhosphorEngineRules::ContextRuleBridge::makeAssignmentRule(
             QString(), key.screenId, key.virtualDesktop, key.activity, modeToWireString(entry.mode),
             entry.snappingLayout, entry.tilingAlgorithm, priority, entry.scrollingTemplateLayout);
         rebuilt.enabled = oldSnapshot.enabled;
@@ -700,7 +700,8 @@ QHash<CombinedAssignmentKey, AssignmentEntry> LayoutRegistry::combinedAssignment
         // its layout. The gate was compensating for a destructive write path;
         // the rebuild now merges non-assignment actions instead of replacing
         // them, so the round trip is lossless and the read can be honest.
-        if (!hasEngineModeAction(rule) || !PWR::ContextRuleBridge::matchIsExactContextCombined(rule.match)) {
+        if (!hasEngineModeAction(rule)
+            || !PhosphorEngineRules::ContextRuleBridge::matchIsExactContextCombined(rule.match)) {
             continue;
         }
         const ContextDims dims = decodeDims(rule.match);
@@ -739,7 +740,8 @@ QHash<QPair<QString, QString>, AssignmentEntry> LayoutRegistry::activityAssignme
         // the rules. Combined rules live outside this projection and
         // are only reachable through the rule editor.
         // No purity gate, for the same reason as combinedAssignments.
-        if (!hasEngineModeAction(rule) || !PWR::ContextRuleBridge::matchIsExactContextActivityStrict(rule.match)) {
+        if (!hasEngineModeAction(rule)
+            || !PhosphorEngineRules::ContextRuleBridge::matchIsExactContextActivityStrict(rule.match)) {
             continue;
         }
         const ContextDims dims = decodeDims(rule.match);

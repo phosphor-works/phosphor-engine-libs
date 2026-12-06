@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 
 #include <PhosphorZones/LayoutRegistry.h>
+#include <PhosphorEngineRules/Registration.h>
 #include <PhosphorZones/ScrollingTemplateStore.h>
 
 #include "zoneslogging.h"
@@ -81,7 +82,7 @@ void LayoutRegistry::initCommon()
     // relevant action, so this scope only matters for a mixed rule carrying
     // both a context action and a scoped exclusion — the shape the rule
     // validator warns about but a hand-edited rules.json can still load.
-    m_evaluator->setTerminalActionScope({QString(PhosphorRules::ActionType::Exclude)});
+    m_evaluator->useEvaluatorScope(PhosphorEngineRules::evaluatorScope(PhosphorEngineRules::Scope::Context));
 
     // Forward the detailed layoutsChanged signal into the unified
     // ILayoutSourceRegistry::contentsChanged notifier so any subscribed

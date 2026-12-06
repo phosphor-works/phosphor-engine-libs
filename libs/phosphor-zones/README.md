@@ -85,6 +85,8 @@ if (z) {
   zone clamping, overlap resolution, helpers from rect to JSON
 - [`phosphor-rules`](https://github.com/phosphor-works/phosphor-libs/blob/main/libs/phosphor-rules/README.md):
   `RuleStore` + `RuleEvaluator`, the assignment authority (the `LayoutRegistry` ctor takes a `RuleStore*`)
+- [`phosphor-engine-rules`](../phosphor-engine-rules/README.md): the action vocabulary that the context resolution
+  reads (private link)
 - [`phosphor-identity`](https://github.com/phosphor-works/phosphor-libs/blob/main/libs/phosphor-identity/README.md):
   window IDs for assignments (private link)
 - [`phosphor-screens`](https://github.com/phosphor-works/phosphor-libs/blob/main/libs/phosphor-screens/README.md):

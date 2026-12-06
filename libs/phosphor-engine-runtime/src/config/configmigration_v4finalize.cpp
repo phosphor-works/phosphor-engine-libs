@@ -12,11 +12,11 @@
 #include <PhosphorEngineRuntime/ConfigMigrationUtil.h>
 
 #include <PhosphorConfig/MigrationRunner.h>
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
-#include <PhosphorRules/ActionParams.h>
-#include <PhosphorRules/ActionTypes.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 #include <PhosphorRules/RuleSet.h>
 #include <PhosphorZones/LayoutRegistry.h>
 
@@ -59,9 +59,9 @@ QStringList parseDisableList(const QString& csv)
 PhosphorRules::Rule disableRuleForMonitor(const QString& screenId, PhosphorZones::AssignmentEntry::Mode mode)
 {
     const QString name = disableRuleName(mode, screenId, 0, QString());
-    return PhosphorRules::ContextRuleBridge::makeDisableRule(name, screenId, 0, QString(),
-                                                             PhosphorZones::modeToWireString(mode),
-                                                             PhosphorRules::ContextRuleBridge::kContextBandBase);
+    return PhosphorEngineRules::ContextRuleBridge::makeDisableRule(
+        name, screenId, 0, QString(), PhosphorZones::modeToWireString(mode),
+        PhosphorEngineRules::ContextRuleBridge::kContextBandBase);
 }
 
 /// Build a context rule from a v3 desktop disable-list entry (`screenId/N`).
@@ -85,9 +85,9 @@ std::optional<PhosphorRules::Rule> disableRuleForDesktop(const QString& entry,
         return std::nullopt;
     }
     const QString name = disableRuleName(mode, screenId, desktop, QString());
-    return PhosphorRules::ContextRuleBridge::makeDisableRule(name, screenId, desktop, QString(),
-                                                             PhosphorZones::modeToWireString(mode),
-                                                             PhosphorRules::ContextRuleBridge::kContextBandBase);
+    return PhosphorEngineRules::ContextRuleBridge::makeDisableRule(
+        name, screenId, desktop, QString(), PhosphorZones::modeToWireString(mode),
+        PhosphorEngineRules::ContextRuleBridge::kContextBandBase);
 }
 
 /// Build a context rule from a v3 activity disable-list entry
@@ -110,9 +110,9 @@ std::optional<PhosphorRules::Rule> disableRuleForActivity(const QString& entry,
     const QString screenId = entry.left(slash);
     const QString activity = entry.mid(slash + 1);
     const QString name = disableRuleName(mode, screenId, 0, activity);
-    return PhosphorRules::ContextRuleBridge::makeDisableRule(name, screenId, 0, activity,
-                                                             PhosphorZones::modeToWireString(mode),
-                                                             PhosphorRules::ContextRuleBridge::kContextBandBase);
+    return PhosphorEngineRules::ContextRuleBridge::makeDisableRule(
+        name, screenId, 0, activity, PhosphorZones::modeToWireString(mode),
+        PhosphorEngineRules::ContextRuleBridge::kContextBandBase);
 }
 
 /// Parse one Assignment:* group name into (screenId, desktop, activity).
@@ -175,7 +175,7 @@ bool parseAssignmentGroup(const QString& groupName, const QString& prefix, QStri
 /// disable rule names stay in one visual style in the rule editor.
 QString assignmentRuleName(const QString& screenId, int desktop, const QString& activity)
 {
-    return PhosphorRules::ContextRuleBridge::contextRuleName(screenId, desktop, activity);
+    return PhosphorEngineRules::ContextRuleBridge::contextRuleName(screenId, desktop, activity);
 }
 
 // Frozen on-disk keys for the v4 per-layout settings relocation. Local literals
@@ -724,10 +724,10 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
             // outranks a broader one for the contexts they both match — this
             // explicit value reproduces the upgrader's prior effective
             // ordering now that the resolver no longer computes specificity.
-            const int priority = PhosphorRules::ContextRuleBridge::kContextBandBase + (activity.isEmpty() ? 0 : 3)
+            const int priority = PhosphorEngineRules::ContextRuleBridge::kContextBandBase + (activity.isEmpty() ? 0 : 3)
                 + (desktop > 0 ? 2 : 0) + (screenId.isEmpty() ? 0 : 1);
 
-            rules.append(PhosphorRules::ContextRuleBridge::makeAssignmentRule(
+            rules.append(PhosphorEngineRules::ContextRuleBridge::makeAssignmentRule(
                 assignmentRuleName(screenId, desktop, activity), screenId, desktop, activity,
                 PhosphorZones::modeToWireString(mode), snappingLayout, tilingAlgorithm, priority,
                 // v4 configs predate the scrolling-template concept, so there
@@ -776,7 +776,7 @@ bool ConfigMigration::finalizeV4Conversion(const QString& jsonPath)
     // (mode-token, screenId, desktop, activity) so the migrated store is no
     // noisier than necessary.
     {
-        namespace CRB = PhosphorRules::ContextRuleBridge;
+        namespace CRB = PhosphorEngineRules::ContextRuleBridge;
         QSet<QString> seen;
         for (const PhosphorRules::Rule& rule : std::as_const(disableRules)) {
             QString screenId;
@@ -1025,7 +1025,7 @@ bool ConfigMigration::pruneRetiredProviderDefaultRule(const QString& jsonPath)
     // ContextRuleBridge keyed off the "provider-default" family with an empty
     // (screen, desktop, activity) tuple. Reconstruct it directly — the rule
     // factory that produced it is gone, but the id scheme is preserved verbatim.
-    namespace CRB = PhosphorRules::ContextRuleBridge;
+    namespace CRB = PhosphorEngineRules::ContextRuleBridge;
     const QUuid providerDefaultId = QUuid::createUuidV5(
         CRB::detail::namespaceUuid(),
         CRB::detail::contextIdentityKey(QLatin1StringView("provider-default"), QString(), 0, QString()));
@@ -1147,11 +1147,11 @@ bool ConfigMigration::renameRetiredAnimationEventPaths(const QString& jsonPath)
         {QStringLiteral("window.movement.maximize"), QStringLiteral("window.movement.placeIn")},
     };
     // Every action type that carries an `event` param — the ones whose slot
-    // is `<prefix>:<event>` (see ruleaction_builtins_engine.cpp).
+    // is `<prefix>:<event>` (see phosphor-engine-rules descriptors_engine.cpp).
     static const QSet<QString> kEventScoped{
-        QString(PhosphorRules::ActionType::OverrideAnimationShader),
-        QString(PhosphorRules::ActionType::OverrideAnimationTiming),
-        QString(PhosphorRules::ActionType::OverrideAnimationCurve),
+        QString(PhosphorEngineRules::ActionType::OverrideAnimationShader),
+        QString(PhosphorEngineRules::ActionType::OverrideAnimationTiming),
+        QString(PhosphorEngineRules::ActionType::OverrideAnimationCurve),
     };
 
     return withRuleSet(jsonPath, "renameRetiredAnimationEventPaths", [](PhosphorRules::RuleSet& ruleSet) {
@@ -1165,12 +1165,12 @@ bool ConfigMigration::renameRetiredAnimationEventPaths(const QString& jsonPath)
                 if (!kEventScoped.contains(action.type)) {
                     continue;
                 }
-                const QString event = action.params.value(PhosphorRules::ActionParam::Event).toString();
+                const QString event = action.params.value(PhosphorEngineRules::ActionParam::Event).toString();
                 const auto it = kRenames.constFind(event);
                 if (it == kRenames.constEnd()) {
                     continue;
                 }
-                action.params.insert(QString(PhosphorRules::ActionParam::Event), it.value());
+                action.params.insert(QString(PhosphorEngineRules::ActionParam::Event), it.value());
                 ruleChanged = true;
             }
             if (ruleChanged && ruleSet.updateRule(updated)) {

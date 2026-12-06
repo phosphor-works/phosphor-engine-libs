@@ -13,6 +13,8 @@
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleSet.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 
 #include <QDir>
 #include <QFile>
@@ -90,7 +92,7 @@ bool isValidAnimationAppRuleSource(const QJsonObject& source)
 ///               assignBandPrioritiesToZeroRules leaves them alone.
 PhosphorRules::Rule buildAnimationAppRule(const QJsonObject& source, int i, int count)
 {
-    namespace ActionParam = PhosphorRules::ActionParam;
+    namespace ActionParam = PhosphorEngineRules::ActionParam;
 
     const QString classPattern = source.value(kKeyClassPattern).toString();
     const QString eventPath = source.value(kKeyEventPath).toString();
@@ -104,7 +106,7 @@ PhosphorRules::Rule buildAnimationAppRule(const QJsonObject& source, int i, int 
     QJsonObject params;
     params.insert(ActionParam::Event, eventPath);
     if (isShader) {
-        action.type = QString(PhosphorRules::ActionType::OverrideAnimationShader);
+        action.type = QString(PhosphorEngineRules::ActionType::OverrideAnimationShader);
         // effectId is always written — the empty string is the engaged-blocking
         // sentinel ("disable shader for matching windows"), distinct from an
         // unfilled slot ("no rule matched").
@@ -130,7 +132,7 @@ PhosphorRules::Rule buildAnimationAppRule(const QJsonObject& source, int i, int 
                 i, qPrintable(classPattern));
         }
     } else {
-        action.type = QString(PhosphorRules::ActionType::OverrideAnimationTiming);
+        action.type = QString(PhosphorEngineRules::ActionType::OverrideAnimationTiming);
         // An empty curve is the "inherit" sentinel and produces no curve
         // action. The timing action is emitted either way, as before: it is
         // the rule's only action when there is no curve, and an
@@ -139,7 +141,7 @@ PhosphorRules::Rule buildAnimationAppRule(const QJsonObject& source, int i, int 
         const QString curve = source.value(kKeyCurve).toString();
         if (!curve.isEmpty()) {
             PhosphorRules::RuleAction c;
-            c.type = QString(PhosphorRules::ActionType::OverrideAnimationCurve);
+            c.type = QString(PhosphorEngineRules::ActionType::OverrideAnimationCurve);
             c.params.insert(ActionParam::Event, eventPath);
             c.params.insert(ActionParam::Curve, curve);
             curveAction = std::move(c);
@@ -370,6 +372,7 @@ void appendAnimationRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJso
 void appendExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonObject& stash)
 {
     using namespace PhosphorRules;
+    using namespace PhosphorEngineRules;
     const auto appendOne = [&rules](const QString& rawCsv) {
         for (const QString& part : rawCsv.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
             const QString pattern = part.trimmed();
@@ -494,6 +497,7 @@ QUuid steamDefaultRuleId()
 void applySteamDefaultRuleShape(PhosphorRules::Rule& rule)
 {
     using namespace PhosphorRules;
+    using namespace PhosphorEngineRules;
     rule.name = QStringLiteral("Steam notifications and dialogs");
     rule.match = MatchExpression::makeAll(
         {MatchExpression::makeLeaf(Field::WindowClass, Operator::EndsWith, QStringLiteral("steam")),
@@ -510,6 +514,7 @@ void applySteamDefaultRuleShape(PhosphorRules::Rule& rule)
 bool isRetiredSteamRuleShape(const PhosphorRules::Rule& rule)
 {
     using namespace PhosphorRules;
+    using namespace PhosphorEngineRules;
     // Every shape this code has ever seeded EXCEPT the current one. Compared
     // structurally rather than by a stored version stamp, so a user who edited
     // either half keeps their edit — the repair only reclaims rules that are
@@ -588,6 +593,7 @@ void appendSteamDefaultRule(QList<PhosphorRules::Rule>& rules)
 void appendAnimationExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, const QJsonObject& stash)
 {
     using namespace PhosphorRules;
+    using namespace PhosphorEngineRules;
     // Pin the wire-string for ExcludeAnimations against a future rename.
     // The animation-exclusion rule id is derived as
     // `UUIDv5(namespace, "<field>" + "<op>" + "<pattern>" + "<actionType>")`
@@ -679,6 +685,7 @@ void appendAnimationExclusionRulesFromStash(QList<PhosphorRules::Rule>& rules, c
 void appendLayoutAppRulesAsSnapToZone(QList<PhosphorRules::Rule>& rules, const QString& layoutsDir)
 {
     using namespace PhosphorRules;
+    using namespace PhosphorEngineRules;
     QDir dir(layoutsDir);
     if (!dir.exists()) {
         return;

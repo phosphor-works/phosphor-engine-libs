@@ -220,7 +220,7 @@ bool ScrollStrip::adjustActiveWindowHeight(qreal deltaPercent, const ScrollLayou
     // Worth naming here because it is the one number in the height family
     // that is gated twice: the rule channel's default window height is
     // range-CHECKED at the rules boundary against
-    // PhosphorRules::MinColumnWidthRatio — the constant ScrollTypes.h keeps in
+    // PhosphorEngineRules::MinColumnWidthRatio — the constant ScrollTypes.h keeps in
     // sync with MinWindowHeightFraction — where an out-of-range fraction is
     // rejected outright rather than clamped. So the engine-side floor is
     // defensive on an already-gated value.

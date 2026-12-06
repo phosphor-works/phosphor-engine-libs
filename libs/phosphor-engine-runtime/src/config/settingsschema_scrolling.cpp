@@ -12,7 +12,7 @@
 
 #include <PhosphorEngine/EngineTypes.h>
 #include <PhosphorProtocol/ScrollAxisEnum.h>
-#include <PhosphorRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorScrollEngine/ScrollTypes.h>
 
 #include <PhosphorEngineRuntime/ConfigDefaults.h>
@@ -396,7 +396,7 @@ void appendScrollingSchema(PhosphorConfig::Schema& schema)
         {CD::fontFamilyKey(), CD::scrollingTabIndicatorFontFamily(), QMetaType::QString,
          QStringLiteral("Typeface for the tab labels. Their size comes from the indicator thickness. A segment bar "
                         "draws no labels, so it ignores this. Empty follows the system font."),
-         canonicalFontFamily(PhosphorRules::MaxFontFamilyLength)},
+         canonicalFontFamily(PhosphorEngineRules::MaxFontFamilyLength)},
         {CD::fontWeightKey(), CD::scrollingTabIndicatorFontWeight(), QMetaType::Int,
          QStringLiteral("Weight of the tab label text, on the usual 100 to 900 scale where 400 is regular and 700 is "
                         "bold."),

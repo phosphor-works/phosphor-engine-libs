@@ -25,7 +25,7 @@
 
 #include <PhosphorAnimation/CurveRegistry.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 #include <PhosphorSurface/DecorationProfileTree.h>
 
@@ -395,7 +395,7 @@ void appendAppearanceSchema(PhosphorConfig::Schema& schema)
          canonicalThemeFallbackColor},
         {CD::fontFamilyKey(), CD::labelFontFamily(), QMetaType::QString,
          QStringLiteral("Typeface for zone labels. Empty follows the system font."),
-         canonicalFontFamily(PhosphorRules::MaxFontFamilyLength)},
+         canonicalFontFamily(PhosphorEngineRules::MaxFontFamilyLength)},
         {CD::fontSizeScaleKey(), CD::labelFontSizeScale(), QMetaType::Double,
          QStringLiteral("Size multiplier for zone label text."),
          clampDouble(CD::labelFontSizeScaleMin(), CD::labelFontSizeScaleMax())},

@@ -9,7 +9,7 @@
 #include <PhosphorEngineRuntime/Interfaces.h>
 #include <PhosphorAnimation/PhosphorProfileRegistry.h>
 #include <PhosphorProtocol/ServiceConstants.h>
-#include <PhosphorRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionParams.h>
 #include <PhosphorEngineRuntime/Logging.h>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -470,12 +470,12 @@ namespace {
 /// CLAUDE.md: "Input validation at system boundaries." This is that boundary: every one of
 /// the three per-screen writers is a D-Bus slot reachable by any process on the session bus.
 ///
-/// The length bound is PhosphorRules::MaxScreenIdLength, the one screen-id bound the rules
+/// The length bound is PhosphorEngineRules::MaxScreenIdLength, the one screen-id bound the rules
 /// loader and the named-workspace output pin use as well, so an id this setter accepts is one
 /// a rule can name.
 bool isPlausibleScreenId(const QString& screenId)
 {
-    if (screenId.isEmpty() || screenId.size() > PhosphorRules::MaxScreenIdLength) {
+    if (screenId.isEmpty() || screenId.size() > PhosphorEngineRules::MaxScreenIdLength) {
         return false;
     }
     return std::none_of(screenId.cbegin(), screenId.cend(), [](QChar c) {

@@ -57,7 +57,7 @@ inline auto validIntOr(std::initializer_list<int> valid, int fallback)
 /// QFont::setFamily, which silently resolves it to some fallback face — an
 /// accepted-but-wrong value rather than the system font the user asked for.
 /// The length cap is only a grossly-malformed-payload guard, the same posture
-/// and the same number as PhosphorRules::MaxFontFamilyLength, which the rule
+/// and the same number as PhosphorEngineRules::MaxFontFamilyLength, which the rule
 /// path applies to its own copy of this value; kept in step by the shared
 /// constant rather than by two hand-written numbers.
 ///

@@ -88,6 +88,10 @@ endif()
 if(NOT TARGET PhosphorRules::PhosphorRules)
     find_package(PhosphorRules CONFIG REQUIRED)
 endif()
+# The rule action vocabulary that the context resolution reads.
+if(NOT TARGET PhosphorEngineRules::PhosphorEngineRules)
+    find_package(PhosphorEngineRules CONFIG REQUIRED)
+endif()
 
 # PhosphorFsLoader supplies the SchemaValidator LayoutRegistry runs layout files
 # through on load.
@@ -224,6 +228,9 @@ target_link_libraries(PhosphorZones
         # the public LayoutRegistry.h ctor signature so the dep is PUBLIC.
         PhosphorRules::PhosphorRules
     PRIVATE
+        # The action vocabulary the context resolution reads. No public
+        # header names it.
+        PhosphorEngineRules::PhosphorEngineRules
         # LayoutRegistry validates layout files against the embedded JSON Schema
         # via PhosphorFsLoader::SchemaValidator on load. PRIVATE — validation is
         # an internal load-path detail, not part of any public header.

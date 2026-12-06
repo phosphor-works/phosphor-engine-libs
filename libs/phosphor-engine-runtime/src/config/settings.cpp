@@ -12,9 +12,10 @@
 
 #include <PhosphorAnimation/CurveRegistry.h>
 #include <PhosphorConfig/JsonBackend.h>
-#include <PhosphorRules/ContextRuleBridge.h>
+#include <PhosphorEngineRules/ContextRuleBridge.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/Rule.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 
 #include <QFile>
 #include <QJsonObject>
@@ -1679,11 +1680,13 @@ QList<Settings::GapRuleSlice> Settings::gapRuleSlices() const
 {
     // No null guard — same constructor invariant connectRuleStoreGapReactivity
     // documents.
-    static const QSet<QString> gapTypes = {
-        QString(PhosphorRules::ActionType::SetInnerGap),           QString(PhosphorRules::ActionType::SetOuterGap),
-        QString(PhosphorRules::ActionType::SetUsePerSideOuterGap), QString(PhosphorRules::ActionType::SetOuterGapTop),
-        QString(PhosphorRules::ActionType::SetOuterGapBottom),     QString(PhosphorRules::ActionType::SetOuterGapLeft),
-        QString(PhosphorRules::ActionType::SetOuterGapRight)};
+    static const QSet<QString> gapTypes = {QString(PhosphorEngineRules::ActionType::SetInnerGap),
+                                           QString(PhosphorEngineRules::ActionType::SetOuterGap),
+                                           QString(PhosphorEngineRules::ActionType::SetUsePerSideOuterGap),
+                                           QString(PhosphorEngineRules::ActionType::SetOuterGapTop),
+                                           QString(PhosphorEngineRules::ActionType::SetOuterGapBottom),
+                                           QString(PhosphorEngineRules::ActionType::SetOuterGapLeft),
+                                           QString(PhosphorEngineRules::ActionType::SetOuterGapRight)};
     struct Ranked
     {
         int priority;
@@ -1812,7 +1815,7 @@ bool Settings::reset()
     // Mode whose list this actually changed.
     bool ruleStorePersisted = true;
     {
-        namespace CRB = PhosphorRules::ContextRuleBridge;
+        namespace CRB = PhosphorEngineRules::ContextRuleBridge;
         QList<PhosphorRules::Rule> kept;
         for (const PhosphorRules::Rule& rule : m_ruleStore->ruleSet().rules()) {
             if (!CRB::disableRuleMode(rule)) {

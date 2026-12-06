@@ -351,7 +351,7 @@ public:
     // excludedWindowClasses) retired in v4 — the legacy QStringList settings
     // folded into Application-subject Exclude Rules, and all consumers
     // (snap-engine, KWin effect, WTA placement prune) now route through
-    // PhosphorRules::ExclusionRules over the unified rule store.
+    // PhosphorEngineRules::ExclusionRules over the unified rule store.
 
     virtual int minimumWindowWidth() const = 0;
     virtual void setMinimumWindowWidth(int width) = 0;

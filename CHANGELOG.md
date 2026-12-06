@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-engine-rules`, a new library: the rule action vocabulary of the placement engines and of the compositor
+  that hosts them, moved from phosphor-rules with the same wire strings. It holds the action type ids, param keys,
+  bounds, token sets, slot ids and tags, the descriptors, `ContextRuleBridge`, `ExclusionRules` and
+  `ruleHasLiveEffectAction()`. `registerPlacementActions()`, `registerContextActions()`, `registerAppearanceActions()`
+  and `registerAllActions()` register the descriptors and the evaluator scopes, and `evaluatorScope()` gives an
+  evaluator its terminal types. It needs only phosphor-rules, so a program that writes rules for a placement host
+  can build this library alone.
+- `phosphor-engine-runtime`: `test_rules_golden` loads a rules file written before the vocabulary moved and checks
+  that it loads, saves and resolves as it did.
+
 - The CMake option `PHOSPHOR_LIBS_INSTALLED` links an installed phosphor-libs, built from the pinned commit, instead
   of building the pinned tree. The Nix package builds phosphor-libs as a derivation of its own, links it with this
   option and propagates it, so the CI caches phosphor-libs. `phosphor-pack-validate` now finds the phosphor-libs
@@ -76,6 +86,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Changed
 
+- A host of `phosphor-engine-runtime` registers the rule vocabulary before it runs the config migration or constructs
+  the runtime: `PhosphorEngineRules::registerAllActions(PhosphorRules::ActionRegistry::instance())`. phosphor-rules
+  registers no action of its own any more. The evaluators of the runtime and of `phosphor-zones` take their terminal
+  scopes from `evaluatorScope()`.
 - The schemas in `data/schemas/` have the `$id` values `urn:phosphor-works:schema:layout` and
   `urn:phosphor-works:schema:scrolling-template`, and titles that name no app. No tracked file names an app, and the
   `App names` CI job checks it.

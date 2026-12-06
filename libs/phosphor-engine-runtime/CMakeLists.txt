@@ -75,6 +75,9 @@ endif()
 if(NOT TARGET PhosphorRules::PhosphorRules)
     find_package(PhosphorRules CONFIG REQUIRED)
 endif()
+if(NOT TARGET PhosphorEngineRules::PhosphorEngineRules)
+    find_package(PhosphorEngineRules CONFIG REQUIRED)
+endif()
 if(NOT TARGET PhosphorScreens::PhosphorScreens)
     find_package(PhosphorScreens CONFIG REQUIRED)
 endif()
@@ -530,6 +533,9 @@ target_link_libraries(PhosphorEngineRuntime
         PhosphorProtocol::PhosphorProtocol
         PhosphorRegistry::PhosphorRegistry
         PhosphorRules::PhosphorRules
+        # The rule action vocabulary: a host registers it at its composition
+        # root with the runtime (registerAllActions).
+        PhosphorEngineRules::PhosphorEngineRules
         PhosphorScreens::PhosphorScreens
         PhosphorScrollEngine::PhosphorScrollEngine
         PhosphorShaders::PhosphorShaders

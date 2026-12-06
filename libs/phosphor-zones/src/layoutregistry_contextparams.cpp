@@ -24,6 +24,8 @@
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/WindowQuery.h>
 #include <PhosphorRules/Rule.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionSlots.h>
 
 #include <QJsonValue>
 #include <QSet>
@@ -91,10 +93,13 @@ ContextTilingParams LayoutRegistry::resolveContextTilingParams(const QString& sc
     // none of these slots lets a higher-priority context Exclude drop every
     // tiling-param override below it.
     static const QSet<QString> tilingSlots = {
-        QString(PWR::ActionSlot::MaxWindows),       QString(PWR::ActionSlot::SplitRatio),
-        QString(PWR::ActionSlot::MasterCount),      QString(PWR::ActionSlot::InsertPosition),
-        QString(PWR::ActionSlot::OverflowBehavior), QString(PWR::ActionSlot::DragBehavior),
-        QString(PWR::ActionSlot::AlgorithmParams),
+        QString(PhosphorEngineRules::ActionSlot::MaxWindows),
+        QString(PhosphorEngineRules::ActionSlot::SplitRatio),
+        QString(PhosphorEngineRules::ActionSlot::MasterCount),
+        QString(PhosphorEngineRules::ActionSlot::InsertPosition),
+        QString(PhosphorEngineRules::ActionSlot::OverflowBehavior),
+        QString(PhosphorEngineRules::ActionSlot::DragBehavior),
+        QString(PhosphorEngineRules::ActionSlot::AlgorithmParams),
     };
     const PWR::ActionRegistry& registry = PWR::ActionRegistry::instance();
     // Read off the query the shape was stamped onto above, so the guard and the
@@ -146,7 +151,7 @@ ContextTilingParams LayoutRegistry::resolveContextTilingParams(const QString& sc
         if (!action) {
             return;
         }
-        const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+        const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
         if (!v.isDouble()) {
             return;
         }
@@ -156,49 +161,50 @@ ContextTilingParams LayoutRegistry::resolveContextTilingParams(const QString& sc
         }
         out = static_cast<int>(d);
     };
-    readParamInt(PWR::ActionSlot::MaxWindows, params.maxWindows);
-    readParamInt(PWR::ActionSlot::MasterCount, params.masterCount);
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::SplitRatio))) {
-        if (const QJsonValue v = action->params.value(PWR::ActionParam::Value); v.isDouble()) {
+    readParamInt(PhosphorEngineRules::ActionSlot::MaxWindows, params.maxWindows);
+    readParamInt(PhosphorEngineRules::ActionSlot::MasterCount, params.masterCount);
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::SplitRatio))) {
+        if (const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value); v.isDouble()) {
             params.splitRatio = v.toDouble();
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::InsertPosition))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::InsertPosition))) {
         // Wire token → AutotileInsertPosition int (End 0 / AfterFocused 1 / AsMaster 2),
         // the same value the per-screen config store holds.
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::InsertPositionToken::End) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::InsertPositionToken::End) {
             params.insertPosition = 0;
-        } else if (token == PWR::InsertPositionToken::AfterFocused) {
+        } else if (token == PhosphorEngineRules::InsertPositionToken::AfterFocused) {
             params.insertPosition = 1;
-        } else if (token == PWR::InsertPositionToken::AsMaster) {
+        } else if (token == PhosphorEngineRules::InsertPositionToken::AsMaster) {
             params.insertPosition = 2;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::OverflowBehavior))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::OverflowBehavior))) {
         // Wire token → AutotileOverflowBehavior int (Float 0 / Unlimited 1).
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::OverflowBehaviorToken::Float) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::OverflowBehaviorToken::Float) {
             params.overflowBehavior = 0;
-        } else if (token == PWR::OverflowBehaviorToken::Unlimited) {
+        } else if (token == PhosphorEngineRules::OverflowBehaviorToken::Unlimited) {
             params.overflowBehavior = 1;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::DragBehavior))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::DragBehavior))) {
         // Wire token → AutotileDragBehavior int (Float 0 / Reorder 1).
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::DragBehaviorToken::Float) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::DragBehaviorToken::Float) {
             params.dragBehavior = 0;
-        } else if (token == PWR::DragBehaviorToken::Reorder) {
+        } else if (token == PhosphorEngineRules::DragBehaviorToken::Reorder) {
             params.dragBehavior = 1;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::AlgorithmParams))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::AlgorithmParams))) {
         // Target algorithm token + free-form custom-param blob (mirrors the
         // overlay shader-uniform override). The daemon applies the params only
         // when the target matches the screen's effective algorithm.
-        params.algorithmParamTarget = action->params.value(PWR::ActionParam::Algorithm).toString();
-        params.algorithmParams = action->params.value(PWR::ActionParam::Params).toObject().toVariantMap();
+        params.algorithmParamTarget = action->params.value(PhosphorEngineRules::ActionParam::Algorithm).toString();
+        params.algorithmParams =
+            action->params.value(PhosphorEngineRules::ActionParam::Params).toObject().toVariantMap();
     }
     return params;
 }
@@ -227,45 +233,45 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
     // the first admitted rule carrying an in-scope terminal action (Exclude),
     // so a rule filling none of these slots must never be admitted.
     static const QSet<QString> scrollingSlots = {
-        QString(PWR::ActionSlot::ScrollDefaultColumnWidth),
-        QString(PWR::ActionSlot::CenterFocusedColumn),
-        QString(PWR::ActionSlot::ScrollDefaultColumnDisplay),
-        QString(PWR::ActionSlot::ScrollInsertPosition),
-        QString(PWR::ActionSlot::ScrollDefaultWindowHeight),
-        QString(PWR::ActionSlot::TabIndicatorEnabled),
-        QString(PWR::ActionSlot::TabIndicatorHideWhenSingleTab),
-        QString(PWR::ActionSlot::TabIndicatorPlaceWithinColumn),
-        QString(PWR::ActionSlot::TabIndicatorGap),
-        QString(PWR::ActionSlot::TabIndicatorWidth),
-        QString(PWR::ActionSlot::TabIndicatorGapsBetweenTabs),
-        QString(PWR::ActionSlot::TabIndicatorCornerRadius),
-        QString(PWR::ActionSlot::TabIndicatorActiveColor),
-        QString(PWR::ActionSlot::TabIndicatorInactiveColor),
-        QString(PWR::ActionSlot::TabIndicatorUrgentColor),
-        QString(PWR::ActionSlot::TabIndicatorLength),
-        QString(PWR::ActionSlot::TabIndicatorStyle),
-        QString(PWR::ActionSlot::TabIndicatorPosition),
-        QString(PWR::ActionSlot::TabIndicatorFontFamily),
-        QString(PWR::ActionSlot::TabIndicatorFontWeight),
-        QString(PWR::ActionSlot::TabIndicatorFontItalic),
-        QString(PWR::ActionSlot::TabIndicatorFontUnderline),
-        QString(PWR::ActionSlot::TabIndicatorFontStrikeout),
-        QString(PWR::ActionSlot::DropIndicatorEnabled),
-        QString(PWR::ActionSlot::DropIndicatorColor),
-        QString(PWR::ActionSlot::DropIndicatorBorderColor),
-        QString(PWR::ActionSlot::DropIndicatorBorderWidth),
-        QString(PWR::ActionSlot::DropIndicatorBorderRadius),
-        QString(PWR::ActionSlot::DropIndicatorOpacity),
-        QString(PWR::ActionSlot::ScrollAlwaysCenterSingleColumn),
-        QString(PWR::ActionSlot::ScrollCenterShortColumns),
-        QString(PWR::ActionSlot::ScrollRespectMinimumSize),
-        QString(PWR::ActionSlot::ScrollCropStraddlers),
-        QString(PWR::ActionSlot::ScrollFocusNewWindows),
-        QString(PWR::ActionSlot::ScrollSmartGaps),
-        QString(PWR::ActionSlot::ScrollFocusFollowsMouse),
-        QString(PWR::ActionSlot::ScrollFocusFollowsMouseMaxScroll),
-        QString(PWR::ActionSlot::ScrollStickyWindowHandling),
-        QString(PWR::ActionSlot::ScrollStripAxis),
+        QString(PhosphorEngineRules::ActionSlot::ScrollDefaultColumnWidth),
+        QString(PhosphorEngineRules::ActionSlot::CenterFocusedColumn),
+        QString(PhosphorEngineRules::ActionSlot::ScrollDefaultColumnDisplay),
+        QString(PhosphorEngineRules::ActionSlot::ScrollInsertPosition),
+        QString(PhosphorEngineRules::ActionSlot::ScrollDefaultWindowHeight),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorEnabled),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorHideWhenSingleTab),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorPlaceWithinColumn),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorGap),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorWidth),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorGapsBetweenTabs),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorCornerRadius),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorActiveColor),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorInactiveColor),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorUrgentColor),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorLength),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorStyle),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorPosition),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorFontFamily),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorFontWeight),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorFontItalic),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorFontUnderline),
+        QString(PhosphorEngineRules::ActionSlot::TabIndicatorFontStrikeout),
+        QString(PhosphorEngineRules::ActionSlot::DropIndicatorEnabled),
+        QString(PhosphorEngineRules::ActionSlot::DropIndicatorColor),
+        QString(PhosphorEngineRules::ActionSlot::DropIndicatorBorderColor),
+        QString(PhosphorEngineRules::ActionSlot::DropIndicatorBorderWidth),
+        QString(PhosphorEngineRules::ActionSlot::DropIndicatorBorderRadius),
+        QString(PhosphorEngineRules::ActionSlot::DropIndicatorOpacity),
+        QString(PhosphorEngineRules::ActionSlot::ScrollAlwaysCenterSingleColumn),
+        QString(PhosphorEngineRules::ActionSlot::ScrollCenterShortColumns),
+        QString(PhosphorEngineRules::ActionSlot::ScrollRespectMinimumSize),
+        QString(PhosphorEngineRules::ActionSlot::ScrollCropStraddlers),
+        QString(PhosphorEngineRules::ActionSlot::ScrollFocusNewWindows),
+        QString(PhosphorEngineRules::ActionSlot::ScrollSmartGaps),
+        QString(PhosphorEngineRules::ActionSlot::ScrollFocusFollowsMouse),
+        QString(PhosphorEngineRules::ActionSlot::ScrollFocusFollowsMouseMaxScroll),
+        QString(PhosphorEngineRules::ActionSlot::ScrollStickyWindowHandling),
+        QString(PhosphorEngineRules::ActionSlot::ScrollStripAxis),
     };
     const PWR::ActionRegistry& registry = PWR::ActionRegistry::instance();
     const QSet<PWR::Field> unknownShape = unknownScreenShapeFields(query);
@@ -309,52 +315,52 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
         if (!action) {
             return;
         }
-        const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+        const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
         const double fraction = v.toDouble();
         if (v.isDouble() && fraction >= lo && fraction <= hi) {
             out = fraction;
         }
     };
-    readFraction(PWR::ActionSlot::ScrollDefaultColumnWidth, params.defaultColumnWidth, PWR::MinColumnWidthRatio,
-                 PWR::MaxColumnWidthRatio);
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::CenterFocusedColumn))) {
+    readFraction(PhosphorEngineRules::ActionSlot::ScrollDefaultColumnWidth, params.defaultColumnWidth,
+                 PhosphorEngineRules::MinColumnWidthRatio, PhosphorEngineRules::MaxColumnWidthRatio);
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::CenterFocusedColumn))) {
         // Wire token → the centering int (never 0 / always 1 / on overflow 2), the
         // same value the config store holds.
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::CenterFocusedColumnToken::Never) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::CenterFocusedColumnToken::Never) {
             params.centerFocusedColumn = 0;
-        } else if (token == PWR::CenterFocusedColumnToken::Always) {
+        } else if (token == PhosphorEngineRules::CenterFocusedColumnToken::Always) {
             params.centerFocusedColumn = 1;
-        } else if (token == PWR::CenterFocusedColumnToken::OnOverflow) {
+        } else if (token == PhosphorEngineRules::CenterFocusedColumnToken::OnOverflow) {
             params.centerFocusedColumn = 2;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::ScrollDefaultColumnDisplay))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::ScrollDefaultColumnDisplay))) {
         // Wire token → the column display int (normal 0 / tabbed 1).
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::ColumnDisplayToken::Normal) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::ColumnDisplayToken::Normal) {
             params.defaultColumnDisplay = 0;
-        } else if (token == PWR::ColumnDisplayToken::Tabbed) {
+        } else if (token == PhosphorEngineRules::ColumnDisplayToken::Tabbed) {
             params.defaultColumnDisplay = 1;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::ScrollInsertPosition))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::ScrollInsertPosition))) {
         // Wire token → the ScrollInsertPosition int the engine consumes.
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::ScrollInsertPositionToken::RightOfActive) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::ScrollInsertPositionToken::RightOfActive) {
             params.insertPosition = 0;
-        } else if (token == PWR::ScrollInsertPositionToken::LeftOfActive) {
+        } else if (token == PhosphorEngineRules::ScrollInsertPositionToken::LeftOfActive) {
             params.insertPosition = 1;
-        } else if (token == PWR::ScrollInsertPositionToken::First) {
+        } else if (token == PhosphorEngineRules::ScrollInsertPositionToken::First) {
             params.insertPosition = 2;
-        } else if (token == PWR::ScrollInsertPositionToken::Last) {
+        } else if (token == PhosphorEngineRules::ScrollInsertPositionToken::Last) {
             params.insertPosition = 3;
-        } else if (token == PWR::ScrollInsertPositionToken::IntoActiveColumn) {
+        } else if (token == PhosphorEngineRules::ScrollInsertPositionToken::IntoActiveColumn) {
             params.insertPosition = 4;
         }
     }
-    readFraction(PWR::ActionSlot::ScrollDefaultWindowHeight, params.defaultWindowHeight, PWR::MinColumnWidthRatio,
-                 PWR::MaxColumnWidthRatio);
+    readFraction(PhosphorEngineRules::ActionSlot::ScrollDefaultWindowHeight, params.defaultWindowHeight,
+                 PhosphorEngineRules::MinColumnWidthRatio, PhosphorEngineRules::MaxColumnWidthRatio);
 
     // ── tab indicator (niri's `tab-indicator` layout block) ──
     // Same REJECT AND FALL THROUGH policy as readFraction above: a hand-edited
@@ -368,7 +374,7 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
         if (!action) {
             return;
         }
-        const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+        const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
         if (v.isBool()) {
             out = v.toBool();
         }
@@ -380,7 +386,7 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
         if (!action) {
             return;
         }
-        const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+        const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
         const double d = v.toDouble();
         if (v.isDouble() && d >= lo && d <= hi) {
             out = qRound(d);
@@ -396,7 +402,7 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
         if (!action) {
             return;
         }
-        const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+        const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
         if (v.isString()) {
             out = v.toString();
         }
@@ -406,7 +412,7 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
         if (!action) {
             return;
         }
-        const QJsonValue v = action->params.value(PWR::ActionParam::Value);
+        const QJsonValue v = action->params.value(PhosphorEngineRules::ActionParam::Value);
         // Hex shapes only, matching the descriptors' hasHexColor exactly.
         // This helper passes the string through verbatim to a QML `color`
         // property, so a store that bypassed the loader's validation must not
@@ -419,64 +425,65 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
         }
     };
 
-    readBool(PWR::ActionSlot::TabIndicatorEnabled, params.tabIndicatorEnabled);
-    readBool(PWR::ActionSlot::TabIndicatorHideWhenSingleTab, params.tabIndicatorHideWhenSingleTab);
-    readBool(PWR::ActionSlot::TabIndicatorPlaceWithinColumn, params.tabIndicatorPlaceWithinColumn);
-    readInt(PWR::ActionSlot::TabIndicatorGap, params.tabIndicatorGap, PWR::MinTabIndicatorGap, PWR::MaxTabIndicatorGap);
-    readInt(PWR::ActionSlot::TabIndicatorWidth, params.tabIndicatorWidth, PWR::MinTabIndicatorWidth,
-            PWR::MaxTabIndicatorWidth);
-    readInt(PWR::ActionSlot::TabIndicatorGapsBetweenTabs, params.tabIndicatorGapsBetweenTabs, 0,
-            PWR::MaxTabIndicatorGap);
-    readInt(PWR::ActionSlot::TabIndicatorCornerRadius, params.tabIndicatorCornerRadius,
-            PWR::TabIndicatorCornerRadiusPill, PWR::MaxTabIndicatorCornerRadius);
-    readColor(PWR::ActionSlot::TabIndicatorActiveColor, params.tabIndicatorActiveColor);
-    readColor(PWR::ActionSlot::TabIndicatorInactiveColor, params.tabIndicatorInactiveColor);
-    readColor(PWR::ActionSlot::TabIndicatorUrgentColor, params.tabIndicatorUrgentColor);
+    readBool(PhosphorEngineRules::ActionSlot::TabIndicatorEnabled, params.tabIndicatorEnabled);
+    readBool(PhosphorEngineRules::ActionSlot::TabIndicatorHideWhenSingleTab, params.tabIndicatorHideWhenSingleTab);
+    readBool(PhosphorEngineRules::ActionSlot::TabIndicatorPlaceWithinColumn, params.tabIndicatorPlaceWithinColumn);
+    readInt(PhosphorEngineRules::ActionSlot::TabIndicatorGap, params.tabIndicatorGap,
+            PhosphorEngineRules::MinTabIndicatorGap, PhosphorEngineRules::MaxTabIndicatorGap);
+    readInt(PhosphorEngineRules::ActionSlot::TabIndicatorWidth, params.tabIndicatorWidth,
+            PhosphorEngineRules::MinTabIndicatorWidth, PhosphorEngineRules::MaxTabIndicatorWidth);
+    readInt(PhosphorEngineRules::ActionSlot::TabIndicatorGapsBetweenTabs, params.tabIndicatorGapsBetweenTabs, 0,
+            PhosphorEngineRules::MaxTabIndicatorGap);
+    readInt(PhosphorEngineRules::ActionSlot::TabIndicatorCornerRadius, params.tabIndicatorCornerRadius,
+            PhosphorEngineRules::TabIndicatorCornerRadiusPill, PhosphorEngineRules::MaxTabIndicatorCornerRadius);
+    readColor(PhosphorEngineRules::ActionSlot::TabIndicatorActiveColor, params.tabIndicatorActiveColor);
+    readColor(PhosphorEngineRules::ActionSlot::TabIndicatorInactiveColor, params.tabIndicatorInactiveColor);
+    readColor(PhosphorEngineRules::ActionSlot::TabIndicatorUrgentColor, params.tabIndicatorUrgentColor);
     // The label font. No size slot to read: the painter fits the label to the
     // pill thickness, so there is nothing for a size to change.
-    readString(PWR::ActionSlot::TabIndicatorFontFamily, params.tabIndicatorFontFamily);
-    readInt(PWR::ActionSlot::TabIndicatorFontWeight, params.tabIndicatorFontWeight, PWR::MinTabIndicatorFontWeight,
-            PWR::MaxTabIndicatorFontWeight);
-    readBool(PWR::ActionSlot::TabIndicatorFontItalic, params.tabIndicatorFontItalic);
-    readBool(PWR::ActionSlot::TabIndicatorFontUnderline, params.tabIndicatorFontUnderline);
-    readBool(PWR::ActionSlot::TabIndicatorFontStrikeout, params.tabIndicatorFontStrikeout);
+    readString(PhosphorEngineRules::ActionSlot::TabIndicatorFontFamily, params.tabIndicatorFontFamily);
+    readInt(PhosphorEngineRules::ActionSlot::TabIndicatorFontWeight, params.tabIndicatorFontWeight,
+            PhosphorEngineRules::MinTabIndicatorFontWeight, PhosphorEngineRules::MaxTabIndicatorFontWeight);
+    readBool(PhosphorEngineRules::ActionSlot::TabIndicatorFontItalic, params.tabIndicatorFontItalic);
+    readBool(PhosphorEngineRules::ActionSlot::TabIndicatorFontUnderline, params.tabIndicatorFontUnderline);
+    readBool(PhosphorEngineRules::ActionSlot::TabIndicatorFontStrikeout, params.tabIndicatorFontStrikeout);
 
     // Drop indicator. Same per-property cascade as the tab indicator above, so
     // a theme rule can set the colours while a separate rule turns it off.
-    readBool(PWR::ActionSlot::DropIndicatorEnabled, params.dropIndicatorEnabled);
-    readColor(PWR::ActionSlot::DropIndicatorColor, params.dropIndicatorColor);
-    readColor(PWR::ActionSlot::DropIndicatorBorderColor, params.dropIndicatorBorderColor);
-    readInt(PWR::ActionSlot::DropIndicatorBorderWidth, params.dropIndicatorBorderWidth,
-            PWR::MinDropIndicatorBorderWidth, PWR::MaxDropIndicatorBorderWidth);
-    readInt(PWR::ActionSlot::DropIndicatorBorderRadius, params.dropIndicatorBorderRadius,
-            PWR::MinDropIndicatorBorderRadius, PWR::MaxDropIndicatorBorderRadius);
+    readBool(PhosphorEngineRules::ActionSlot::DropIndicatorEnabled, params.dropIndicatorEnabled);
+    readColor(PhosphorEngineRules::ActionSlot::DropIndicatorColor, params.dropIndicatorColor);
+    readColor(PhosphorEngineRules::ActionSlot::DropIndicatorBorderColor, params.dropIndicatorBorderColor);
+    readInt(PhosphorEngineRules::ActionSlot::DropIndicatorBorderWidth, params.dropIndicatorBorderWidth,
+            PhosphorEngineRules::MinDropIndicatorBorderWidth, PhosphorEngineRules::MaxDropIndicatorBorderWidth);
+    readInt(PhosphorEngineRules::ActionSlot::DropIndicatorBorderRadius, params.dropIndicatorBorderRadius,
+            PhosphorEngineRules::MinDropIndicatorBorderRadius, PhosphorEngineRules::MaxDropIndicatorBorderRadius);
     // Fractions, not ints, so they go through readFraction with their own
     // descriptors' bounds — the same pair the validator checks, so a
     // hand-edited rule cannot smuggle an out-of-range value past the authoring
     // UI.
-    readFraction(PWR::ActionSlot::DropIndicatorOpacity, params.dropIndicatorOpacity, PWR::MinDropIndicatorOpacity,
-                 PWR::MaxDropIndicatorOpacity);
-    readFraction(PWR::ActionSlot::TabIndicatorLength, params.tabIndicatorLength, PWR::MinTabIndicatorLengthRatio,
-                 PWR::MaxTabIndicatorLengthRatio);
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::TabIndicatorStyle))) {
+    readFraction(PhosphorEngineRules::ActionSlot::DropIndicatorOpacity, params.dropIndicatorOpacity,
+                 PhosphorEngineRules::MinDropIndicatorOpacity, PhosphorEngineRules::MaxDropIndicatorOpacity);
+    readFraction(PhosphorEngineRules::ActionSlot::TabIndicatorLength, params.tabIndicatorLength,
+                 PhosphorEngineRules::MinTabIndicatorLengthRatio, PhosphorEngineRules::MaxTabIndicatorLengthRatio);
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::TabIndicatorStyle))) {
         // Wire token → the style int (chips 0 / bar 1).
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::TabIndicatorStyleToken::Chips) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::TabIndicatorStyleToken::Chips) {
             params.tabIndicatorStyle = 0;
-        } else if (token == PWR::TabIndicatorStyleToken::Bar) {
+        } else if (token == PhosphorEngineRules::TabIndicatorStyleToken::Bar) {
             params.tabIndicatorStyle = 1;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::TabIndicatorPosition))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::TabIndicatorPosition))) {
         // Wire token → TabIndicatorPosition (left 0 / right 1 / top 2 / bottom 3).
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::TabIndicatorPositionToken::Left) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::TabIndicatorPositionToken::Left) {
             params.tabIndicatorPosition = 0;
-        } else if (token == PWR::TabIndicatorPositionToken::Right) {
+        } else if (token == PhosphorEngineRules::TabIndicatorPositionToken::Right) {
             params.tabIndicatorPosition = 1;
-        } else if (token == PWR::TabIndicatorPositionToken::Top) {
+        } else if (token == PhosphorEngineRules::TabIndicatorPositionToken::Top) {
             params.tabIndicatorPosition = 2;
-        } else if (token == PWR::TabIndicatorPositionToken::Bottom) {
+        } else if (token == PhosphorEngineRules::TabIndicatorPositionToken::Bottom) {
             params.tabIndicatorPosition = 3;
         }
     }
@@ -486,37 +493,38 @@ ContextScrollingParams LayoutRegistry::resolveContextScrollingParams(const QStri
     // hand-edited non-bool leaves the field unset and the engine keeps its
     // configured value, rather than coercing to false and silently disabling
     // a behaviour the user never turned off.
-    readBool(PWR::ActionSlot::ScrollAlwaysCenterSingleColumn, params.alwaysCenterSingleColumn);
-    readBool(PWR::ActionSlot::ScrollCenterShortColumns, params.centerShortColumns);
-    readBool(PWR::ActionSlot::ScrollRespectMinimumSize, params.respectMinimumSize);
-    readBool(PWR::ActionSlot::ScrollCropStraddlers, params.cropStraddlers);
-    readBool(PWR::ActionSlot::ScrollFocusNewWindows, params.focusNewWindows);
-    readBool(PWR::ActionSlot::ScrollSmartGaps, params.smartGaps);
-    readBool(PWR::ActionSlot::ScrollFocusFollowsMouse, params.focusFollowsMouse);
-    readFraction(PWR::ActionSlot::ScrollFocusFollowsMouseMaxScroll, params.focusFollowsMouseMaxScroll,
-                 PWR::MinFocusFollowsMouseMaxScrollRatio, PWR::MaxFocusFollowsMouseMaxScrollRatio);
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::ScrollStickyWindowHandling))) {
+    readBool(PhosphorEngineRules::ActionSlot::ScrollAlwaysCenterSingleColumn, params.alwaysCenterSingleColumn);
+    readBool(PhosphorEngineRules::ActionSlot::ScrollCenterShortColumns, params.centerShortColumns);
+    readBool(PhosphorEngineRules::ActionSlot::ScrollRespectMinimumSize, params.respectMinimumSize);
+    readBool(PhosphorEngineRules::ActionSlot::ScrollCropStraddlers, params.cropStraddlers);
+    readBool(PhosphorEngineRules::ActionSlot::ScrollFocusNewWindows, params.focusNewWindows);
+    readBool(PhosphorEngineRules::ActionSlot::ScrollSmartGaps, params.smartGaps);
+    readBool(PhosphorEngineRules::ActionSlot::ScrollFocusFollowsMouse, params.focusFollowsMouse);
+    readFraction(PhosphorEngineRules::ActionSlot::ScrollFocusFollowsMouseMaxScroll, params.focusFollowsMouseMaxScroll,
+                 PhosphorEngineRules::MinFocusFollowsMouseMaxScrollRatio,
+                 PhosphorEngineRules::MaxFocusFollowsMouseMaxScrollRatio);
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::ScrollStickyWindowHandling))) {
         // Wire token → the StickyWindowHandling int the config store holds
         // (treatAsNormal 0 / restoreOnly 1 / ignoreAll 2).
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::StickyWindowHandlingToken::TreatAsNormal) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::StickyWindowHandlingToken::TreatAsNormal) {
             params.stickyWindowHandling = 0;
-        } else if (token == PWR::StickyWindowHandlingToken::RestoreOnly) {
+        } else if (token == PhosphorEngineRules::StickyWindowHandlingToken::RestoreOnly) {
             params.stickyWindowHandling = 1;
-        } else if (token == PWR::StickyWindowHandlingToken::IgnoreAll) {
+        } else if (token == PhosphorEngineRules::StickyWindowHandlingToken::IgnoreAll) {
             params.stickyWindowHandling = 2;
         }
     }
-    if (const auto action = resolved.slot(QString(PWR::ActionSlot::ScrollStripAxis))) {
+    if (const auto action = resolved.slot(QString(PhosphorEngineRules::ActionSlot::ScrollStripAxis))) {
         // Wire token → the Scrolling.StripAxis config int (auto 0 /
         // horizontal 1 / vertical 2). Same closed-vocabulary fall-through as
         // its neighbours: an unrecognized token leaves the field unset.
-        const QString token = action->params.value(PWR::ActionParam::Value).toString();
-        if (token == PWR::StripAxisToken::Auto) {
+        const QString token = action->params.value(PhosphorEngineRules::ActionParam::Value).toString();
+        if (token == PhosphorEngineRules::StripAxisToken::Auto) {
             params.stripAxis = 0;
-        } else if (token == PWR::StripAxisToken::Horizontal) {
+        } else if (token == PhosphorEngineRules::StripAxisToken::Horizontal) {
             params.stripAxis = 1;
-        } else if (token == PWR::StripAxisToken::Vertical) {
+        } else if (token == PhosphorEngineRules::StripAxisToken::Vertical) {
             params.stripAxis = 2;
         }
     }

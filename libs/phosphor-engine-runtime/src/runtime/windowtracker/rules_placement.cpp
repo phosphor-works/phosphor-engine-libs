@@ -35,6 +35,8 @@
 #include <PhosphorRules/RuleEvaluator.h>
 #include <PhosphorRules/RuleStore.h>
 #include <PhosphorRules/WindowQuery.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionSlots.h>
 
 #include <QJsonArray>
 
@@ -67,7 +69,7 @@ struct PlacementTargets
 PlacementTargets placementTargetsOf(const PhosphorRules::RuleAction& action)
 {
     PlacementTargets targets;
-    const QJsonArray ordinals = action.params.value(QString(PhosphorRules::ActionParam::Zones)).toArray();
+    const QJsonArray ordinals = action.params.value(QString(PhosphorEngineRules::ActionParam::Zones)).toArray();
     targets.ordinals.reserve(ordinals.size());
     for (const QJsonValue& v : ordinals) {
         if (!v.isDouble()) {
@@ -77,18 +79,18 @@ PlacementTargets placementTargetsOf(const PhosphorRules::RuleAction& action)
         // below rejects — the same verdict the load validator's integrality
         // check gives.
         const int n = v.toInt(0);
-        if (n >= 1 && n <= PhosphorRules::MaxZoneOrdinal) {
+        if (n >= 1 && n <= PhosphorEngineRules::MaxZoneOrdinal) {
             targets.ordinals.append(n);
         }
     }
-    const QJsonArray names = action.params.value(QString(PhosphorRules::ActionParam::ZoneNames)).toArray();
+    const QJsonArray names = action.params.value(QString(PhosphorEngineRules::ActionParam::ZoneNames)).toArray();
     targets.names.reserve(names.size());
     for (const QJsonValue& v : names) {
         if (!v.isString()) {
             continue;
         }
         const QString name = v.toString().trimmed();
-        if (!name.isEmpty() && name.size() <= PhosphorRules::MaxZoneNameLength) {
+        if (!name.isEmpty() && name.size() <= PhosphorEngineRules::MaxZoneNameLength) {
             targets.names.append(name);
         }
     }
@@ -113,7 +115,7 @@ PlacementTargets placementTargetsOf(const PhosphorRules::RuleAction& action)
 /// layout-agnostic by contract, so ownership follows the rule, not the layout.
 bool hasValidPlacementTarget(const PhosphorRules::ResolvedActions& resolved)
 {
-    const auto placement = resolved.slot(QString(PhosphorRules::ActionSlot::Placement));
+    const auto placement = resolved.slot(QString(PhosphorEngineRules::ActionSlot::Placement));
     return placement && placementTargetsOf(*placement).any();
 }
 
@@ -216,13 +218,13 @@ PhosphorSnapEngine::PlacementDirective WindowTracker::placementZonesByRule(const
         // screen-id form the picker and the runtime both use; the snap engine
         // declines the route if the target is not currently a snapping-mode
         // screen, so an absent / autotile / disabled target is safe here.
-        if (const auto route = resolved.slot(QString(PhosphorRules::ActionSlot::RouteScreen))) {
+        if (const auto route = resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteScreen))) {
             // Trimmed at the read site: the loader validates the TRIMMED
             // string but stores the param verbatim, and
             // ScreenIdentity::screensMatch does no trimming of its own, so a
             // padded id passes validation and then matches no monitor at all.
             directive.targetScreenId =
-                route->params.value(QString(PhosphorRules::ActionParam::TargetScreenId)).toString().trimmed();
+                route->params.value(QString(PhosphorEngineRules::ActionParam::TargetScreenId)).toString().trimmed();
         }
         // RouteToDesktop target (optional): when set, the zones resolve on
         // this desktop's layout and the snap commits in this desktop's
@@ -230,8 +232,8 @@ PhosphorSnapEngine::PlacementDirective WindowTracker::placementZonesByRule(const
         // window in the right zone of the destination desktop. The desktop
         // MOVE itself is emitted separately by the routing pass
         // (emitOpenRoutingIfMatched); this only steers the snap placement.
-        if (const auto route = resolved.slot(QString(PhosphorRules::ActionSlot::RouteDesktop))) {
-            const int desktop = route->params.value(QString(PhosphorRules::ActionParam::TargetDesktop)).toInt(0);
+        if (const auto route = resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop))) {
+            const int desktop = route->params.value(QString(PhosphorEngineRules::ActionParam::TargetDesktop)).toInt(0);
             if (desktop >= 1) {
                 directive.targetDesktop = desktop;
             }
@@ -239,7 +241,7 @@ PhosphorSnapEngine::PlacementDirective WindowTracker::placementZonesByRule(const
     }
 
     const std::optional<PhosphorRules::RuleAction> action =
-        resolved.slot(QString(PhosphorRules::ActionSlot::Placement));
+        resolved.slot(QString(PhosphorEngineRules::ActionSlot::Placement));
     if (!action) {
         // No SnapToZone: return the (possibly route-only) directive. With no
         // targets the snap engine treats it as "nothing to snap", so a
@@ -291,16 +293,20 @@ WindowTracker::OpenRouteVerdict WindowTracker::routeOpenByRules(const PhosphorRu
     // against the live declarations; an undeclared one answers 0 and the
     // positional route below still applies.
     const std::optional<PhosphorRules::RuleAction> workspaceRoute =
-        resolved.slot(QString(PhosphorRules::ActionSlot::RouteWorkspace));
+        resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteWorkspace));
     if (workspaceRoute && m_workspaceRouteResolver) {
         // Both trimmed at the read site: the loader validates the trimmed
         // strings but stores them verbatim, and the declarations hold their
         // names trimmed, so a padded param would match no workspace and fall
         // through to the positional route.
         const QString entryId =
-            workspaceRoute->params.value(QString(PhosphorRules::ActionParam::TargetWorkspaceId)).toString().trimmed();
+            workspaceRoute->params.value(QString(PhosphorEngineRules::ActionParam::TargetWorkspaceId))
+                .toString()
+                .trimmed();
         const QString name =
-            workspaceRoute->params.value(QString(PhosphorRules::ActionParam::TargetWorkspaceName)).toString().trimmed();
+            workspaceRoute->params.value(QString(PhosphorEngineRules::ActionParam::TargetWorkspaceName))
+                .toString()
+                .trimmed();
         if (!entryId.isEmpty() || !name.isEmpty()) {
             QString ownerScreen;
             // moveOutput is always true: a declared workspace decides the
@@ -347,7 +353,7 @@ WindowTracker::OpenRouteVerdict WindowTracker::routeOpenByRules(const PhosphorRu
     }
 
     const std::optional<PhosphorRules::RuleAction> route =
-        resolved.slot(QString(PhosphorRules::ActionSlot::RouteDesktop));
+        resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop));
     if (!route) {
         return verdict;
     }
@@ -357,7 +363,7 @@ WindowTracker::OpenRouteVerdict WindowTracker::routeOpenByRules(const PhosphorRu
     //
     // The read is deliberately defensive even though stored rules cannot reach
     // the else. Both routes into the store validate this parameter against the
-    // RouteToDesktop descriptor (ruleaction_builtins_engine.cpp), which requires
+    // RouteToDesktop descriptor (phosphor-engine-rules descriptors_engine.cpp), which requires
     // an integral double in [1, MaxVirtualDesktopOrdinal], both ends included:
     // addRule goes through Rule::isValid -> ActionRegistry::validate, and a
     // hand-edited rules.json goes through RuleAction::fromJson, which drops the
@@ -368,7 +374,7 @@ WindowTracker::OpenRouteVerdict WindowTracker::routeOpenByRules(const PhosphorRu
     // re-guards the target against the LIVE desktop list before moving anything,
     // which is the only bound that is authoritative at that moment.
     verdict.matched = true;
-    const int desktop = route->params.value(QString(PhosphorRules::ActionParam::TargetDesktop)).toInt(0);
+    const int desktop = route->params.value(QString(PhosphorEngineRules::ActionParam::TargetDesktop)).toInt(0);
     if (desktop >= 1) {
         qCInfo(lcDbusWindow) << "open-routing: routing" << windowId << "to virtual desktop" << desktop;
         Q_EMIT windowDesktopMoveRequested(windowId, desktop);
@@ -571,7 +577,7 @@ bool WindowTracker::applyOpenScreenRouting(const QString& windowId, const QStrin
         return true;
     }
     const std::optional<PhosphorRules::RuleAction> route =
-        resolved.slot(QString(PhosphorRules::ActionSlot::RouteScreen));
+        resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteScreen));
     if (!route) {
         // No route. A placement directive with at least one valid target still
         // means the rule system owns this window's target, whether or not the
@@ -580,7 +586,7 @@ bool WindowTracker::applyOpenScreenRouting(const QString& windowId, const QStrin
         return hasValidPlacementTarget(resolved);
     }
     const QString target =
-        route->params.value(QString(PhosphorRules::ActionParam::TargetScreenId)).toString().trimmed();
+        route->params.value(QString(PhosphorEngineRules::ActionParam::TargetScreenId)).toString().trimmed();
     if (target.isEmpty()) {
         return false;
     }
@@ -698,8 +704,9 @@ bool WindowTracker::applyOpenScreenRouting(const QString& windowId, const QStrin
         // by.
         int routedDesktop = openRoute.desktop;
         if (!m_openRoutes.contains(shadowWindowId(windowId))) {
-            if (const auto desktopRoute = resolved.slot(QString(PhosphorRules::ActionSlot::RouteDesktop))) {
-                routedDesktop = desktopRoute->params.value(QString(PhosphorRules::ActionParam::TargetDesktop)).toInt(0);
+            if (const auto desktopRoute = resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteDesktop))) {
+                routedDesktop =
+                    desktopRoute->params.value(QString(PhosphorEngineRules::ActionParam::TargetDesktop)).toInt(0);
             }
         }
         const bool offView = routedDesktop >= 1 && routedDesktop != currentDesktopForScreen(landed);
@@ -805,11 +812,11 @@ QString WindowTracker::applyOpenRoutingForTiling(const QString& windowId, const 
         destDesktop = routed.desktop;
     } else {
         const std::optional<PhosphorRules::RuleAction> route =
-            resolved.slot(QString(PhosphorRules::ActionSlot::RouteScreen));
+            resolved.slot(QString(PhosphorEngineRules::ActionSlot::RouteScreen));
         if (!route) {
             return QString();
         }
-        target = route->params.value(QString(PhosphorRules::ActionParam::TargetScreenId)).toString().trimmed();
+        target = route->params.value(QString(PhosphorEngineRules::ActionParam::TargetScreenId)).toString().trimmed();
         if (target.isEmpty()) {
             return QString();
         }

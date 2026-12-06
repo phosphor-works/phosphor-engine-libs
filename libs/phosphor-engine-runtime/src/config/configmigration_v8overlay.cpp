@@ -7,8 +7,8 @@
 #include <PhosphorEngineRuntime/ConfigMigrationUtil.h>
 
 #include <PhosphorConfig/JsonBackend.h>
-#include <PhosphorRules/ActionParams.h>
-#include <PhosphorRules/ActionTypes.h>
+#include <PhosphorEngineRules/ActionParams.h>
+#include <PhosphorEngineRules/ActionTypes.h>
 #include <PhosphorRules/Rule.h>
 #include <PhosphorRules/RuleAction.h>
 #include <PhosphorRules/RuleSet.h>
@@ -132,11 +132,11 @@ bool relocateOverlayShaderRulesToNodes(const QString& jsonPath)
         for (PhosphorRules::Rule rule : rules) {
             bool ruleChanged = false;
             for (PhosphorRules::RuleAction& action : rule.actions) {
-                if (action.type != PhosphorRules::ActionType::OverrideOverlayShader
-                    || action.params.contains(PhosphorRules::ActionParam::LayoutId)) {
+                if (action.type != PhosphorEngineRules::ActionType::OverrideOverlayShader
+                    || action.params.contains(PhosphorEngineRules::ActionParam::LayoutId)) {
                     continue;
                 }
-                action.params.insert(QString(PhosphorRules::ActionParam::LayoutId), QString());
+                action.params.insert(QString(PhosphorEngineRules::ActionParam::LayoutId), QString());
                 ruleChanged = true;
             }
             if (ruleChanged && ruleSet.updateRule(rule)) {

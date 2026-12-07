@@ -11,7 +11,12 @@
 #include <PhosphorZones/LayoutRegistry.h>
 
 #include "layoutregistry_rulehelpers_p.h"
+
+#include <PhosphorRules/MatchExpression.h>
+#include <PhosphorRules/Rule.h>
 #include "zoneslogging.h"
+
+#include <utility>
 
 namespace PhosphorZones {
 
@@ -169,6 +174,64 @@ QSet<QPair<QString, int>> LayoutRegistry::dropSessionAssignmentsNaming(const QSt
         }
     }
     return affected;
+}
+
+AssignmentEntry LayoutRegistry::assignmentWriteSeed(const QString& screenId, int virtualDesktop,
+                                                    const QString& activity) const
+{
+    return seedEntryForWrite(screenId, virtualDesktop, activity);
+}
+
+QHash<QUuid, PhosphorRules::Rule> LayoutRegistry::assignmentRulesById() const
+{
+    QHash<QUuid, PhosphorRules::Rule> rules;
+    for (const PhosphorRules::Rule& rule : m_ruleStore->ruleSet().rules()) {
+        if (rule.match.isContextOnly() && hasAnyAssignmentSlotAction(rule)) {
+            rules.insert(rule.id, rule);
+        }
+    }
+    return rules;
+}
+
+void LayoutRegistry::onRulesChangedForSession()
+{
+    QHash<QUuid, PhosphorRules::Rule> current = assignmentRulesById();
+    const QHash<QUuid, PhosphorRules::Rule> previous = std::exchange(m_assignmentRuleSnapshot, current);
+    // The registry's own writes keep the session layer as their callers
+    // decided: a saved assignment already dropped what covers it, and a
+    // delete or an autotile flip treats the session entries itself.
+    if (m_ownRuleWriteDepth > 0 || m_sessionAssignments.isEmpty()) {
+        return;
+    }
+    QList<PhosphorRules::Rule> changed;
+    for (auto it = current.constBegin(); it != current.constEnd(); ++it) {
+        const auto before = previous.constFind(it.key());
+        if (before == previous.constEnd() || !(before.value() == it.value())) {
+            changed.append(it.value());
+        }
+    }
+    for (auto it = previous.constBegin(); it != previous.constEnd(); ++it) {
+        if (!current.contains(it.key())) {
+            changed.append(it.value());
+        }
+    }
+    QSet<QPair<QString, int>> affected;
+    for (const PhosphorRules::Rule& rule : std::as_const(changed)) {
+        // A rule with no screen pin covers no session key: every key names
+        // a screen.
+        const ContextDims dims = decodeDims(rule.match);
+        if (dims.screenId.isEmpty()) {
+            continue;
+        }
+        const qsizetype before = m_sessionAssignments.size();
+        dropSessionAssignmentsCovering(dims.screenId, dims.virtualDesktop, dims.activity);
+        if (m_sessionAssignments.size() != before) {
+            affected.insert(qMakePair(dims.screenId, dims.virtualDesktop));
+        }
+    }
+    for (const auto& [sid, desk] : std::as_const(affected)) {
+        emitLayoutAssigned(sid, desk, assignmentIdForScreen(sid, desk, m_currentActivity));
+    }
 }
 
 QSet<QPair<QString, int>>

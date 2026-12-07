@@ -253,6 +253,78 @@ private Q_SLOTS:
         QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_first);
     }
 
+    void directEntryInScope_isSessionOnly()
+    {
+        // The mode toggle seeds from assignmentWriteSeed and writes through
+        // setAssignmentEntryDirect inside a layout switch.
+        {
+            const LayoutRegistry::LayoutSwitchScope layoutSwitch(m_registry.get());
+            AssignmentEntry entry = m_registry->assignmentWriteSeed(Screen, Desktop, QString());
+            QCOMPARE(entry.snappingLayout, idOf(m_first));
+            entry.mode = AssignmentEntry::Autotile;
+            entry.tilingAlgorithm = QStringLiteral("columns");
+            m_registry->setAssignmentEntryDirect(Screen, Desktop, QString(), entry);
+        }
+        QCOMPARE(m_registry->modeForScreen(Screen, Desktop, QString()), AssignmentEntry::Autotile);
+        QCOMPARE(m_registry->exactContextEntry(Screen, Desktop, QString()).mode, AssignmentEntry::Snapping);
+        {
+            // The next toggle starts from the session entry, not the saved one.
+            const LayoutRegistry::LayoutSwitchScope layoutSwitch(m_registry.get());
+            QCOMPARE(m_registry->assignmentWriteSeed(Screen, Desktop, QString()).mode, AssignmentEntry::Autotile);
+        }
+        // Outside a layout switch the seed is the saved entry.
+        QCOMPARE(m_registry->assignmentWriteSeed(Screen, Desktop, QString()).mode, AssignmentEntry::Snapping);
+        QCOMPARE(savedLayoutAfterRestart(), idOf(m_first));
+    }
+
+    void outsideRuleEdit_dropsCoveredSessionSwitch()
+    {
+        m_registry->cycleToNextLayout(Screen);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+
+        // Another process (the settings app's rules editor) saves an
+        // assignment rule for the same tuple, and this store reloads it.
+        {
+            PhosphorRules::RuleStore other(rulesPath());
+            LayoutRegistry writer(&other, QStringLiteral("phosphor-zones-test/layouts"));
+            AssignmentEntry entry;
+            entry.mode = AssignmentEntry::Snapping;
+            entry.snappingLayout = idOf(m_first);
+            entry.tilingAlgorithm = QStringLiteral("columns");
+            writer.setAssignmentEntryDirect(Screen, Desktop, QString(), entry);
+        }
+        m_store->load();
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_first);
+    }
+
+    void outsideRuleEditOfAnotherScreen_keepsSessionSwitch()
+    {
+        m_registry->cycleToNextLayout(Screen);
+        {
+            PhosphorRules::RuleStore other(rulesPath());
+            LayoutRegistry writer(&other, QStringLiteral("phosphor-zones-test/layouts"));
+            writer.assignLayoutById(QStringLiteral("screen-b"), Desktop, QString(), idOf(m_first));
+        }
+        m_store->load();
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 1);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+    }
+
+    void ownRuleRewrite_keepsSessionSwitch()
+    {
+        // Deleting the saved layout rewrites the saved rule of the tuple. That
+        // is the registry's own write, so the session switch to another
+        // layout stays.
+        m_registry->cycleToNextLayout(Screen);
+        QVERIFY(m_registry->purgeLayoutIdFromAssignments(idOf(m_first)));
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 1);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+    }
+
     void autotileDisable_flipsSessionSwitch()
     {
         {

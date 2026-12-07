@@ -199,6 +199,10 @@ void EngineRuntime::toggleScreenMode(const QString& screenId, bool snappingAutot
     if (!m_unifiedLayoutController || !m_layoutManager) {
         return;
     }
+    // The mode toggle is a layout switch: with "This session only" its
+    // writes stay in the session layer. Every write below, through
+    // applyLayoutById or setAssignmentEntryDirect, runs inside this scope.
+    const PhosphorZones::LayoutRegistry::LayoutSwitchScope layoutSwitch(m_layoutManager.get());
     // Feature gate happens below, after the current mode is known,
     // so we can check the flag for the TARGET mode (not just autotile).
     int desktop = currentDesktopForScreen(screenId);
@@ -337,7 +341,7 @@ void EngineRuntime::toggleScreenMode(const QString& screenId, bool snappingAutot
             // scrolling arms below, seeded so the sibling slots survive.
             // Silent on purpose — the None-pick posture — but the surfaces
             // the apply signals normally refresh still need their nudges.
-            PhosphorZones::AssignmentEntry entry = m_layoutManager->exactContextEntry(screenId, desktop, activity);
+            PhosphorZones::AssignmentEntry entry = m_layoutManager->assignmentWriteSeed(screenId, desktop, activity);
             entry.mode = Mode::Snapping;
             entry.snappingLayout = QString(PhosphorZones::NoSnappingLayout);
             // Re-resolve the sibling slot with the same empty-activity
@@ -427,7 +431,7 @@ void EngineRuntime::toggleScreenMode(const QString& screenId, bool snappingAutot
             // Silent (the None-pick posture): unlike the suppressed bare arm
             // below, this state is a choice the user made, whether per
             // context or globally, not a prompt to assign something.
-            PhosphorZones::AssignmentEntry entry = m_layoutManager->exactContextEntry(screenId, desktop, activity);
+            PhosphorZones::AssignmentEntry entry = m_layoutManager->assignmentWriteSeed(screenId, desktop, activity);
             entry.mode = PhosphorZones::AssignmentEntry::Autotile;
             entry.tilingAlgorithm = QString(PhosphorZones::NoTilingAlgorithm);
             // Sibling-slot widening, mirroring the scrolling arm (and the
@@ -489,7 +493,7 @@ void EngineRuntime::toggleScreenMode(const QString& screenId, bool snappingAutot
             // LayoutService::setAssignmentEntry uses. The entry stays "bare"
             // regardless — this arm is only reached when the resolved algorithm
             // is empty, so the seeded tilingAlgorithm is empty too.
-            PhosphorZones::AssignmentEntry entry = m_layoutManager->exactContextEntry(screenId, desktop, activity);
+            PhosphorZones::AssignmentEntry entry = m_layoutManager->assignmentWriteSeed(screenId, desktop, activity);
             entry.mode = PhosphorZones::AssignmentEntry::Autotile;
             m_layoutManager->setAssignmentEntryDirect(screenId, desktop, activity, entry);
             // No layoutApplied/autotileApplied signal fires for a direct
@@ -532,7 +536,7 @@ void EngineRuntime::toggleScreenMode(const QString& screenId, bool snappingAutot
         // consumes it. Same seeding shape LayoutService::setAssignmentEntry
         // uses. The two sibling slots below are still re-resolved because their
         // resolvers widen past the exact context (empty-activity fallback).
-        PhosphorZones::AssignmentEntry entry = m_layoutManager->exactContextEntry(screenId, desktop, activity);
+        PhosphorZones::AssignmentEntry entry = m_layoutManager->assignmentWriteSeed(screenId, desktop, activity);
         entry.mode = Mode::Scrolling;
         entry.snappingLayout = m_layoutManager->snappingLayoutForScreen(screenId, desktop, activity);
         if (entry.snappingLayout.isEmpty() && !activity.isEmpty()) {

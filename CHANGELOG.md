@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- phosphor-zones: `LayoutRegistry::assignmentWriteSeed()`, the entry a read-modify-write of one tuple starts from,
+  so that it keeps the session entry inside a layout switch. `setAssignmentEntryDirect()` follows the session-only
+  setting inside a `LayoutSwitchScope`. An outside edit of an assignment rule (the rules editor, a reload of the rule
+  file) drops the session entries that the changed rule covers. phosphor-engine-runtime opens a `LayoutSwitchScope`
+  around the mode toggle and the zone selector drop, so they follow the `SessionOnlyLayoutSwitches` setting too.
 - phosphor-zones: session-only layout switches. A write that `LayoutRegistry` makes inside a
   `LayoutRegistry::LayoutSwitchScope` (the cycle, a quick slot, or a caller that opens the scope) goes to an
   in-memory session layer when `setSessionOnlyLayoutSwitchProvider()` returns true. The resolver reads that layer

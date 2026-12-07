@@ -97,6 +97,7 @@ int flipAssignmentModes(QList<PWR::Rule>& updated, QSet<ContextDims>& affected, 
 
 void LayoutRegistry::clearAutotileAssignments()
 {
+    const OwnRuleWrite ownWrite(this);
     // Flip every Autotile assignment rule to Snapping (preserving the layout
     // fields). The autotile quick-layout slots are left alone, as the
     // scrolling ones are when scrolling is switched off: with no context in
@@ -174,6 +175,7 @@ void LayoutRegistry::clearAutotileAssignments()
 
 int LayoutRegistry::restoreAutotileAssignments()
 {
+    const OwnRuleWrite ownWrite(this);
     // Reverse direction of clearAutotileAssignments for the ASSIGNMENT RULES:
     // flip context-assignment rules back to Autotile where a previous global
     // disable neutered them. The quick-layout slots need nothing here, because
@@ -277,6 +279,7 @@ template<typename KeyT, typename DecodeFn, typename ValidFn, typename FamilyFn>
 void LayoutRegistry::applyBatchAssignments(const QHash<KeyT, QString>& assignments, DecodeFn decode, ValidFn valid,
                                            FamilyFn familyMatches, int emitDesktop, const char* label)
 {
+    const OwnRuleWrite ownWrite(this);
     // Step 1 — snapshot existing exact-context entries AND their `enabled`
     // flag for every incoming key. The flag survives the batch rebuild
     // below — mirrors `upsertAssignmentRule`'s `rule.enabled =
@@ -542,6 +545,7 @@ void LayoutRegistry::setAllActivityAssignments(const QHash<QPair<QString, QStrin
 
 void LayoutRegistry::setAllCombinedAssignments(const QHash<CombinedAssignmentKey, QString>& assignments)
 {
+    const OwnRuleWrite ownWrite(this);
     // Combined batch — sibling of the Activity / Desktop batches, kept
     // separate because the (screen, desktop, activity) emit context
     // differs per-rule (unlike Activity where every rebuilt rule lands

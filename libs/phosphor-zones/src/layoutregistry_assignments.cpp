@@ -97,6 +97,7 @@ bool LayoutRegistry::upsertAssignmentRule(const QString& screenId, int virtualDe
     // Done before the no-op guard below: an identical re-save must still
     // bring the saved assignment back into force.
     dropSessionAssignmentsCovering(screenId, virtualDesktop, activity);
+    const OwnRuleWrite ownWrite(this);
 
     // Pass the entry's mode through `modeToWireString` so a future Mode
     // (e.g. Scrolling) round-trips without collapsing to Snapping/Autotile.
@@ -209,6 +210,7 @@ bool LayoutRegistry::removeAssignmentRule(const QString& screenId, int virtualDe
     const qsizetype sessionBefore = m_sessionAssignments.size();
     dropSessionAssignmentsCovering(screenId, virtualDesktop, activity);
     const bool sessionDropped = m_sessionAssignments.size() != sessionBefore;
+    const OwnRuleWrite ownWrite(this);
     const PWR::Rule* rule = findExactContextRule(screenId, virtualDesktop, activity);
     if (rule == nullptr) {
         return sessionDropped;
@@ -233,6 +235,7 @@ bool LayoutRegistry::removeAssignmentRule(const QString& screenId, int virtualDe
 
 bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
 {
+    const OwnRuleWrite ownWrite(this);
     // An id-keyed scrub serving BOTH deletion flows: a deleted manual
     // layout's id is scrubbed from SetSnappingLayout actions, and a deleted
     // native scrolling template's id from SetScrollingTemplate actions (the
@@ -793,8 +796,9 @@ void LayoutRegistry::setAssignmentEntryDirect(const QString& screenId, int virtu
     // level. An identical re-apply writes nothing, but still emits: this is a
     // D-Bus entry point and layoutAssigned is what re-derives the engine
     // screens, so an idempotent call made to force that re-derive must reach
-    // it. See assignLayout for the full reasoning.
-    upsertAssignmentRule(screenId, virtualDesktop, activity, entry);
+    // it. See assignLayout for the full reasoning. Inside a layout switch
+    // (the mode toggle) the write follows the session-only setting.
+    writeAssignment(screenId, virtualDesktop, activity, entry);
 
     qCDebug(lcZonesLib) << "setAssignmentEntryDirect: screen=" << screenId << "desktop=" << virtualDesktop
                         << "activity=" << activity << "mode=" << entry.mode << "snapping=" << entry.snappingLayout

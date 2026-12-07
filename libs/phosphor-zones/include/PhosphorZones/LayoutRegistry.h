@@ -459,9 +459,12 @@ public:
     // A saved write (upsertAssignmentRule or removeAssignmentRule, which
     // every saved assignment write goes through) drops each session entry on
     // the same screen whose key covers the written tuple, so a saved
-    // assignment is never hidden by a session switch made before it. The
-    // exact-context readers (hasExplicitAssignment, exactContextEntry) read
-    // only the saved rules: they describe what is stored.
+    // assignment is never hidden by a session switch made before it. A rule
+    // edit that does not come from this registry (the rules editor, a reload
+    // of the rule file, a bus client) does the same for each changed rule
+    // that pins a screen and fills an assignment slot. The exact-context
+    // readers (hasExplicitAssignment, exactContextEntry) read only the saved
+    // rules: they describe what is stored.
 
     /// Inject a callback that returns true when a layout switch must apply
     /// for the current session only. When unset or false, a layout switch
@@ -503,6 +506,15 @@ public:
     {
         return static_cast<int>(m_sessionAssignments.size());
     }
+
+    /// The entry that an assignment write of this exact tuple starts from, so
+    /// that the fields it does not name survive. Inside a layout switch with
+    /// the session-only provider on, this is the session entry of the tuple
+    /// when one exists. Otherwise it is @ref exactContextEntry. A caller that
+    /// reads an entry, changes some fields and writes it back with
+    /// @ref setAssignmentEntryDirect uses this, so the write keeps what the
+    /// layer it goes to holds.
+    AssignmentEntry assignmentWriteSeed(const QString& screenId, int virtualDesktop, const QString& activity) const;
 
     // ─── Assignments (per-context routing) ────────────────────────────────
 
@@ -1502,6 +1514,12 @@ private:
     QSet<QPair<QString, int>> dropSessionAssignmentsNaming(const QString& layoutId);
     /// Set the mode of each session entry that @p shouldFlip selects to
     /// @p target. Returns the (screen, desktop) pairs changed.
+    /// The rules of the set that pin a context and fill an assignment slot.
+    QHash<QUuid, PhosphorRules::Rule> assignmentRulesById() const;
+    /// rulesChanged handler: update the snapshot, and when the change is not
+    /// the registry's own, drop the session entries that each changed rule
+    /// covers.
+    void onRulesChangedForSession();
     QSet<QPair<QString, int>> flipSessionAssignmentModes(AssignmentEntry::Mode target,
                                                          const std::function<bool(const AssignmentEntry&)>& shouldFlip);
 
@@ -1742,6 +1760,29 @@ private:
     /// The session layer: the layout switches of this process that were not
     /// saved, keyed by their exact (screen, desktop, activity) tuple.
     QHash<CombinedAssignmentKey, AssignmentEntry> m_sessionAssignments;
+    /// The rules that pin a context and fill an assignment slot, by id, as
+    /// the last rulesChanged left them. The diff against it finds the rules
+    /// that an outside edit changed (see onRulesChangedForSession).
+    QHash<QUuid, PhosphorRules::Rule> m_assignmentRuleSnapshot;
+    /// The number of registry methods running that write the rule store.
+    /// Their writes are not outside edits.
+    int m_ownRuleWriteDepth = 0;
+    /// Marks the rule-store writes of a registry method as its own.
+    struct OwnRuleWrite
+    {
+        explicit OwnRuleWrite(LayoutRegistry* registry)
+            : m_registry(registry)
+        {
+            ++m_registry->m_ownRuleWriteDepth;
+        }
+        ~OwnRuleWrite()
+        {
+            --m_registry->m_ownRuleWriteDepth;
+        }
+        OwnRuleWrite(const OwnRuleWrite&) = delete;
+        OwnRuleWrite& operator=(const OwnRuleWrite&) = delete;
+        LayoutRegistry* m_registry;
+    };
     /// Borrowed unified rule store — the single assignment authority. The
     /// caller owns the store and must outlive the registry; always non-null
     /// (the ctor asserts it).

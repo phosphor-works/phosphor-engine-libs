@@ -276,14 +276,19 @@ QString LayoutService::getLayoutForScreenDesktop(const QString& screenId, int vi
         return QString();
     }
     QString resolvedId = PhosphorScreens::ScreenIdentity::idForName(screenId);
-    QString assignmentId = m_layoutManager->assignmentIdForScreen(resolvedId, virtualDesktop, QString());
+    // Resolved under the current activity, like getLayoutForScreen: an
+    // assignment or a session switch on the current activity is what the
+    // screen shows on that desktop. getLayoutForScreenDesktopActivity names
+    // another activity.
+    const QString activity = m_layoutManager->currentActivity();
+    QString assignmentId = m_layoutManager->assignmentIdForScreen(resolvedId, virtualDesktop, activity);
     if (PhosphorLayout::LayoutId::isAutotile(assignmentId) || PhosphorLayout::LayoutId::isScrolling(assignmentId)) {
         // Autotile ids and the bare scrolling sentinel have no snap Layout*
         // to resolve; report the id itself so the read path agrees with
         // what the batch setters accept.
         return assignmentId;
     }
-    auto* layout = m_layoutManager->layoutForScreen(resolvedId, virtualDesktop, QString());
+    auto* layout = m_layoutManager->layoutForScreen(resolvedId, virtualDesktop, activity);
     return layout ? layout->id().toString() : QString();
 }
 
@@ -349,8 +354,9 @@ int LayoutService::getModeForScreenDesktop(const QString& screenId, int virtualD
     if (!validDesktopArg(virtualDesktop, "getModeForScreenDesktop")) {
         return static_cast<int>(PhosphorZones::AssignmentEntry::Snapping);
     }
+    // The current activity, for the reason getLayoutForScreenDesktop gives.
     return static_cast<int>(m_layoutManager->modeForScreen(PhosphorScreens::ScreenIdentity::idForName(screenId),
-                                                           virtualDesktop, QString()));
+                                                           virtualDesktop, m_layoutManager->currentActivity()));
 }
 
 QString LayoutService::getSnappingLayoutForScreenDesktop(const QString& screenId, int virtualDesktop)
@@ -359,7 +365,7 @@ QString LayoutService::getSnappingLayoutForScreenDesktop(const QString& screenId
         return QString();
     }
     return m_layoutManager->snappingLayoutForScreen(PhosphorScreens::ScreenIdentity::idForName(screenId),
-                                                    virtualDesktop, QString());
+                                                    virtualDesktop, m_layoutManager->currentActivity());
 }
 
 QString LayoutService::getTilingAlgorithmForScreenDesktop(const QString& screenId, int virtualDesktop)
@@ -368,7 +374,7 @@ QString LayoutService::getTilingAlgorithmForScreenDesktop(const QString& screenI
         return QString();
     }
     return m_layoutManager->tilingAlgorithmForScreen(PhosphorScreens::ScreenIdentity::idForName(screenId),
-                                                     virtualDesktop, QString());
+                                                     virtualDesktop, m_layoutManager->currentActivity());
 }
 
 QString LayoutService::getScreenStates()

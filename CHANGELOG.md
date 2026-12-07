@@ -151,6 +151,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- phosphor-engine-runtime: `LayoutService::getLayoutForScreenDesktop()`, `getModeForScreenDesktop()`,
+  `getSnappingLayoutForScreenDesktop()` and `getTilingAlgorithmForScreenDesktop()` resolve under the current activity.
+  They used the empty activity, so they missed an assignment or a session-only layout switch on the current activity.
+  The description of the `SessionOnlyLayoutSwitches` setting names the zone selector and the mode toggle.
 - `phosphor-engine-runtime`: the passive overlay shell of each screen releases its swapchain when it unmaps. Before,
   each hidden shell kept its screen-sized color and depth-stencil buffers in GPU memory for as long as the host ran.
   The shell now sets `SurfaceConfig::releaseSwapchainOnHide`.

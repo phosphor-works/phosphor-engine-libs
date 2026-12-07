@@ -415,6 +415,7 @@ PhosphorLayer::Surface* OverlayService::createLayerSurface(LayerSurfaceParams pa
     cfg.anchorsOverride = std::move(params.anchorsOverride);
     cfg.marginsOverride = std::move(params.marginsOverride);
     cfg.animateRoot = params.animateRoot;
+    cfg.releaseSwapchainOnHide = params.releaseSwapchainOnHide;
     // SurfaceConfig::initialSize uses isEmpty() as the "unset" sentinel -
     // forwarding the param verbatim preserves that contract (empty here →
     // empty there → fall back to screen geometry inside surface.cpp).
@@ -441,8 +442,8 @@ PhosphorLayer::Surface* OverlayService::createWarmedOsdSurface(const PhosphorLay
     // Cost is real but bearable: a fullscreen swapchain runs ~25 MB at 4K
     // on the NVIDIA proprietary stack, vs ~tens of KB for the content-
     // sized warm-up. That is paid only while the shell is mapped, once per
-    // effective screen with a slot up; an unmapped shell releases its
-    // swapchain. Damage tracking keeps the per-frame cost low while mapped:
+    // effective screen with a slot up: an unmapped shell releases its
+    // swapchain through releaseSwapchainOnHide (see below). Damage tracking keeps the per-frame cost low while mapped:
     // a fullscreen surface with a small centred card only repaints the card
     // region.
     QRect screenGeom;
@@ -482,8 +483,13 @@ PhosphorLayer::Surface* OverlayService::createWarmedOsdSurface(const PhosphorLay
     // shader leg that ends away from transparent.
     //
     // The unmap itself blocks the GUI thread briefly: Qt's threaded render
-    // loop waits for the render thread to acknowledge the hide and to
-    // release the swapchain before QWindow::hide() returns.
+    // loop waits for the render thread to acknowledge the hide before
+    // QWindow::hide() returns.
+    //
+    // The unmap also releases the swapchain (releaseSwapchainOnHide). Qt
+    // keeps the wl_surface and the swapchain of a hidden window. A shell that
+    // only unmapped thus held its screen-sized color and depth-stencil
+    // buffers while idle, on every output, for the whole life of the host.
     //
     // What an unmap costs on the next show:
     //   - a new layer surface and swapchain. The slot's transition clock
@@ -529,6 +535,7 @@ PhosphorLayer::Surface* OverlayService::createWarmedOsdSurface(const PhosphorLay
                                         .anchorsOverride = anchorsOverride,
                                         .marginsOverride = marginsOverride,
                                         .animateRoot = false,
+                                        .releaseSwapchainOnHide = true,
                                         .initialSize = initialSize});
     if (!surface) {
         return nullptr;

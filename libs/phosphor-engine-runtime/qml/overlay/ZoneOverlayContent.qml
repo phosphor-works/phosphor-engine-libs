@@ -93,11 +93,18 @@ Item {
         }
 
         Repeater {
-            model: root.zones
+            // The model is the number of zones, not the list. The daemon writes
+            // a new `zones` list on every highlight change, and a new list as
+            // the model makes the Repeater destroy and create every delegate.
+            // A new delegate starts at its end values, so the highlight
+            // Behaviors in ZoneItem never run. With the count as the model,
+            // each delegate stays while the count stays, and reads its zone
+            // from the list by index.
+            model: root.zones.length
 
             delegate: Loader {
-                required property var modelData
                 required property int index
+                readonly property var modelData: root.zones[index] ?? ({})
 
                 x: modelData.x !== undefined ? modelData.x : 0
                 y: modelData.y !== undefined ? modelData.y : 0

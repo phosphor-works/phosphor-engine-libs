@@ -232,11 +232,16 @@ Item {
             // and refreshFromIdle re-pushes them) for a fallback that never
             // shows while the shader is Ready. When status leaves Ready the
             // binding re-evaluates and the delegates build on that frame.
-            model: (root.shaderSource.toString() === "" || zoneShaderRenderer.status !== ZoneShaderItem.Ready) ? root.zones : []
+            //
+            // The model is the number of zones, not the list, for the reason
+            // that ZoneOverlayContent's Repeater gives: a highlight change
+            // writes a new list, and the delegates must stay for their
+            // highlight Behaviors to run.
+            model: (root.shaderSource.toString() === "" || zoneShaderRenderer.status !== ZoneShaderItem.Ready) ? root.zones.length : 0
 
             delegate: ZoneItem {
-                required property var modelData
                 required property int index
+                readonly property var modelData: root.zones[index] ?? ({})
 
                 // Shared contract with ZoneOverlayContent.hasCustomColors() and
                 // SnapAssistContent's useCustom: only true, 1, or "true" enable

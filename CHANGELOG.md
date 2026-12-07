@@ -160,6 +160,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: the zone highlight of the zone overlay animates again with the `widget.zoneHighlight`
+  profile. Each highlight change writes a new `zones` list, and the zone `Repeater` of `ZoneOverlayContent.qml` and
+  of the fallback in `RenderNodeOverlayContent.qml` used that list as its model, so it created every zone delegate
+  again and their Behaviors never ran. The model is now the number of zones, and each delegate reads its zone by
+  index ([workspace#180](https://github.com/phosphor-works/workspace/issues/180)).
 - `phosphor-engine-runtime`: the overlay shell no longer destroys its swapchain when it unmaps. Qt 6.12 does not free
   the command buffers of a destroyed Vulkan swapchain
   ([QTBUG-153065](https://qt-project.atlassian.net/browse/QTBUG-153065)), so each overlay show and hide leaked GPU

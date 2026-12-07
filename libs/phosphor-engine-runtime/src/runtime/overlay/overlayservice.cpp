@@ -245,6 +245,7 @@ OverlayService::OverlayService(PhosphorScreens::ScreenManager* screenManager, Sh
         .vulkanInstance = renderBackend.vulkanInstance,
         .vulkanApiVersion = renderBackend.vulkanApiVersion,
         .vulkanDeviceExtensions = renderBackend.vulkanDeviceExtensions,
+        .shareGraphicsDevice = renderBackend.shareGraphicsDevice,
     });
 
     // ShellHost was constructed earlier (before setupSurfaceAnimator)

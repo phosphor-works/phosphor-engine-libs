@@ -47,6 +47,11 @@ public:
         QVersionNumber vulkanApiVersion = QVersionNumber(1, 1);
         /// Extra device extensions the host's thumbnail import needs.
         QByteArrayList vulkanDeviceExtensions;
+        /// Render every overlay window through one graphics device, so that
+        /// each screen does not add a device of its own. Needs the basic
+        /// render loop, which the host chooses before QGuiApplication exists
+        /// (see PhosphorSurfaces::SurfaceManagerConfig::shareGraphicsDevice).
+        bool shareGraphicsDevice = false;
     };
     virtual RenderBackend renderBackend() const = 0;
 

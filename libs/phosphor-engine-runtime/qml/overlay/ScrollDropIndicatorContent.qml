@@ -53,10 +53,6 @@ Item {
     /// paint properties above, so a host that forgets the forward fails at
     /// instantiation instead of silently never gating.
     required property bool animateMoves
-    /// Whether to label the rect with its size. The resize preview of a
-    /// scrolling column shows the frame the release gives the window, so its
-    /// size is the number the user aims for. A drop target has no label.
-    required property bool showSizeLabel
 
     anchors.fill: parent
 
@@ -118,32 +114,6 @@ Item {
                 duration: Kirigami.Units.shortDuration
                 easing.type: Easing.OutCubic
             }
-        }
-    }
-
-    // The size of the previewed frame, in the middle of the rect. It uses the
-    // theme's tooltip colors, so it reads on every window under it.
-    Rectangle {
-        visible: root.showSizeLabel
-        x: root.indicatorRect.x + (root.indicatorRect.width - width) / 2
-        y: root.indicatorRect.y + (root.indicatorRect.height - height) / 2
-        width: sizeText.implicitWidth + 2 * Kirigami.Units.largeSpacing
-        height: sizeText.implicitHeight + 2 * Kirigami.Units.smallSpacing
-        radius: Kirigami.Units.cornerRadius
-        color: Kirigami.Theme.backgroundColor
-        border.color: root.indicatorBorderColor
-        border.width: 1
-        Kirigami.Theme.colorSet: Kirigami.Theme.Tooltip
-        Kirigami.Theme.inherit: false
-
-        Text {
-            id: sizeText
-
-            anchors.centerIn: parent
-            text: qsTr("%1 × %2", "size of a window after the resize ends, in pixels; %1 is the width, %2 the height").arg(root.indicatorRect.width).arg(root.indicatorRect.height)
-            color: Kirigami.Theme.textColor
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
-            font.bold: true
         }
     }
 }

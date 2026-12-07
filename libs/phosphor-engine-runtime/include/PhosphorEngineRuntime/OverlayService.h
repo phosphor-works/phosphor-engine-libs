@@ -660,9 +660,6 @@ public:
     /// applies structure at drop, because restructuring live slid the strip out from
     /// under a stationary cursor. So the target is painted rather than enacted.
     void updateScrollDropIndicator(const QString& screenId, const QRect& rect, bool animate) override;
-    /// The resize preview of a scrolling column, drawn in the drop indicator's slot with its
-    /// settings and a size label (IOverlayService::updateScrollResizePreview).
-    void updateScrollResizePreview(const QString& screenId, const QRect& rect) override;
 
     /// Per-screen drop-indicator PAINT overrides from context rules, keyed by the QML
     /// property names the slot reads so the layering is one value() per property. An
@@ -1059,12 +1056,6 @@ private:
     /// flag and re-run a surface sync. An entry is written only once the update
     /// has passed every bail, so it records what is genuinely on screen.
     QHash<QString, QRect> m_lastScrollDropIndicatorRect;
-    /// Whether the slot on a screen shows the size label (a resize preview) or
-    /// not (a drop target), beside the rect in the change gate.
-    QHash<QString, bool> m_scrollDropIndicatorSizeLabel;
-    /// The one paint path of the drop indicator's slot, for a drop target
-    /// (@p sizeLabel false) and a resize preview (@p sizeLabel true).
-    void paintScrollDropIndicator(const QString& screenId, const QRect& rect, bool animate, bool sizeLabel);
 
     QPointer<PhosphorZones::Layout> m_layout;
     QPointer<ISettings> m_settings;

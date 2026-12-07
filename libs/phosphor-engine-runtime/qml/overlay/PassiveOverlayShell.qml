@@ -449,10 +449,6 @@ Window {
         // stretching in from the stale rect of the previous drag, true for
         // cursor-driven target changes. Written by C++ BEFORE the rect.
         property bool animateMoves: true
-        // Whether the content labels the rect with its size: true for the
-        // resize preview of a scrolling column, false for a drop target.
-        // Written by C++ before the rect.
-        property bool showSizeLabel: false
         // Content lifecycle gate, toggled by C++ on show/hide. Unlike the
         // OSD-style slots the content is NOT re-instantiated per update — the
         // rect changes as the drag moves and flows through the
@@ -486,7 +482,6 @@ Window {
                 indicatorBorderWidth: scrollDropIndicatorSlot.indicatorBorderWidth
                 indicatorBorderRadius: scrollDropIndicatorSlot.indicatorBorderRadius
                 animateMoves: scrollDropIndicatorSlot.animateMoves
-                showSizeLabel: scrollDropIndicatorSlot.showSizeLabel
             }
         }
     }

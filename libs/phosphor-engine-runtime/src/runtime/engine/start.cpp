@@ -973,10 +973,14 @@ void EngineRuntime::handleCycleLayout(const QString& screenId, bool forward)
             return;
         }
     }
-    if (forward) {
-        m_unifiedLayoutController->cycleNext();
-    } else {
-        m_unifiedLayoutController->cyclePrevious();
+    {
+        // The cycle is a layout switch, like a quick slot.
+        const PhosphorZones::LayoutRegistry::LayoutSwitchScope layoutSwitch(m_layoutManager.get());
+        if (forward) {
+            m_unifiedLayoutController->cycleNext();
+        } else {
+            m_unifiedLayoutController->cyclePrevious();
+        }
     }
     resnapIfManualMode();
 }

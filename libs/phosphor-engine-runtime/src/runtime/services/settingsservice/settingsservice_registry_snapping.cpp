@@ -155,6 +155,7 @@ void SettingsService::initializeRegistrySnapping()
     REGISTER_BOOL_SETTING("autoAssignAllLayouts", autoAssignAllLayouts, setAutoAssignAllLayouts)
     REGISTER_BOOL_SETTING("suppressDefaultLayoutAssignment", suppressDefaultLayoutAssignment,
                           setSuppressDefaultLayoutAssignment)
+    REGISTER_BOOL_SETTING("sessionOnlyLayoutSwitches", sessionOnlyLayoutSwitches, setSessionOnlyLayoutSwitches)
     REGISTER_BOOL_SETTING("snapAssistFeatureEnabled", snapAssistFeatureEnabled, setSnapAssistFeatureEnabled)
     REGISTER_BOOL_SETTING("snapAssistEnabled", snapAssistEnabled, setSnapAssistEnabled)
     REGISTER_BOOL_SETTING("snappingFocusNewWindows", snappingFocusNewWindows, setSnappingFocusNewWindows)

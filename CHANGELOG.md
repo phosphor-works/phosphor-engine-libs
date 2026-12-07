@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- phosphor-zones: session-only layout switches. A write that `LayoutRegistry` makes inside a
+  `LayoutRegistry::LayoutSwitchScope` (the cycle, a quick slot, or a caller that opens the scope) goes to an
+  in-memory session layer when `setSessionOnlyLayoutSwitchProvider()` returns true. The resolver reads that layer
+  before the rule cascade, the rule store does not change, and a saved write drops the session entries that cover it.
+  phosphor-engine-runtime: the `SessionOnlyLayoutSwitches` setting (off by default) turns it on for the layout
+  shortcuts and the layout picker.
 - phosphor-engine-rules: the placement match fields (`MatchFields.h`): `isFloating`, `isSnapped`, `zone`,
   `isTiled`, `mode`, `tiledWindowCount` and `activeLayout`, with the wire strings that `rules.json` holds, as
   `MatchField` ids, and `ModeToken` and `kModeTokens`. A process registers them at its composition root with

@@ -1087,6 +1087,10 @@ void appendBehaviorSchema(PhosphorConfig::Schema& schema)
         {CD::suppressDefaultLayoutAssignmentKey(), CD::suppressDefaultLayoutAssignment(), QMetaType::Bool,
          QStringLiteral("Snapping and tiling stay off until you assign a layout. A rule can re-enable the default per "
                         "monitor.")},
+        {CD::sessionOnlyLayoutSwitchesKey(), CD::sessionOnlyLayoutSwitches(), QMetaType::Bool,
+         QStringLiteral("A layout that you select with a shortcut or the layout picker applies for this session "
+                        "only. The saved assignments do not change. A layout that you assign in the settings is "
+                        "always saved.")},
         {CD::defaultLayoutIdKey(), CD::defaultLayoutId(), QMetaType::QString,
          QStringLiteral("Layout a screen uses until it is given one of its own. Empty uses the layout that comes first "
                         "in the default order the bundled layouts declare.")},

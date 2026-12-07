@@ -311,6 +311,9 @@ public:
     // AssignmentEntry). Stored in this group alongside the other
     // default-assignment keys; surfaced mode-neutrally in the General UI page.
     P_CONFIG_KEY(suppressDefaultLayoutAssignmentKey, "SuppressDefaultLayoutAssignment")
+    // Mode-neutral like the key above: it governs the layout switches of all
+    // three placement modes.
+    P_CONFIG_KEY(sessionOnlyLayoutSwitchesKey, "SessionOnlyLayoutSwitches")
 
     // ═══════════════════════════════════════════════════════════════════════════
     // Config Keys — Snapping.Zones.Colors

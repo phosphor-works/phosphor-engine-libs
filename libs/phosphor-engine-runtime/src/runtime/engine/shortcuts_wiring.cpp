@@ -126,6 +126,9 @@ void EngineRuntime::connectShortcutSignals()
         const bool autotile = (mode == PhosphorZones::AssignmentEntry::Autotile);
         const bool scrolling = (mode == PhosphorZones::AssignmentEntry::Scrolling);
         m_unifiedLayoutController->setLayoutFilter(!autotile && !scrolling, autotile, scrolling);
+        // A quick slot is a layout switch: the registry keeps it for the
+        // session only when the user chose that.
+        const PhosphorZones::LayoutRegistry::LayoutSwitchScope layoutSwitch(m_layoutManager.get());
         if (!m_unifiedLayoutController->applyLayoutById(slotId)) {
             // The slot IS bound, so this is not the deliberate unset no-op
             // above — the bound id simply is not in the filtered list the
@@ -479,6 +482,8 @@ void EngineRuntime::connectShortcutSignals()
                     // visible card is a silent no-op.
                     updateLayoutFilterForScreen(screenId);
                 }
+                // A pick in the layout picker is a layout switch, like a quick slot.
+                const PhosphorZones::LayoutRegistry::LayoutSwitchScope layoutSwitch(m_layoutManager.get());
                 if (!m_unifiedLayoutController->applyLayoutById(layoutId)) {
                     return;
                 }

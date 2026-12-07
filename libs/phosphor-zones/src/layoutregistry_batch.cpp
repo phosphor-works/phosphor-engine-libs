@@ -118,6 +118,12 @@ void LayoutRegistry::clearAutotileAssignments()
         flipAssignmentModes(updated, affected, AssignmentEntry::Snapping, [](const AssignmentEntry& entry) {
             return entry.mode == AssignmentEntry::Autotile;
         });
+    // The session switches take the same flip, or a session entry in Autotile
+    // would keep its screen tiling after the global disable.
+    const QSet<QPair<QString, int>> sessionFlipped =
+        flipSessionAssignmentModes(AssignmentEntry::Snapping, [](const AssignmentEntry& entry) {
+            return entry.mode == AssignmentEntry::Autotile;
+        });
     if (flipped > 0) {
         if (!m_ruleStore->setAllRules(updated)) {
             qCWarning(lcZonesLib) << "clearAutotileAssignments: rule store refused to persist the flipped assignments";
@@ -160,6 +166,10 @@ void LayoutRegistry::clearAutotileAssignments()
         }
         qCInfo(lcZonesLib) << "Cleared all autotile assignments";
     }
+    // After the rule commit, so the payload reads the flipped rules too.
+    for (const auto& [sid, desk] : sessionFlipped) {
+        emitLayoutAssigned(sid, desk, assignmentIdForScreen(sid, desk, m_currentActivity));
+    }
 }
 
 int LayoutRegistry::restoreAutotileAssignments()
@@ -198,6 +208,10 @@ int LayoutRegistry::restoreAutotileAssignments()
         flipAssignmentModes(updated, affected, AssignmentEntry::Autotile, [](const AssignmentEntry& entry) {
             return entry.mode == AssignmentEntry::Snapping && !entry.tilingAlgorithm.isEmpty();
         });
+    const QSet<QPair<QString, int>> sessionRestored =
+        flipSessionAssignmentModes(AssignmentEntry::Autotile, [](const AssignmentEntry& entry) {
+            return entry.mode == AssignmentEntry::Snapping && !entry.tilingAlgorithm.isEmpty();
+        });
 
     if (restored > 0) {
         if (!m_ruleStore->setAllRules(updated)) {
@@ -224,6 +238,9 @@ int LayoutRegistry::restoreAutotileAssignments()
                                assignmentIdForScreen(dims.screenId, dims.virtualDesktop, m_currentActivity));
         }
         qCInfo(lcZonesLib) << "Restored" << restored << "autotile assignments";
+    }
+    for (const auto& [sid, desk] : sessionRestored) {
+        emitLayoutAssigned(sid, desk, assignmentIdForScreen(sid, desk, m_currentActivity));
     }
     return restored;
 }
@@ -301,6 +318,9 @@ void LayoutRegistry::applyBatchAssignments(const QHash<KeyT, QString>& assignmen
         if (!valid(ctx)) {
             continue;
         }
+        // A saved assignment replaces the session switches that would hide
+        // it, as upsertAssignmentRule does for a single write.
+        dropSessionAssignmentsCovering(ctx.screenId, ctx.virtualDesktop, ctx.activity);
         if (const PWR::Rule* existing = findExactContextRule(ctx.screenId, ctx.virtualDesktop, ctx.activity)) {
             PWR::Rule carrier;
             carryOverNonAssignmentActions(carrier, *existing);
@@ -566,6 +586,7 @@ void LayoutRegistry::setAllCombinedAssignments(const QHash<CombinedAssignmentKey
         if (!isValidCombinedKey(key)) {
             continue;
         }
+        dropSessionAssignmentsCovering(key.screenId, key.virtualDesktop, key.activity);
         if (const PWR::Rule* existing = findExactContextRule(key.screenId, key.virtualDesktop, key.activity)) {
             PWR::Rule carrier;
             carryOverNonAssignmentActions(carrier, *existing);

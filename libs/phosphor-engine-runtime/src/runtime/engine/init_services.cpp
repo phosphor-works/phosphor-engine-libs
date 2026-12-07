@@ -292,6 +292,12 @@ void EngineRuntime::initLayoutAndSettingsWiring()
     m_layoutManager->setDefaultAssignmentSuppressedProvider([this]() {
         return m_settings && m_settings->suppressDefaultLayoutAssignment();
     });
+    // Session-only layout switches. The registry asks on each layout switch
+    // (a write inside a LayoutSwitchScope), so a change of the setting takes
+    // effect at the next switch with no reconnect.
+    m_layoutManager->setSessionOnlyLayoutSwitchProvider([this]() {
+        return m_settings && m_settings->sessionOnlyLayoutSwitches();
+    });
     // Native scrolling-template store: created in the ctor (before the
     // layout-source bundle build so the template provider registers) and
     // wired into the registry HERE so the assignment/resolver choke points

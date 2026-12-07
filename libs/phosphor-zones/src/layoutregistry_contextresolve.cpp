@@ -342,8 +342,13 @@ std::optional<AssignmentEntry> LayoutRegistry::resolveAssignmentEntry(const QStr
             return resolveRuleSlots(*m_evaluator, query);
         });
 
+    // The session layer is applied last and OUTSIDE the cache, like the
+    // default below: it is not part of the rule set, so the revision that
+    // invalidates the cache does not see it change.
     if (!rules) {
-        return std::nullopt; // genuine miss — the caller routes to the default
+        // A genuine rule miss: the caller routes to the default, unless a
+        // session switch covers the context.
+        return applySessionAssignment(screenId, virtualDesktop, activity, shape, std::nullopt);
     }
 
     // Base: the engine-mode rule's decoded entry. With no engine-mode rule, the
@@ -363,7 +368,7 @@ std::optional<AssignmentEntry> LayoutRegistry::resolveAssignmentEntry(const QStr
     if (rules->scrollingTemplate) {
         entry.scrollingTemplateLayout = *rules->scrollingTemplate;
     }
-    return entry;
+    return applySessionAssignment(screenId, virtualDesktop, activity, shape, entry);
 }
 
 QString LayoutRegistry::rulesVisibleActiveLayoutId(const QString& screenId, int virtualDesktop,

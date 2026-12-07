@@ -1324,6 +1324,25 @@ public:
     {
         Q_UNUSED(size)
     }
+
+    /// OPTIONAL: the frame that @p windowId gets if the user ends the
+    /// interactive resize now. @p startFrame is the frame when the resize
+    /// started, and @p liveFrame is the frame now. onWindowResized gets the
+    /// same two frames at the end, and an engine that answers here gives the
+    /// rect its own commit computes from them.
+    ///
+    /// An empty rect means that the frame at the release is the frame the
+    /// window keeps, so there is nothing to show. An engine answers only when
+    /// its relayout moves an edge that the user did not drag (a column that
+    /// the strip centers again). The caller draws the answer while the
+    /// resize runs, as a preview of the release. Appended last for ABI.
+    virtual QRect userResizePreviewRect(const QString& windowId, const QRect& startFrame, const QRect& liveFrame) const
+    {
+        Q_UNUSED(windowId)
+        Q_UNUSED(startFrame)
+        Q_UNUSED(liveFrame)
+        return {};
+    }
 };
 
 } // namespace PhosphorEngine

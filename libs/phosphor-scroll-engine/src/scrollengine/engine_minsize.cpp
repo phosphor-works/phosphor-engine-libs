@@ -261,36 +261,13 @@ void ScrollEngine::onWindowResized(const QString& rawWindowId, const QRect& oldF
     }
     const ScrollLayoutParams resizeParams = layoutParamsForKey(key);
     const StripAxis resizeAxis = resizeParams.axis;
-    const bool mainChanged = resizeAxis.mainSize(gestureStart) != resizeAxis.mainSize(newFrame);
-    const bool crossChanged = resizeAxis.crossSize(gestureStart) != resizeAxis.crossSize(newFrame);
-    const ScrollStrip& strip = state->strip();
-    const int colIdx = strip.columnOfWindow(windowId);
+    const UserResizeSettle settle = settleUserResize(state->strip(), windowId, gestureStart, newFrame, resizeParams);
+    const bool mainChanged = settle.mainChanged;
+    const bool crossChanged = settle.crossChanged;
     // The column's extent along the strip before anything below moves it,
     // for the one-edge drag the view does not centre (the anchor shift after
     // the reconcile).
-    const int mainExtentBefore = strip.windowColumnMainExtentPx(windowId, resizeParams);
-    // The windows whose committed floors this resize settles, per axis. ALONG
-    // the strip, every tile of the column: they share the column's extent,
-    // which is held to the largest floor among them (columnMinExtentPx), so a
-    // sibling's floor left standing held the column and the release reverted
-    // the drag. ACROSS it, the window's own tile in a stack, whose share is
-    // its own, and every tab of a TABBED column, which is committed at the one
-    // column rect and held to the largest cross floor in the set
-    // (tabbedColumnCrossPx).
-    QStringList mainSettled{windowId};
-    QStringList crossSettled{windowId};
-    if (colIdx >= 0) {
-        const Column& column = strip.columns().at(colIdx);
-        for (const Tile& tile : column.tiles) {
-            if (tile.windowId == windowId) {
-                continue;
-            }
-            mainSettled.append(tile.windowId);
-            if (column.display == ColumnDisplay::Tabbed) {
-                crossSettled.append(tile.windowId);
-            }
-        }
-    }
+    const int mainExtentBefore = state->strip().windowColumnMainExtentPx(windowId, resizeParams);
     // The user's own resize ALONG the strip settles the window's extent there,
     // so whatever its client's commits taught on this axis is superseded:
     // without the drop the floor kept the column wider than the size the user
@@ -307,101 +284,21 @@ void ScrollEngine::onWindowResized(const QString& rawWindowId, const QRect& oldF
     // verbs, write intents a floor can still outrank and drop nothing.
     bool crossFloorDropped = false;
     if (mainChanged) {
-        for (const QString& settled : std::as_const(mainSettled)) {
+        for (const QString& settled : std::as_const(settle.mainSettled)) {
             if (dropCommittedForUserResize(settled, resizeAxis)) {
                 floorDropped = true;
             }
         }
     }
     if (crossChanged) {
-        for (const QString& settled : std::as_const(crossSettled)) {
+        for (const QString& settled : std::as_const(settle.crossSettled)) {
             if (dropCommittedCrossForUserResize(settled, resizeAxis)) {
                 crossFloorDropped = true;
             }
         }
     }
-    // The extents the user settled on. When the relayout this resize triggers
-    // will centre the window on an axis, a drag of ONE edge on that axis is
-    // read as a drag from the centre: the extent grows, or shrinks, by twice
-    // the drag. Once it is centred again the edge the user dragged lands where
-    // they let go, and the far edge has moved out (or in) by the same amount.
-    // Taken one-sided, the re-centre moved each edge by half the drag, so the
-    // dragged edge sprang back from the cursor at release and a drag to the
-    // screen edge took several tries to fill the screen. Only during the
-    // relayout, not live: KWin owns the frame for the whole interactive resize
-    // and recomputes it from the cursor on every motion, so a live mirror of
-    // the far edge would fight it. A drag of both edges on an axis, or of
-    // none, is taken as it is.
-    //
-    // An edge counts as moved only past kFrameEdgeRoundingPx: on a fractional
-    // scale the frame is rounded edge by edge, so the edge the user did not
-    // touch can read a pixel off, and a strict test took a one-edge drag for
-    // a drag of both and skipped the doubling. The drag is measured on the
-    // edge that moved, so that pixel does not leak into the extent.
-    //
-    // Bounded to the work area: the relayout clamps a larger extent to it
-    // anyway, and the intent is persisted. A shrink that would take the
-    // doubled extent below the window's own minimum (or past the centre,
-    // where it reaches nothing) is taken one-sided instead: the frame the
-    // drag ended at already honours the minimum, and a doubled answer under
-    // it would persist an intent the window can never take.
-    const auto centredExtent = [](int startLow, int startHigh, int startExtent, int newLow, int newHigh, int newExtent,
-                                  int minExtent, int areaExtent) {
-        const bool lowMoved = qAbs(newLow - startLow) > kFrameEdgeRoundingPx;
-        const bool highMoved = qAbs(newHigh - startHigh) > kFrameEdgeRoundingPx;
-        if (lowMoved == highMoved) {
-            return newExtent;
-        }
-        const int grownBy = lowMoved ? startLow - newLow : newHigh - startHigh;
-        const int doubled = startExtent + 2 * grownBy;
-        if (doubled < qMax(1, minExtent)) {
-            return newExtent;
-        }
-        return qMin(doubled, qMax(1, areaExtent));
-    };
-    const QSize declaredMin = strip.windowMinimumSize(windowId);
-    int settledMain = resizeAxis.mainSize(newFrame);
-    int settledCross = resizeAxis.crossSize(newFrame);
-    // Along the strip, the focused column is what centres, and only it, and
-    // only while the policy owns the view: a detached view (a pan, a drop) is
-    // left where it is by the relayout (updateViewForFocus), so nothing would
-    // re-centre a doubled extent.
-    const bool activeColumn = colIdx >= 0 && colIdx == strip.activeColumnIndex();
-    const bool viewCentresColumn = strip.isCenteringActiveColumn(resizeParams) && !strip.viewDetached();
-    // Under every other view, the column's leading edge sits at the view
-    // anchor and the relayout grows the column from there, so a drag of the
-    // LEADING edge alone would land the trailing edge out by the whole drag
-    // and leave the dragged edge where it started. The anchor is shifted
-    // after the reconcile instead, by however much the column actually grew,
-    // so the trailing edge stays put and the dragged one lands at the release.
-    bool keepTrailingEdge = false;
-    if (mainChanged && activeColumn) {
-        if (viewCentresColumn) {
-            settledMain = centredExtent(resizeAxis.mainLow(gestureStart), resizeAxis.mainHigh(gestureStart),
-                                        resizeAxis.mainSize(gestureStart), resizeAxis.mainLow(newFrame),
-                                        resizeAxis.mainHigh(newFrame), settledMain, resizeAxis.mainSize(declaredMin),
-                                        resizeAxis.mainSize(resizeParams.workArea));
-        } else {
-            keepTrailingEdge =
-                qAbs(resizeAxis.mainLow(newFrame) - resizeAxis.mainLow(gestureStart)) > kFrameEdgeRoundingPx
-                && qAbs(resizeAxis.mainHigh(newFrame) - resizeAxis.mainHigh(gestureStart)) <= kFrameEdgeRoundingPx;
-        }
-    }
-    // Across it, centerShortColumns centres any column whose content comes out
-    // short, as one stack. Only a column that shows one rect is read this way:
-    // a lone tile, or a tabbed column whose tabs share it. In a stack of
-    // several the drag also moves the neighbouring tiles' shares, so no single
-    // doubling lands the edge, and the drag is taken as it is.
-    if (crossChanged && resizeParams.centerShortColumns && colIdx >= 0) {
-        const Column& col = strip.columns().at(colIdx);
-        if (col.display == ColumnDisplay::Tabbed || col.visibleTileCount() == 1) {
-            settledCross = centredExtent(
-                resizeAxis.crossLow(gestureStart), resizeAxis.crossHigh(gestureStart),
-                resizeAxis.crossSize(gestureStart), resizeAxis.crossLow(newFrame), resizeAxis.crossHigh(newFrame),
-                settledCross, resizeAxis.crossSize(declaredMin), resizeAxis.crossSize(resizeParams.workArea));
-        }
-    }
-    const QSize settledSize = resizeAxis.makeRect(0, 0, settledMain, settledCross).size();
+    const bool keepTrailingEdge = settle.keepTrailingEdge;
+    const QSize settledSize = settle.size;
     if (state->strip().reconcileWindowSize(windowId, settledSize, mainChanged, crossChanged, resizeParams)
         || floorDropped || crossFloorDropped) {
         // The trailing-edge hold for a leading-edge drag (keepTrailingEdge):
@@ -499,6 +396,212 @@ void ScrollEngine::onWindowResized(const QString& rawWindowId, const QRect& oldF
             scheduleRetileForScreen(key.screenId);
         }
     }
+}
+
+ScrollEngine::UserResizeSettle ScrollEngine::settleUserResize(const ScrollStrip& strip, const QString& windowId,
+                                                              const QRect& gestureStart, const QRect& newFrame,
+                                                              const ScrollLayoutParams& params) const
+{
+    const StripAxis axis = params.axis;
+    UserResizeSettle settle;
+    settle.mainChanged = axis.mainSize(gestureStart) != axis.mainSize(newFrame);
+    settle.crossChanged = axis.crossSize(gestureStart) != axis.crossSize(newFrame);
+    const int colIdx = strip.columnOfWindow(windowId);
+    // The windows whose committed floors this resize settles, per axis. ALONG
+    // the strip, every tile of the column: they share the column's extent,
+    // which is held to the largest floor among them (columnMinExtentPx), so a
+    // sibling's floor left standing held the column and the release reverted
+    // the drag. ACROSS it, the window's own tile in a stack, whose share is
+    // its own, and every tab of a TABBED column, which is committed at the one
+    // column rect and held to the largest cross floor in the set
+    // (tabbedColumnCrossPx).
+    settle.mainSettled = QStringList{windowId};
+    settle.crossSettled = QStringList{windowId};
+    if (colIdx >= 0) {
+        const Column& column = strip.columns().at(colIdx);
+        for (const Tile& tile : column.tiles) {
+            if (tile.windowId == windowId) {
+                continue;
+            }
+            settle.mainSettled.append(tile.windowId);
+            if (column.display == ColumnDisplay::Tabbed) {
+                settle.crossSettled.append(tile.windowId);
+            }
+        }
+    }
+    // The extents the user settled on. When the relayout this resize triggers
+    // will centre the window on an axis, a drag of ONE edge on that axis is
+    // read as a drag from the centre: the extent grows, or shrinks, by twice
+    // the drag. Once it is centred again the edge the user dragged lands where
+    // they let go, and the far edge has moved out (or in) by the same amount.
+    // Taken one-sided, the re-centre moved each edge by half the drag, so the
+    // dragged edge sprang back from the cursor at release and a drag to the
+    // screen edge took several tries to fill the screen. The far edge moves at
+    // the relayout, not live: KWin owns the frame for the whole interactive
+    // resize and recomputes it from the cursor on every motion, so a live
+    // mirror of the far edge would fight it. userResizePreviewRect shows the
+    // rect the release lands on instead. A drag of both edges on an axis, or
+    // of none, is taken as it is.
+    //
+    // An edge counts as moved only past kFrameEdgeRoundingPx: on a fractional
+    // scale the frame is rounded edge by edge, so the edge the user did not
+    // touch can read a pixel off, and a strict test took a one-edge drag for
+    // a drag of both and skipped the doubling. The drag is measured on the
+    // edge that moved, so that pixel does not leak into the extent.
+    //
+    // Bounded to the work area: the relayout clamps a larger extent to it
+    // anyway, and the intent is persisted. A shrink that would take the
+    // doubled extent below the window's own minimum (or past the centre,
+    // where it reaches nothing) is taken one-sided instead: the frame the
+    // drag ended at already honours the minimum, and a doubled answer under
+    // it would persist an intent the window can never take.
+    const auto oneEdgeMoved = [](int startLow, int startHigh, int newLow, int newHigh) {
+        const bool lowMoved = qAbs(newLow - startLow) > kFrameEdgeRoundingPx;
+        const bool highMoved = qAbs(newHigh - startHigh) > kFrameEdgeRoundingPx;
+        return lowMoved != highMoved;
+    };
+    const auto centredExtent = [](int startLow, int startHigh, int startExtent, int newLow, int newHigh, int newExtent,
+                                  int minExtent, int areaExtent) {
+        const bool lowMoved = qAbs(newLow - startLow) > kFrameEdgeRoundingPx;
+        const int grownBy = lowMoved ? startLow - newLow : newHigh - startHigh;
+        const int doubled = startExtent + 2 * grownBy;
+        if (doubled < qMax(1, minExtent)) {
+            return newExtent;
+        }
+        return qMin(doubled, qMax(1, areaExtent));
+    };
+    const QSize declaredMin = strip.windowMinimumSize(windowId);
+    int settledMain = axis.mainSize(newFrame);
+    int settledCross = axis.crossSize(newFrame);
+    // Along the strip, the focused column is what centres, and only it, and
+    // only while the policy owns the view: a detached view (a pan, a drop) is
+    // left where it is by the relayout (updateViewForFocus), so nothing would
+    // re-centre a doubled extent.
+    const bool activeColumn = colIdx >= 0 && colIdx == strip.activeColumnIndex();
+    const bool viewCentresColumn = strip.isCenteringActiveColumn(params) && !strip.viewDetached();
+    // Under every other view, the column's leading edge sits at the view
+    // anchor and the relayout grows the column from there, so a drag of the
+    // LEADING edge alone would land the trailing edge out by the whole drag
+    // and leave the dragged edge where it started. The commit shifts the
+    // anchor after the reconcile instead, by however much the column actually
+    // grew, so the trailing edge stays put and the dragged one lands at the
+    // release.
+    if (settle.mainChanged && activeColumn) {
+        if (viewCentresColumn) {
+            if (oneEdgeMoved(axis.mainLow(gestureStart), axis.mainHigh(gestureStart), axis.mainLow(newFrame),
+                             axis.mainHigh(newFrame))) {
+                settle.mainCentred = true;
+                settledMain =
+                    centredExtent(axis.mainLow(gestureStart), axis.mainHigh(gestureStart), axis.mainSize(gestureStart),
+                                  axis.mainLow(newFrame), axis.mainHigh(newFrame), settledMain,
+                                  axis.mainSize(declaredMin), axis.mainSize(params.workArea));
+            }
+        } else {
+            settle.keepTrailingEdge = qAbs(axis.mainLow(newFrame) - axis.mainLow(gestureStart)) > kFrameEdgeRoundingPx
+                && qAbs(axis.mainHigh(newFrame) - axis.mainHigh(gestureStart)) <= kFrameEdgeRoundingPx;
+        }
+    }
+    // Across it, centerShortColumns centres any column whose content comes out
+    // short, as one stack. Only a column that shows one rect is read this way:
+    // a lone tile, or a tabbed column whose tabs share it. In a stack of
+    // several the drag also moves the neighbouring tiles' shares, so no single
+    // doubling lands the edge, and the drag is taken as it is.
+    if (settle.crossChanged && params.centerShortColumns && colIdx >= 0) {
+        const Column& col = strip.columns().at(colIdx);
+        if ((col.display == ColumnDisplay::Tabbed || col.visibleTileCount() == 1)
+            && oneEdgeMoved(axis.crossLow(gestureStart), axis.crossHigh(gestureStart), axis.crossLow(newFrame),
+                            axis.crossHigh(newFrame))) {
+            settle.crossCentred = true;
+            settledCross =
+                centredExtent(axis.crossLow(gestureStart), axis.crossHigh(gestureStart), axis.crossSize(gestureStart),
+                              axis.crossLow(newFrame), axis.crossHigh(newFrame), settledCross,
+                              axis.crossSize(declaredMin), axis.crossSize(params.workArea));
+        }
+    }
+    settle.size = axis.makeRect(0, 0, settledMain, settledCross).size();
+    return settle;
+}
+
+ScrollLayoutParams ScrollEngine::withoutUserResizeFloors(const ScrollLayoutParams& params,
+                                                         const UserResizeSettle& settle)
+{
+    ScrollLayoutParams masked = params;
+    // dropCommittedForUserResize clears the floor on the strip's main axis,
+    // which committedFloor reports in its physical slot (horizontal or
+    // vertical), and dropCommittedCrossForUserResize clears the cross floor.
+    if (settle.mainChanged) {
+        const bool horizontal = params.axis.isHorizontal();
+        masked.committedFloor = [inner = params.committedFloor, ids = settle.mainSettled,
+                                 horizontal](const QString& id) {
+            QSize floor = inner ? inner(id) : QSize(0, 0);
+            if (ids.contains(id)) {
+                if (horizontal) {
+                    floor.setWidth(0);
+                } else {
+                    floor.setHeight(0);
+                }
+            }
+            return floor;
+        };
+    }
+    if (settle.crossChanged) {
+        masked.committedCrossFloor = [inner = params.committedCrossFloor,
+                                      ids = settle.crossSettled](const QString& id) {
+            return (ids.contains(id) || !inner) ? 0 : inner(id);
+        };
+    }
+    return masked;
+}
+
+QRect ScrollEngine::userResizePreviewRect(const QString& rawWindowId, const QRect& startFrame,
+                                          const QRect& liveFrame) const
+{
+    if (!startFrame.isValid() || !liveFrame.isValid()) {
+        return {};
+    }
+    const QString windowId = canonicalizeForLookup(rawWindowId);
+    // The same windows onWindowResized leaves alone: a window under an
+    // interactive move, one the strip does not tile, and one under the
+    // fullscreen hold.
+    if (!m_interactiveDragWindow.isEmpty() && windowId == m_interactiveDragWindow) {
+        return {};
+    }
+    PhosphorEngine::PlacementStateKey key;
+    const ScrollState* state = stateForWindow(windowId, &key);
+    if (!state || state->isFloating(windowId) || m_fullscreenHolds.contains(windowId)) {
+        return {};
+    }
+    // A strip that is not on screen does not relayout at the release.
+    if (key != currentKeyForScreen(key.screenId)) {
+        return {};
+    }
+    const ScrollLayoutParams params = layoutParamsForKey(key);
+    if (!params.workArea.isValid()) {
+        return {};
+    }
+    const UserResizeSettle settle = settleUserResize(state->strip(), windowId, startFrame, liveFrame, params);
+    // Only a re-centre moves an edge the user did not drag. Every other
+    // release keeps the frame KWin shows, which needs no preview.
+    if (!settle.mainCentred && !settle.crossCentred) {
+        return {};
+    }
+    // SIMULATE THE RELEASE, as dragInsertIndicatorRect simulates a drop: copy
+    // the strip, apply what onWindowResized applies (the floor drops and the
+    // reconcile), then what the retile after it applies (the view update and
+    // the relayout), and read back the rect the window resolves to.
+    const ScrollLayoutParams probeParams = withoutUserResizeFloors(params, settle);
+    ScrollStrip probe = state->strip();
+    probe.reconcileWindowSize(windowId, settle.size, settle.mainChanged, settle.crossChanged, probeParams);
+    probe.updateViewForFocus(probeParams);
+    const ResolvedStrip resolved = probe.relayout(probeParams);
+    for (const ResolvedColumn& column : resolved.columns) {
+        for (const ResolvedTile& tile : column.tiles) {
+            if (tile.windowId == windowId) {
+                return tile.hidden ? QRect() : tile.rect;
+            }
+        }
+    }
+    return {};
 }
 
 } // namespace PhosphorScrollEngine

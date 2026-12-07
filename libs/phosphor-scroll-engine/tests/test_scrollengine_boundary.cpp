@@ -26,7 +26,9 @@
  * take past the centre or below the window's minimum, and any drag under a
  * view the user panned away, are taken one-sided. Under a view that centres
  * nothing the focused column keeps its trailing edge, so a drag of its
- * leading edge lands at the release too. A resize the strip refuses within a
+ * leading edge lands at the release too. The resize preview of a re-centred
+ * column (userResizePreviewRect) is the rect the release commits, and a
+ * release that keeps the frame has none. A resize the strip refuses within a
  * rounding pixel of the rect it offered schedules no retile, and the next
  * resize still lands. A client that commits a frame other than its column is
  * test_scrollengine_committedfloor's.
@@ -123,11 +125,19 @@ struct EdgeDrag
     int crossHigh = 0;
 };
 
+/// A drag with a name for the failure message.
+struct NamedDrag
+{
+    const char* name;
+    EdgeDrag drag;
+};
+
 /// What a user resize of one window came to.
 struct ResizeOutcome
 {
     QRect applied; ///< the rect committed before the resize; empty when none was
     QRect settled; ///< the window's tile rect once the relayout ran
+    QRect preview; ///< userResizePreviewRect for the same drag, asked before the release
     bool held = false; ///< the strip still holds the window, so the intents below are its own
     PhosphorScrollEngine::ColumnWidth width; ///< the resized column's stored width intent
     PhosphorScrollEngine::WindowHeight height; ///< the resized tile's stored height intent
@@ -175,6 +185,7 @@ ResizeOutcome resizeOneWindow(const std::function<void(ScrollTestUtils::StubScro
     settled.setRight(settled.right() + drag.mainHigh);
     settled.setTop(settled.top() + drag.crossLow);
     settled.setBottom(settled.bottom() + drag.crossHigh);
+    outcome.preview = engine->userResizePreviewRect(target, outcome.applied, Ax::t(settled));
     engine->onWindowResized(target, outcome.applied, Ax::t(settled), kS1);
     QCoreApplication::processEvents();
 
@@ -852,6 +863,96 @@ private Q_SLOTS:
         QVERIFY2(Ax::mainPos(detached.applied) != 300, "precondition: the pan moved the centred column");
         QCOMPARE(Ax::mainLen(detached.settled), 800);
         QVERIFY(isFixedWidth(detached.width, 800));
+    }
+
+    // While the user drags, the daemon draws userResizePreviewRect as the
+    // rect the release lands on. For a column the strip
+    // centres again, it is the rect the commit and its relayout give the
+    // window: for each edge, a grow and a shrink, at the work-area bound and
+    // where the doubling is taken one-sided. A release that keeps the frame
+    // the user sees answers no preview.
+    void theResizePreviewIsTheRectTheReleaseCommits()
+    {
+        const QString lone = QStringLiteral("app|a");
+        constexpr int always = static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Always);
+        const int never = static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Never);
+        const auto centred = [](int centerFocused, bool centerShort) {
+            return [centerFocused, centerShort](ScrollTestUtils::StubScrollSettings* settings) {
+                settings->centerFocused = centerFocused;
+                settings->centerShortColumns = centerShort;
+            };
+        };
+        const NamedDrag shown[] = {
+            {"left edge out", EdgeDrag{-200, 0, 0, 0}},
+            {"left edge in", EdgeDrag{100, 0, 0, 0}},
+            {"right edge out", EdgeDrag{0, 200, 0, 0}},
+            {"right edge in", EdgeDrag{0, -100, 0, 0}},
+            {"left edge past the work area", EdgeDrag{-400, 0, 0, 0}},
+            {"right edge past the centre", EdgeDrag{0, -350, 0, 0}},
+            {"top edge in", EdgeDrag{0, 0, 100, 0}},
+            {"bottom edge in", EdgeDrag{0, 0, 0, -100}},
+            {"top edge past the work area", EdgeDrag{0, 0, -100, 0}},
+            {"bottom edge past the work area", EdgeDrag{0, 0, 0, 100}},
+            {"left and bottom edges", EdgeDrag{-150, 0, 0, -120}},
+        };
+        for (const NamedDrag& c : shown) {
+            const ResizeOutcome outcome = resizeOneWindow(centred(always, true), {lone}, lone, lone, c.drag);
+            QVERIFY2(!outcome.applied.isEmpty() && outcome.held, c.name);
+            QVERIFY2(
+                outcome.preview.isValid(),
+                qPrintable(QStringLiteral("%1: a re-centred release must show a preview").arg(QLatin1String(c.name))));
+            QVERIFY2(outcome.preview == outcome.settled,
+                     qPrintable(QStringLiteral("%1: preview %2,%3 %4x%5, committed %6,%7 %8x%9")
+                                    .arg(QLatin1String(c.name))
+                                    .arg(outcome.preview.x())
+                                    .arg(outcome.preview.y())
+                                    .arg(outcome.preview.width())
+                                    .arg(outcome.preview.height())
+                                    .arg(outcome.settled.x())
+                                    .arg(outcome.settled.y())
+                                    .arg(outcome.settled.width())
+                                    .arg(outcome.settled.height())));
+        }
+
+        // Below a declared minimum the doubling is taken one-sided, and the
+        // preview follows the commit there too.
+        const ResizeOutcome belowMin = resizeOneWindow(
+            centred(always, false), {lone}, lone, lone, EdgeDrag{0, -100, 0, 0}, false, [&lone](ScrollEngine* engine) {
+                const QSize min = Ax::t(QSize(500, 0));
+                engine->windowMinSizeUpdated(lone, min.width(), min.height());
+            });
+        QVERIFY(belowMin.preview.isValid());
+        QCOMPARE(belowMin.preview, belowMin.settled);
+
+        // A tabbed column shows one rect across the strip.
+        const ResizeOutcome tabbed = resizeOneWindow(
+            [](ScrollTestUtils::StubScrollSettings* settings) {
+                settings->centerShortColumns = true;
+                settings->insertPosition =
+                    static_cast<int>(PhosphorScrollEngine::ScrollInsertPosition::IntoActiveColumn);
+            },
+            {QStringLiteral("app|t0"), QStringLiteral("app|t1")}, QStringLiteral("app|t0"), QStringLiteral("app|t0"),
+            EdgeDrag{0, 0, 0, -100}, /*tabbed=*/true);
+        QVERIFY(tabbed.preview.isValid());
+        QCOMPARE(tabbed.preview, tabbed.settled);
+
+        // No re-centre, no preview: under Never, a drag of both edges, and an
+        // unfocused column.
+        const ResizeOutcome plain = resizeOneWindow(centred(never, false), {lone}, lone, lone, EdgeDrag{0, 200, 0, 0});
+        QVERIFY(!plain.applied.isEmpty());
+        QVERIFY(!plain.preview.isValid());
+        const ResizeOutcome both =
+            resizeOneWindow(centred(always, false), {lone}, lone, lone, EdgeDrag{-100, 100, 0, 0});
+        QVERIFY(!both.applied.isEmpty());
+        QVERIFY(!both.preview.isValid());
+        const ResizeOutcome unfocused = resizeOneWindow(
+            [](ScrollTestUtils::StubScrollSettings* settings) {
+                settings->widthValue = 0.25;
+            },
+            {QStringLiteral("app|a"), QStringLiteral("app|b"), QStringLiteral("app|c")}, QStringLiteral("app|b"),
+            QStringLiteral("app|a"), EdgeDrag{-100, 0, 0, 0});
+        QVERIFY(!unfocused.applied.isEmpty());
+        QVERIFY(!unfocused.preview.isValid());
     }
 
     // A user resize the strip refuses, with a frame within a pixel of the

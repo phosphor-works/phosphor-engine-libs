@@ -18,6 +18,7 @@
 #include <PhosphorEngineRuntime/LayoutService.h>
 #include <PhosphorEngineRuntime/SettingsService.h>
 #include <PhosphorEngineRuntime/DragResolver.h>
+#include <PhosphorEngineRuntime/LayoutPickerToggle.h>
 #include <PhosphorEngineRuntime/WindowTracker.h>
 #include <PhosphorEngineRuntime/Constants.h>
 #include <PhosphorContext/ContextResolver.h>
@@ -256,6 +257,11 @@ void EngineRuntime::connectShortcutSignals()
     //      dismisses whichever overlay is visible; the picker-takes-
     //      precedence ordering lives there.
     connect(m_shortcutManager.get(), &ShortcutManager::layoutPickerRequested, this, [this]() {
+        // The shortcut toggles the picker: a press while it is visible closes
+        // it, and only a press while it is hidden runs the open path below.
+        if (closeLayoutPickerOnPress(*m_overlayService)) {
+            return;
+        }
         if (!m_unifiedLayoutController) {
             return;
         }
@@ -352,9 +358,7 @@ void EngineRuntime::connectShortcutSignals()
         // layoutPickerDismissed, which never fires for an invisible picker —
         // so binding on a failed show would leak the Escape + arrow/Return/Enter
         // grabs system-wide (swallowed even over fullscreen games) until the
-        // next successful open+dismiss or a compositor reconnect. Re-press of an
-        // already-visible picker is fine: isLayoutPickerVisible() is true and
-        // registration is idempotent.
+        // next successful open+dismiss or a compositor reconnect.
         if (m_dragResolver && m_overlayService->isLayoutPickerVisible()) {
             m_dragResolver->ensureCancelOverlayShortcutRegistered();
             // Picker navigation accels — registered while picker is

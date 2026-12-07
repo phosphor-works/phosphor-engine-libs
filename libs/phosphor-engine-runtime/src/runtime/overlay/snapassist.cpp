@@ -883,6 +883,7 @@ void OverlayService::hideLayoutPicker()
     const QString screenId = m_layoutPickerScreenId;
     m_layoutPickerVisible = false;
     m_layoutPickerScreenId.clear();
+    qCInfo(lcOverlay) << "hideLayoutPicker: screen=" << screenId;
 
     // Emit dismissed BEFORE hideSlot so listeners see "dismissed first,
     // then completion" regardless of whether the completion runs

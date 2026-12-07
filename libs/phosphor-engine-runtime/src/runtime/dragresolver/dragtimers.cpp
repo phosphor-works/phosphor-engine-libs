@@ -5,6 +5,7 @@
 #include <PhosphorEngineRuntime/DragActivation.h>
 #include <QTimer>
 #include <PhosphorEngineRuntime/Interfaces.h>
+#include <PhosphorEngineRuntime/Logging.h>
 #include <PhosphorEngine/IPlacementEngine.h>
 #include <PhosphorScreens/ScreenIdentity.h>
 
@@ -159,6 +160,54 @@ void DragResolver::clearScrollDropIndicator()
         m_overlayService->updateScrollDropIndicator(m_dropIndicatorScreenId, QRect(), /*animate=*/false);
     }
     m_dropIndicatorScreenId.clear();
+}
+
+void DragResolver::updateResizePreview(const QString& windowId, const QRect& startFrame, const QRect& liveFrame)
+{
+    if (windowId.isEmpty() || !m_overlayService) {
+        return;
+    }
+    // Only the scroll engine re-centres a column at the release, which is the
+    // one case where the release moves an edge the user did not drag.
+    // Autotile's reflow and snapping keep the frame the user sees.
+    const QString screenId = m_scrollEngine ? m_scrollEngine->heldScreenForWindow(windowId) : QString();
+    const QRect rect =
+        screenId.isEmpty() ? QRect() : m_scrollEngine->userResizePreviewRect(windowId, startFrame, liveFrame);
+    if (!rect.isValid() || rect.isEmpty()) {
+        endResizePreview(windowId);
+        return;
+    }
+    // A new window's resize, or the same window held on another screen:
+    // hide the old preview first so no stale outline stays behind.
+    if (!m_resizePreviewScreenId.isEmpty()
+        && (m_resizePreviewWindowId != windowId
+            || !PhosphorScreens::ScreenIdentity::screensMatch(m_resizePreviewScreenId, screenId))) {
+        m_overlayService->updateScrollResizePreview(m_resizePreviewScreenId, QRect());
+    }
+    if (m_resizePreviewScreenId.isEmpty()) {
+        qCInfo(lcDbusWindow) << "resizePreview: shown for" << windowId << "on" << screenId << "at" << rect;
+    }
+    m_overlayService->updateScrollResizePreview(screenId, rect);
+    m_resizePreviewWindowId = windowId;
+    m_resizePreviewScreenId = screenId;
+    m_resizePreviewRect = rect;
+}
+
+void DragResolver::endResizePreview(const QString& windowId)
+{
+    if (m_resizePreviewScreenId.isEmpty() || (!windowId.isEmpty() && windowId != m_resizePreviewWindowId)) {
+        return;
+    }
+    if (m_overlayService) {
+        m_overlayService->updateScrollResizePreview(m_resizePreviewScreenId, QRect());
+    }
+    // The last rect shown is the frame the release promised, which the
+    // nested probe compares with the frame the window ends at.
+    qCInfo(lcDbusWindow) << "resizePreview: hidden for" << m_resizePreviewWindowId << "last" << m_resizePreviewRect.x()
+                         << m_resizePreviewRect.y() << m_resizePreviewRect.width() << m_resizePreviewRect.height();
+    m_resizePreviewWindowId.clear();
+    m_resizePreviewRect = QRect();
+    m_resizePreviewScreenId.clear();
 }
 
 } // namespace PhosphorEngineRuntime

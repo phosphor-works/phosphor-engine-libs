@@ -109,6 +109,15 @@ public:
     // silently get a different one.
     virtual void updateScrollDropIndicator(const QString& screenId, const QRect& rect, bool animate) = 0;
 
+    // Resize preview of a scrolling column: while the user resizes a window
+    // whose column the strip centers again at the release, paints the frame
+    // the release gives it, with its size as a label, in absolute px on the
+    // named screen. An invalid or empty rect hides it. Drawn in the drop
+    // indicator's slot with the drop indicator's settings, because a drag
+    // and a resize never run at the same time. It follows the cursor, so a
+    // rect change is never animated. Display-only, like the drop indicator.
+    virtual void updateScrollResizePreview(const QString& screenId, const QRect& rect) = 0;
+
     // Per-DRAG drop-indicator colour overrides, resolved from the dragged
     // window's rules at drag start and cleared with an empty map when the drag
     // ends. Keyed by the QML property names the slot reads. On the interface

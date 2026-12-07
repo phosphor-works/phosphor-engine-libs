@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- phosphor-engine, phosphor-scroll-engine, phosphor-engine-runtime: a preview of a resize. During an interactive
+  resize of a window, `IPlacementEngine::userResizePreviewRect()` gives the frame that the release gives the window
+  (appended for ABI). `ScrollEngine` answers when its relayout centers the column again after a drag of one edge, and
+  it simulates the release on a copy of the strip with the same computation as `onWindowResized`.
+  `DragResolver::updateResizePreview()` and `endResizePreview()` draw that frame with its size in the drop
+  indicator's overlay, through the new `IOverlayService::updateScrollResizePreview()`.
 - `phosphor-engine-runtime`: `ISurfacePresentationHost::RenderBackend::shareGraphicsDevice`. A host that runs the basic
   render loop sets it, and every overlay window then renders through one graphics device
   (`SurfaceManagerConfig::shareGraphicsDevice`) in place of one device for each screen.

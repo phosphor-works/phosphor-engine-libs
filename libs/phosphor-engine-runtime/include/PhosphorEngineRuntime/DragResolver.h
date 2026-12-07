@@ -278,6 +278,20 @@ public Q_SLOTS:
     void updateDragCursor(const QString& windowId, int cursorX, int cursorY, int modifiers, int mouseButtons);
 
     /**
+     * A step of the user's interactive resize of @p windowId, from
+     * @p startFrame (the frame when the resize started) to @p liveFrame (the
+     * frame now). Asks the engine that tiles the window for the frame the
+     * release gives it (IPlacementEngine::userResizePreviewRect) and draws
+     * that frame with its size in the drop indicator's slot. When the engine
+     * has no answer, the preview hides. Display only: nothing changes until
+     * the resize ends and the compositor reports it with notifyWindowResized.
+     */
+    void updateResizePreview(const QString& windowId, const QRect& startFrame, const QRect& liveFrame);
+    /// The resize of @p windowId ended or was cancelled: hide its preview.
+    /// Safe to call with no preview showing, or for another window's resize.
+    void endResizePreview(const QString& windowId);
+
+    /**
      * @brief Register (or replace) a screen's drop proxy: a miniature of
      *        its snapping zones that a real drag can be dropped on.
      *
@@ -1059,6 +1073,11 @@ private:
     /// the screen the indicator is ON, which after a cross-screen drag is no
     /// longer the screen under the cursor.
     QString m_dropIndicatorScreenId;
+    /// The window and screen of the resize preview that is showing, empty
+    /// when none is (updateResizePreview, endResizePreview).
+    QString m_resizePreviewWindowId;
+    QString m_resizePreviewScreenId;
+    QRect m_resizePreviewRect; ///< the last rect shown, for the log line at the hide
     /// Push the drop-target indicator for a live preview on @p screenId,
     /// hiding the previous screen's indicator first when the drag crossed
     /// screens so a cross-screen drag cannot strand one behind it. Hides

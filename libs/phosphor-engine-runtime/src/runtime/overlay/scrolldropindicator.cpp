@@ -87,6 +87,18 @@ void OverlayService::setScrollDropIndicatorWindowOverrides(const QVariantMap& ov
 
 void OverlayService::updateScrollDropIndicator(const QString& screenId, const QRect& rect, bool animate)
 {
+    paintScrollDropIndicator(screenId, rect, animate, /*sizeLabel=*/false);
+}
+
+void OverlayService::updateScrollResizePreview(const QString& screenId, const QRect& rect)
+{
+    // Never animated: the preview follows the cursor on every step, and a
+    // tween would trail behind it.
+    paintScrollDropIndicator(screenId, rect, /*animate=*/false, /*sizeLabel=*/true);
+}
+
+void OverlayService::paintScrollDropIndicator(const QString& screenId, const QRect& rect, bool animate, bool sizeLabel)
+{
     if (screenId.isEmpty()) {
         return;
     }
@@ -124,6 +136,7 @@ void OverlayService::updateScrollDropIndicator(const QString& screenId, const QR
         // mean "nothing is painted on this screen", which is exactly what an
         // absent entry records.
         m_lastScrollDropIndicatorRect.remove(screenId);
+        m_scrollDropIndicatorSizeLabel.remove(screenId);
         // Hide-and-unload without creating a shell for a screen that never
         // showed an indicator.
         auto it = m_screenStates.find(screenId);
@@ -205,7 +218,7 @@ void OverlayService::updateScrollDropIndicator(const QString& screenId, const QR
     // painting at its pre-move position. Gating here also means a repeat tick
     // never reaches ensurePassiveShellFor below, which re-asserts the SHELL's
     // click-through flag as a side effect.
-    if (hadIndicator && cachedLocal == local) {
+    if (hadIndicator && cachedLocal == local && m_scrollDropIndicatorSizeLabel.value(screenId) == sizeLabel) {
         return;
     }
 
@@ -220,6 +233,7 @@ void OverlayService::updateScrollDropIndicator(const QString& screenId, const QR
     // nothing was, so every later identical push compared equal, early-returned
     // at the gate, and the indicator never appeared again for that drag.
     m_lastScrollDropIndicatorRect.insert(screenId, local);
+    m_scrollDropIndicatorSizeLabel.insert(screenId, sizeLabel);
 
     // Invalidate a pending hide only once this update is committed to running
     // the show choreography below. Bumping before the bails above would leave
@@ -238,6 +252,7 @@ void OverlayService::updateScrollDropIndicator(const QString& screenId, const QR
     // snaps rather than tweening in from the previous drag's stale rect —
     // hadIndicator is exactly "the slot is already showing a rect".
     writeQmlProperty(slot, QStringLiteral("animateMoves"), animate && hadIndicator);
+    writeQmlProperty(slot, QStringLiteral("showSizeLabel"), sizeLabel);
     writeQmlProperty(slot, QStringLiteral("indicatorRect"), local);
 
     // Paint settings, pushed on every RECT CHANGE rather than only on the

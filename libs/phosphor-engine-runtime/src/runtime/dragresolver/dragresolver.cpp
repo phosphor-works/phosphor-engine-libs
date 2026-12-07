@@ -722,6 +722,8 @@ void DragResolver::handleWindowClosed(const QString& windowId)
     if (windowId.isEmpty()) {
         return;
     }
+    // A window that closes while the user resizes it ends no resize.
+    endResizePreview(windowId);
 
     // If this window was being dragged, clean up drag state
     if (windowId == m_draggedWindowId) {
@@ -919,6 +921,8 @@ void DragResolver::hideOverlayAndSelector()
 void DragResolver::clearForCompositorReconnect()
 {
     hideOverlayAndClearZoneState();
+    // The resize that showed a preview belonged to the dead session.
+    endResizePreview(QString());
     // A live drag-insert preview belongs to the dead session too, and nothing
     // else here reaches it. hideOverlayAndClearZoneState() does NOT cover it:
     // OverlayService::hide() only touches slots carrying the overlay's own

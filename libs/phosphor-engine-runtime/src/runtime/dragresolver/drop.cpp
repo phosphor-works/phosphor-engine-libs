@@ -435,8 +435,14 @@ void DragResolver::dragStopped(const QString& windowId, int cursorX, int cursorY
                             // Routing through `m_layoutManager->currentVirtualDesktop()`
                             // (a third, independent read) would reintroduce the
                             // split-snapshot race the resolver was added to remove.
-                            m_layoutManager->assignLayout(selectorScreenId, selectorCtx.virtualDesktop,
-                                                          selectorCtx.activity, selectedLayout);
+                            {
+                                // A layout picked from the zone selector is a
+                                // layout switch: it follows the session-only
+                                // setting like the picker and the shortcuts.
+                                const PhosphorZones::LayoutRegistry::LayoutSwitchScope layoutSwitch(m_layoutManager);
+                                m_layoutManager->assignLayout(selectorScreenId, selectorCtx.virtualDesktop,
+                                                              selectorCtx.activity, selectedLayout);
+                            }
                             // The other windows on the screen move like a
                             // quick-layout switch: each to the same-numbered
                             // zone of the new layout, or its float spot past

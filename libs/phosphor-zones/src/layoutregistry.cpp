@@ -88,6 +88,11 @@ void LayoutRegistry::initCommon()
     // ILayoutSourceRegistry::contentsChanged notifier so any subscribed
     // ILayoutSource (e.g. ZonesLayoutSource) refreshes automatically.
     connect(this, &LayoutRegistry::layoutsChanged, this, &PhosphorLayout::ILayoutSourceRegistry::contentsChanged);
+
+    // An outside edit of an assignment rule replaces the session switches
+    // that cover it, as a saved assignment write does.
+    m_assignmentRuleSnapshot = assignmentRulesById();
+    connect(m_ruleStore, &PhosphorRules::RuleStore::rulesChanged, this, &LayoutRegistry::onRulesChangedForSession);
 }
 
 LayoutRegistry::~LayoutRegistry()

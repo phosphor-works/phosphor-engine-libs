@@ -154,6 +154,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- phosphor-scroll-engine: a mouse resize of a column that the strip centers (the focused column under
+  `CenterFocusedColumn::Always`, a lone column under `alwaysCenterSingleColumn`, or a short column under
+  `centerShortColumns`) keeps the width or height that the user released it at, bounded to the work area, and the
+  relayout centers it. `onWindowResized` read a drag of one edge as a drag from the center and changed the extent by
+  twice the drag, so the window got wider or narrower at the release than the user dragged it.
 - `phosphor-engine-runtime`: the zone highlight of the zone overlay animates again with the `widget.zoneHighlight`
   profile. Each highlight change writes a new `zones` list, and the zone `Repeater` of `ZoneOverlayContent.qml` and
   of the fallback in `RenderNodeOverlayContent.qml` used that list as its model, so it created every zone delegate

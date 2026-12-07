@@ -320,88 +320,34 @@ void ScrollEngine::onWindowResized(const QString& rawWindowId, const QRect& oldF
             }
         }
     }
-    // The extents the user settled on. When the relayout this resize triggers
-    // will centre the window on an axis, a drag of ONE edge on that axis is
-    // read as a drag from the centre: the extent grows, or shrinks, by twice
-    // the drag. Once it is centred again the edge the user dragged lands where
-    // they let go, and the far edge has moved out (or in) by the same amount.
-    // Taken one-sided, the re-centre moved each edge by half the drag, so the
-    // dragged edge sprang back from the cursor at release and a drag to the
-    // screen edge took several tries to fill the screen. Only during the
-    // relayout, not live: KWin owns the frame for the whole interactive resize
-    // and recomputes it from the cursor on every motion, so a live mirror of
-    // the far edge would fight it. A drag of both edges on an axis, or of
-    // none, is taken as it is.
+    // The extents the user settled on are the frame's: the column keeps the
+    // width, and the tile the height, that the user saw under the cursor at
+    // the release. When the relayout this resize triggers centres the column
+    // (the focused column under Center focused column, or a short column
+    // under centerShortColumns), it moves the column at that size, so the
+    // edge the user dragged moves back by half the drag. That is wanted: a
+    // release that read a one-edge drag as a drag from the centre made the
+    // window twice the drag wider or narrower than the size the user saw.
     //
-    // An edge counts as moved only past kFrameEdgeRoundingPx: on a fractional
-    // scale the frame is rounded edge by edge, so the edge the user did not
-    // touch can read a pixel off, and a strict test took a one-edge drag for
-    // a drag of both and skipped the doubling. The drag is measured on the
-    // edge that moved, so that pixel does not leak into the extent.
-    //
-    // Bounded to the work area: the relayout clamps a larger extent to it
-    // anyway, and the intent is persisted. A shrink that would take the
-    // doubled extent below the window's own minimum (or past the centre,
-    // where it reaches nothing) is taken one-sided instead: the frame the
-    // drag ended at already honours the minimum, and a doubled answer under
-    // it would persist an intent the window can never take.
-    const auto centredExtent = [](int startLow, int startHigh, int startExtent, int newLow, int newHigh, int newExtent,
-                                  int minExtent, int areaExtent) {
-        const bool lowMoved = qAbs(newLow - startLow) > kFrameEdgeRoundingPx;
-        const bool highMoved = qAbs(newHigh - startHigh) > kFrameEdgeRoundingPx;
-        if (lowMoved == highMoved) {
-            return newExtent;
-        }
-        const int grownBy = lowMoved ? startLow - newLow : newHigh - startHigh;
-        const int doubled = startExtent + 2 * grownBy;
-        if (doubled < qMax(1, minExtent)) {
-            return newExtent;
-        }
-        return qMin(doubled, qMax(1, areaExtent));
-    };
-    const QSize declaredMin = strip.windowMinimumSize(windowId);
-    int settledMain = resizeAxis.mainSize(newFrame);
-    int settledCross = resizeAxis.crossSize(newFrame);
-    // Along the strip, the focused column is what centres, and only it, and
-    // only while the policy owns the view: a detached view (a pan, a drop) is
-    // left where it is by the relayout (updateViewForFocus), so nothing would
-    // re-centre a doubled extent.
+    // Along the strip, the focused column is what centres, and only while the
+    // policy owns the view. Under every other view, the column's leading edge
+    // sits at the view anchor and the relayout grows the column from there,
+    // so a drag of the LEADING edge alone would land the trailing edge out by
+    // the whole drag and leave the dragged edge where it started. The anchor
+    // is shifted after the reconcile instead, by however much the column
+    // actually grew, so the trailing edge stays put and the dragged one lands
+    // at the release. An edge counts as moved only past kFrameEdgeRoundingPx:
+    // on a fractional scale the frame is rounded edge by edge, so the edge the
+    // user did not touch can read a pixel off.
     const bool activeColumn = colIdx >= 0 && colIdx == strip.activeColumnIndex();
     const bool viewCentresColumn = strip.isCenteringActiveColumn(resizeParams) && !strip.viewDetached();
-    // Under every other view, the column's leading edge sits at the view
-    // anchor and the relayout grows the column from there, so a drag of the
-    // LEADING edge alone would land the trailing edge out by the whole drag
-    // and leave the dragged edge where it started. The anchor is shifted
-    // after the reconcile instead, by however much the column actually grew,
-    // so the trailing edge stays put and the dragged one lands at the release.
-    bool keepTrailingEdge = false;
-    if (mainChanged && activeColumn) {
-        if (viewCentresColumn) {
-            settledMain = centredExtent(resizeAxis.mainLow(gestureStart), resizeAxis.mainHigh(gestureStart),
-                                        resizeAxis.mainSize(gestureStart), resizeAxis.mainLow(newFrame),
-                                        resizeAxis.mainHigh(newFrame), settledMain, resizeAxis.mainSize(declaredMin),
-                                        resizeAxis.mainSize(resizeParams.workArea));
-        } else {
-            keepTrailingEdge =
-                qAbs(resizeAxis.mainLow(newFrame) - resizeAxis.mainLow(gestureStart)) > kFrameEdgeRoundingPx
-                && qAbs(resizeAxis.mainHigh(newFrame) - resizeAxis.mainHigh(gestureStart)) <= kFrameEdgeRoundingPx;
-        }
-    }
-    // Across it, centerShortColumns centres any column whose content comes out
-    // short, as one stack. Only a column that shows one rect is read this way:
-    // a lone tile, or a tabbed column whose tabs share it. In a stack of
-    // several the drag also moves the neighbouring tiles' shares, so no single
-    // doubling lands the edge, and the drag is taken as it is.
-    if (crossChanged && resizeParams.centerShortColumns && colIdx >= 0) {
-        const Column& col = strip.columns().at(colIdx);
-        if (col.display == ColumnDisplay::Tabbed || col.visibleTileCount() == 1) {
-            settledCross = centredExtent(
-                resizeAxis.crossLow(gestureStart), resizeAxis.crossHigh(gestureStart),
-                resizeAxis.crossSize(gestureStart), resizeAxis.crossLow(newFrame), resizeAxis.crossHigh(newFrame),
-                settledCross, resizeAxis.crossSize(declaredMin), resizeAxis.crossSize(resizeParams.workArea));
-        }
-    }
-    const QSize settledSize = resizeAxis.makeRect(0, 0, settledMain, settledCross).size();
+    const bool keepTrailingEdge = mainChanged && activeColumn && !viewCentresColumn
+        && qAbs(resizeAxis.mainLow(newFrame) - resizeAxis.mainLow(gestureStart)) > kFrameEdgeRoundingPx
+        && qAbs(resizeAxis.mainHigh(newFrame) - resizeAxis.mainHigh(gestureStart)) <= kFrameEdgeRoundingPx;
+    // Bounded to the work area, as the relayout bounds it anyway: a frame the
+    // user dragged past a screen edge would otherwise persist an intent that
+    // no relayout can show.
+    const QSize settledSize = newFrame.size().boundedTo(resizeParams.workArea.size().expandedTo(QSize(1, 1)));
     if (state->strip().reconcileWindowSize(windowId, settledSize, mainChanged, crossChanged, resizeParams)
         || floorDropped || crossFloorDropped) {
         // The trailing-edge hold for a leading-edge drag (keepTrailingEdge):

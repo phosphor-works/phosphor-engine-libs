@@ -16,17 +16,14 @@
  * stack whose minimums overflow the work area parking its tail across the
  * strip (in crop mode too), the hidden tabs of an on-screen tabbed column and
  * the tab bar of a fully parked one, and a user resize that overshoots the
- * work area across the strip being committed back. And a user resize of one
- * edge of a column the relayout centres, along the strip (the focused column
- * under Always or a lone one under alwaysCenterSingleColumn) or across it (a
- * short column that shows one rect under centerShortColumns): the dragged
- * edge lands at the release and the width or height it keeps stops at the
- * work area, while an unfocused column, a stack and a drag of both edges take
- * the frame as it is. The centred doubling has its limits: a shrink it would
- * take past the centre or below the window's minimum, and any drag under a
- * view the user panned away, are taken one-sided. Under a view that centres
- * nothing the focused column keeps its trailing edge, so a drag of its
- * leading edge lands at the release too. A resize the strip refuses within a
+ * work area across the strip being committed back. And a user resize of a
+ * column the relayout centres, along the strip (the focused column under
+ * Always or a lone one under alwaysCenterSingleColumn) or across it (a short
+ * column under centerShortColumns): the column keeps the width or height it
+ * was released at, centred, stopped at the work area, also past the centre,
+ * at the window's minimum and under a view the user panned away. Under a view
+ * that centres nothing the focused column keeps its trailing edge, so a drag
+ * of its leading edge lands at the release. A resize the strip refuses within a
  * rounding pixel of the rect it offered schedules no retile, and the next
  * resize still lands. A client that commits a frame other than its column is
  * test_scrollengine_committedfloor's.
@@ -715,15 +712,15 @@ private Q_SLOTS:
         QCOMPARE(corrected, applied);
     }
 
-    // A user resize of ONE edge along the strip, on a column the relayout
-    // centres, lands the dragged edge where it was released: the column takes
-    // twice the drag and the far edge moves by the same amount. Taken
-    // one-sided, the re-centre moved each edge by half the drag and the
-    // dragged edge sprang back from the cursor. Only the focused column
-    // centres, under Always or under alwaysCenterSingleColumn on a lone
-    // column, and a drag of both edges is taken as it is. Under Never nothing
-    // re-centres, so the column takes the frame as the user left it.
-    void oneEdgeResizeOfACentredColumnLandsTheDraggedEdgeAtTheRelease()
+    // A user resize along the strip, on a column the relayout centres, keeps
+    // the width the user released it at, and the relayout centres the column
+    // at that width: a drag of one edge moves each edge by half the drag.
+    // Reading a one-edge drag as a drag from the centre made the column twice
+    // the drag wider or narrower than the frame the user saw. Only the
+    // focused column centres, under Always or under alwaysCenterSingleColumn
+    // on a lone column. Under Never nothing re-centres, so the column also
+    // keeps its low edge.
+    void aResizeOfACentredColumnKeepsTheReleasedWidth()
     {
         const QString lone = QStringLiteral("app|a");
         // The lone window's column under @p centerFocused (and
@@ -739,6 +736,10 @@ private Q_SLOTS:
         };
         constexpr int always = static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Always);
         const int never = static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Never);
+        // The centred position of a column @p width wide on the 1200px screen.
+        const auto centredAt = [](int width) {
+            return (1200 - width) / 2;
+        };
 
         // Precondition the arithmetic below leans on: a centred 600px column
         // on the 1200px screen.
@@ -747,23 +748,32 @@ private Q_SLOTS:
         QCOMPARE(Ax::mainPos(grown.applied), 300);
         QCOMPARE(Ax::mainLen(grown.applied), 600);
 
-        // The low edge dragged out from 300 to 100: the column takes 1000 and,
-        // centred, starts at the release point.
-        QCOMPARE(Ax::mainLen(grown.settled), 1000);
-        QCOMPARE(Ax::mainPos(grown.settled), 100);
-        QVERIFY(isFixedWidth(grown.width, 1000));
+        // The left edge dragged out from 300 to 100: the column keeps the
+        // 800 it was released at, centred.
+        QCOMPARE(Ax::mainLen(grown.settled), 800);
+        QCOMPARE(Ax::mainPos(grown.settled), centredAt(800));
+        QVERIFY(isFixedWidth(grown.width, 800));
 
-        // The high edge dragged in by 100: the column gives up 200 and its
-        // high edge ends where the drag did.
+        // The left edge dragged in by 100: 500, centred.
+        const ResizeOutcome shrunkLow = resized(always, false, 100, 0);
+        QVERIFY(!shrunkLow.applied.isEmpty());
+        QCOMPARE(Ax::mainLen(shrunkLow.settled), 500);
+        QCOMPARE(Ax::mainPos(shrunkLow.settled), centredAt(500));
+
+        // The right edge out by 200 and in by 100, the same.
+        const ResizeOutcome grownHigh = resized(always, false, 0, 200);
+        QVERIFY(!grownHigh.applied.isEmpty());
+        QCOMPARE(Ax::mainLen(grownHigh.settled), 800);
+        QCOMPARE(Ax::mainPos(grownHigh.settled), centredAt(800));
         const ResizeOutcome shrunk = resized(always, false, 0, -100);
         QVERIFY(!shrunk.applied.isEmpty());
-        QCOMPARE(Ax::mainLen(shrunk.settled), 400);
-        QCOMPARE(Ax::mainEnd(shrunk.settled), Ax::mainEnd(shrunk.applied) - 100);
+        QCOMPARE(Ax::mainLen(shrunk.settled), 500);
+        QCOMPARE(Ax::mainPos(shrunk.settled), centredAt(500));
 
-        // A drag past what the screen can hold stops at the work area, and so
-        // does the width the column keeps: the doubled 1400 would come back
-        // on every later relayout the clamp does not reach.
-        const ResizeOutcome wide = resized(always, false, -400, 0);
+        // A frame dragged past the screen edge stops at the work area, and so
+        // does the width the column keeps: a stored 1300 would come back on
+        // every later relayout the clamp does not reach.
+        const ResizeOutcome wide = resized(always, false, -700, 0);
         QVERIFY(!wide.applied.isEmpty() && wide.held);
         QCOMPARE(Ax::mainLen(wide.settled), 1200);
         QVERIFY2(isFixedWidth(wide.width, 1200),
@@ -771,8 +781,8 @@ private Q_SLOTS:
                                 .arg(static_cast<int>(wide.width.kind))
                                 .arg(wide.width.fixedPx)));
 
-        // Both edges dragged out by 100: taken as it is, 800 wide, and centred
-        // both edges are where the user let go.
+        // Both edges dragged out by 100: 800, and centred both edges are
+        // where the user let go.
         const ResizeOutcome both = resized(always, false, -100, 100);
         QVERIFY(!both.applied.isEmpty() && both.held);
         QCOMPARE(Ax::mainLen(both.settled), 800);
@@ -784,8 +794,8 @@ private Q_SLOTS:
         const ResizeOutcome single = resized(never, true, -200, 0);
         QVERIFY(!single.applied.isEmpty());
         QCOMPARE(Ax::mainPos(single.applied), 300);
-        QCOMPARE(Ax::mainLen(single.settled), 1000);
-        QCOMPARE(Ax::mainPos(single.settled), 100);
+        QCOMPARE(Ax::mainLen(single.settled), 800);
+        QCOMPARE(Ax::mainPos(single.settled), centredAt(800));
 
         // Under Never the frame is the answer: the high edge dragged out by
         // 200 makes the column 200 wider and leaves its low edge in place.
@@ -796,15 +806,11 @@ private Q_SLOTS:
         QVERIFY(isFixedWidth(plain.width, Ax::mainLen(plain.applied) + 200));
     }
 
-    // The doubling's edges. A shrink the doubling would take past the centre,
-    // or below the window's own declared minimum, is taken one-sided: the
-    // frame the drag ended at already honours both, and a doubled answer
-    // under them would persist an intent the window can never take. An edge
-    // the user did not touch may read a pixel off on a fractional scale, and
-    // still counts as untouched. A view the user panned away (detached) is
-    // left where it is by the relayout, so nothing re-centres and the drag is
-    // taken as it is.
-    void theCentredResizeDoublingHasItsLimits()
+    // The released width holds at the limits that used to change it: a
+    // shrink past the centre, a frame held at the window's declared minimum,
+    // and a view the user panned away (detached), which the relayout does not
+    // centre.
+    void aCentredResizeKeepsTheReleasedWidthAtItsLimits()
     {
         const QString lone = QStringLiteral("app|a");
         constexpr int always = static_cast<int>(PhosphorScrollEngine::CenterFocusedColumn::Always);
@@ -812,30 +818,24 @@ private Q_SLOTS:
             settings->centerFocused = always;
         };
 
-        // Past the centre: 600 less twice 350 is nothing, so the frame's 250.
+        // Past the centre: the frame's 250, centred.
         const ResizeOutcome pastCentre = resizeOneWindow(alwaysCentred, {lone}, lone, lone, EdgeDrag{0, -350, 0, 0});
         QVERIFY(!pastCentre.applied.isEmpty() && pastCentre.held);
         QCOMPARE(Ax::mainLen(pastCentre.applied), 600);
         QCOMPARE(Ax::mainLen(pastCentre.settled), 250);
+        QCOMPARE(Ax::mainPos(pastCentre.settled), (1200 - 250) / 2);
         QVERIFY(isFixedWidth(pastCentre.width, 250));
 
-        // Below a declared 500 minimum: the doubled 400 would not do, the
-        // frame's 500 does.
-        const ResizeOutcome belowMin = resizeOneWindow(
-            alwaysCentred, {lone}, lone, lone, EdgeDrag{0, -100, 0, 0}, false, [&lone](ScrollEngine* engine) {
-                const QSize min = Ax::t(QSize(500, 0));
-                engine->windowMinSizeUpdated(lone, min.width(), min.height());
-            });
-        QVERIFY(!belowMin.applied.isEmpty() && belowMin.held);
-        QCOMPARE(Ax::mainLen(belowMin.applied), 600);
-        QCOMPARE(Ax::mainLen(belowMin.settled), 500);
-        QVERIFY(isFixedWidth(belowMin.width, 500));
-
-        // The far edge a pixel off still reads as untouched: doubled to 1000.
-        const ResizeOutcome rounded = resizeOneWindow(alwaysCentred, {lone}, lone, lone, EdgeDrag{-200, 1, 0, 0});
-        QVERIFY(!rounded.applied.isEmpty() && rounded.held);
-        QCOMPARE(Ax::mainLen(rounded.settled), 1000);
-        QCOMPARE(Ax::mainPos(rounded.settled), Ax::mainPos(rounded.applied) - 200);
+        // At a declared 500 minimum: the frame's 500.
+        const ResizeOutcome atMin = resizeOneWindow(alwaysCentred, {lone}, lone, lone, EdgeDrag{0, -100, 0, 0}, false,
+                                                    [&lone](ScrollEngine* engine) {
+                                                        const QSize min = Ax::t(QSize(500, 0));
+                                                        engine->windowMinSizeUpdated(lone, min.width(), min.height());
+                                                    });
+        QVERIFY(!atMin.applied.isEmpty() && atMin.held);
+        QCOMPARE(Ax::mainLen(atMin.applied), 600);
+        QCOMPARE(Ax::mainLen(atMin.settled), 500);
+        QVERIFY(isFixedWidth(atMin.width, 500));
 
         // A panned (detached) view: the drag is taken as it is.
         const QString b = QStringLiteral("app|b");
@@ -967,12 +967,10 @@ private Q_SLOTS:
         QVERIFY(isFixedWidth(outcome.width, 400));
     }
 
-    // The twin across the strip: with centerShortColumns on, a column that
-    // shows one rect and comes out short is centred across, so a drag of one
-    // of its edges lands that edge at the release the same way. A stack of
-    // several tiles takes the drag as it is, since the drag also moves the
-    // other tiles' shares and no single doubling lands the edge.
-    void oneEdgeResizeOfAShortColumnLandsTheDraggedEdgeAtTheRelease()
+    // The twin across the strip: with centerShortColumns on, a column whose
+    // content comes out short is centred across, and a resize of one of its
+    // edges keeps the height the user released it at, centred.
+    void aResizeOfAShortColumnKeepsTheReleasedHeight()
     {
         const QString first = QStringLiteral("app|t0");
         // Opens @p tiles windows into one column (tabbed when @p tabbed),
@@ -993,24 +991,22 @@ private Q_SLOTS:
         };
 
         // A lone tile filling the 800px cross extent, its bottom edge dragged
-        // up 100px: it takes 600, and centred its bottom edge is at the
-        // release.
+        // up 100px: it keeps 700, centred across.
         const ResizeOutcome shrunk = resized(true, 1, 0, -100);
         QVERIFY2(!shrunk.applied.isEmpty() && shrunk.held, "precondition: the tile is committed before the resize");
         QCOMPARE(Ax::crossLen(shrunk.applied), 800);
-        QCOMPARE(Ax::crossLen(shrunk.settled), 600);
-        QCOMPARE(Ax::crossEnd(shrunk.settled), Ax::crossEnd(shrunk.applied) - 100);
-        QVERIFY(isFixedHeight(shrunk.height, 600));
+        QCOMPARE(Ax::crossLen(shrunk.settled), 700);
+        QCOMPARE(Ax::crossPos(shrunk.settled), Ax::crossPos(shrunk.applied) + 50);
+        QVERIFY(isFixedHeight(shrunk.height, 700));
 
-        // The top edge the same way: dragged down 100px, the tile starts
-        // where it was let go.
+        // The top edge the same way: dragged down 100px, 700, centred.
         const ResizeOutcome fromTop = resized(true, 1, 100, 0);
         QVERIFY(!fromTop.applied.isEmpty());
-        QCOMPARE(Ax::crossLen(fromTop.settled), 600);
-        QCOMPARE(Ax::crossPos(fromTop.settled), Ax::crossPos(fromTop.applied) + 100);
+        QCOMPARE(Ax::crossLen(fromTop.settled), 700);
+        QCOMPARE(Ax::crossPos(fromTop.settled), Ax::crossPos(fromTop.applied) + 50);
 
-        // Dragged past the work area, the doubled extent stops at it in the
-        // height the tile keeps, not only in the rect this relayout clamps.
+        // Dragged past the work area, the height stops at it in the height
+        // the tile keeps, not only in the rect this relayout clamps.
         const ResizeOutcome tall = resized(true, 1, 0, 100);
         QVERIFY(!tall.applied.isEmpty() && tall.held);
         QCOMPARE(Ax::crossLen(tall.settled), 800);
@@ -1019,18 +1015,17 @@ private Q_SLOTS:
                                 .arg(static_cast<int>(tall.height.kind))
                                 .arg(tall.height.fixedPx)));
 
-        // Not centred, the frame is the answer.
+        // Not centred, the frame is the answer too, and its top stays.
         const ResizeOutcome plain = resized(false, 1, 0, -100);
         QVERIFY(!plain.applied.isEmpty());
         QCOMPARE(Ax::crossLen(plain.settled), 700);
+        QCOMPARE(Ax::crossPos(plain.settled), Ax::crossPos(plain.applied));
 
-        // A tabbed column shows one rect, its tabs sharing it, so a drag of the
-        // shown tab's edge lands like the lone tile's.
+        // A tabbed column shows one rect, its tabs sharing it.
         const ResizeOutcome tabbed = resized(true, 2, 0, -100, /*tabbed=*/true);
         QVERIFY2(!tabbed.applied.isEmpty(), "precondition: the shown tab is committed before the resize");
         QCOMPARE(Ax::crossLen(tabbed.applied), 800);
-        QCOMPARE(Ax::crossLen(tabbed.settled), 600);
-        QCOMPARE(Ax::crossEnd(tabbed.settled), Ax::crossEnd(tabbed.applied) - 100);
+        QCOMPARE(Ax::crossLen(tabbed.settled), 700);
 
         // A stack of two takes the drag as it is.
         const ResizeOutcome stacked = resized(true, 2, 0, -100);

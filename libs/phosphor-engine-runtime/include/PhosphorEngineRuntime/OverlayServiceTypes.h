@@ -186,6 +186,7 @@ struct LayerSurfaceParams
     std::optional<QMargins> marginsOverride =
         std::nullopt; ///< Overrides the role's margins (virtual-screen positioning).
     bool animateRoot = true; ///< See SurfaceConfig::animateRoot.
+    bool releaseSwapchainOnHide = false; ///< See SurfaceConfig::releaseSwapchainOnHide.
     /// Initial swapchain size committed during warm-up. Empty (default)
     /// → screen geometry, which guarantees a non-zero buffer for every
     /// anchor configuration but allocates a full-screen Vulkan swapchain

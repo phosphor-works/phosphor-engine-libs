@@ -140,6 +140,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: the passive overlay shell of each screen releases its swapchain when it unmaps. Before,
+  each hidden shell kept its screen-sized color and depth-stencil buffers in GPU memory for as long as the host ran.
+  The shell now sets `SurfaceConfig::releaseSwapchainOnHide`.
 - `phosphor-engine-runtime`: the rules of a virtual desktop or an activity that is absent now stay in the rule store,
   and apply again when it is back. Before, a start with fewer desktops (a new session, another machine, a nested
   session) or a missing activity deleted their layouts, modes and disable rules from the rules file. A renumber of the

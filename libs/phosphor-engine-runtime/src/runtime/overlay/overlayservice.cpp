@@ -443,8 +443,8 @@ PhosphorLayer::Surface* OverlayService::createWarmedOsdSurface(const PhosphorLay
     // Cost is real but bearable: a fullscreen swapchain runs ~25 MB at 4K
     // on the NVIDIA proprietary stack, vs ~tens of KB for the content-
     // sized warm-up. That is paid only while the shell is mapped, once per
-    // effective screen with a slot up: an unmapped shell releases its
-    // swapchain through releaseSwapchainOnHide (see below). Damage tracking keeps the per-frame cost low while mapped:
+    // effective screen, and the swapchain stays while the shell is unmapped
+    // (see below). Damage tracking keeps the per-frame cost low while mapped:
     // a fullscreen surface with a small centred card only repaints the card
     // region.
     QRect screenGeom;
@@ -483,17 +483,22 @@ PhosphorLayer::Surface* OverlayService::createWarmedOsdSurface(const PhosphorLay
     // the leg's terminal frame is never presented, which only shows for a
     // shader leg that ends away from transparent.
     //
-    // The unmap itself blocks the GUI thread briefly: Qt's threaded render
-    // loop waits for the render thread to acknowledge the hide before
+    // With the threaded render loop, the unmap blocks the GUI thread briefly:
+    // the loop waits for the render thread to acknowledge the hide before
     // QWindow::hide() returns.
     //
-    // The unmap also releases the swapchain (releaseSwapchainOnHide). Qt
-    // keeps the wl_surface and the swapchain of a hidden window. A shell that
-    // only unmapped thus held its screen-sized color and depth-stencil
-    // buffers while idle, on every output, for the whole life of the host.
+    // The unmap keeps the swapchain: Qt keeps the wl_surface and the
+    // swapchain of a hidden window. releaseSwapchainOnHide would free them,
+    // but it destroys the swapchain on each hide, and Qt's Vulkan backend
+    // (6.12) does not free the command buffers of a destroyed swapchain
+    // (QTBUG-153065). They stay in the device's command pools for the life of
+    // the device, so every show and hide leaked GPU memory for each shell.
+    // The host saves the per-screen device memory with a shared graphics
+    // device instead (RenderBackend::shareGraphicsDevice). The release on
+    // hide can come back once the minimum Qt version has the fix.
     //
     // What an unmap costs on the next show:
-    //   - a new layer surface and swapchain. The slot's transition clock
+    //   - a new layer surface. The slot's transition clock
     //     starts at beginShow, before that surface's first buffer lands
     //     (measured at a median of 8 ms), so the first frame or so of a show
     //     after an unmap is never presented.
@@ -536,7 +541,6 @@ PhosphorLayer::Surface* OverlayService::createWarmedOsdSurface(const PhosphorLay
                                         .anchorsOverride = anchorsOverride,
                                         .marginsOverride = marginsOverride,
                                         .animateRoot = false,
-                                        .releaseSwapchainOnHide = true,
                                         .initialSize = initialSize});
     if (!surface) {
         return nullptr;

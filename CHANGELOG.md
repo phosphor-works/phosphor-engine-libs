@@ -160,6 +160,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: the overlay shell no longer destroys its swapchain when it unmaps. Qt 6.12 does not free
+  the command buffers of a destroyed Vulkan swapchain
+  ([QTBUG-153065](https://qt-project.atlassian.net/browse/QTBUG-153065)), so each overlay show and hide leaked GPU
+  memory for each screen. A host saves the per-screen device memory with `RenderBackend::shareGraphicsDevice` instead.
+  The release on hide can come back once the minimum Qt version has the fix.
 - phosphor-engine-runtime: `LayoutService::getLayoutForScreenDesktop()`, `getModeForScreenDesktop()`,
   `getSnappingLayoutForScreenDesktop()` and `getTilingAlgorithmForScreenDesktop()` resolve under the current activity.
   They used the empty activity, so they missed an assignment or a session-only layout switch on the current activity.

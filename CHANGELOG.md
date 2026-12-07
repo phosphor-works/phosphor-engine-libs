@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Added
 
+- `phosphor-engine-runtime`: `ISurfacePresentationHost::RenderBackend::shareGraphicsDevice`. A host that runs the basic
+  render loop sets it, and every overlay window then renders through one graphics device
+  (`SurfaceManagerConfig::shareGraphicsDevice`) in place of one device for each screen.
 - phosphor-zones: `LayoutRegistry::assignmentWriteSeed()`, the entry a read-modify-write of one tuple starts from,
   so that it keeps the session entry inside a layout switch. `setAssignmentEntryDirect()` follows the session-only
   setting inside a `LayoutSwitchScope`. An outside edit of an assignment rule (the rules editor, a reload of the rule

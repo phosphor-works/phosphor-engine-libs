@@ -178,13 +178,6 @@ public:
     QSize windowMinimumSize(const QString& windowId) const override;
     void onWindowResized(const QString& rawWindowId, const QRect& oldFrame, const QRect& newFrame,
                          const QString& screenId) override;
-    /// The tile rect that onWindowResized followed by the relayout gives the window, for a resize from
-    /// @p startFrame released at @p liveFrame. Answered only when the strip centers the column again on an
-    /// axis that the user dragged one edge of (settleUserResize), because only then does the release move an
-    /// edge the user did not drag. Simulated on a copy of the strip with the same settled size and the same
-    /// floor drops as the commit, so the preview and the commit cannot disagree.
-    QRect userResizePreviewRect(const QString& rawWindowId, const QRect& startFrame,
-                                const QRect& liveFrame) const override;
 
     // ═══════════════════════════════════════════════════════════════════════
     // Float management
@@ -2475,30 +2468,6 @@ private:
     /// resolves that window's column and tile the way it would without them. Every other window's floors still
     /// read, since a sibling's floor holds the column too.
     static ScrollLayoutParams withoutCommittedFloorOf(const ScrollLayoutParams& params, const QString& windowId);
-    /// What a user's interactive resize of one window settles: the size the strip takes, the axes it changed,
-    /// whether the relayout centers the column again on each axis (then the extent on it moves by twice a
-    /// one-edge drag), and the windows whose committed floors the resize drops on each axis.
-    struct UserResizeSettle
-    {
-        QSize size;
-        bool mainChanged = false;
-        bool crossChanged = false;
-        bool mainCentred = false;
-        bool crossCentred = false;
-        /// A leading-edge drag under a view that centers nothing: the commit moves the view anchor back by
-        /// what the column grew, so the trailing edge stays.
-        bool keepTrailingEdge = false;
-        QStringList mainSettled;
-        QStringList crossSettled;
-    };
-    /// The one computation of what a resize of @p windowId from @p gestureStart to @p newFrame settles, for
-    /// onWindowResized and userResizePreviewRect. Reads @p strip and @p params only.
-    UserResizeSettle settleUserResize(const ScrollStrip& strip, const QString& windowId, const QRect& gestureStart,
-                                      const QRect& newFrame, const ScrollLayoutParams& params) const;
-    /// @p params with the committed floors that @p settle drops masked out: along the strip for its
-    /// mainSettled windows when the main extent changed, and across it for its crossSettled windows when the
-    /// cross extent changed. The floors the commit drops, for a probe that must not drop them.
-    static ScrollLayoutParams withoutUserResizeFloors(const ScrollLayoutParams& params, const UserResizeSettle& settle);
     /// Whether @p windowId's column in @p state can never offer the window what it holds it to: a declared
     /// minimum past the work area on either axis (whatever respectMinimumSize says, the open-time policy), a
     /// committed floor that with its column's tab reservation passes the work area's main extent, or a

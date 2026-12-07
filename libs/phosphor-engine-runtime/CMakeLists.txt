@@ -197,6 +197,7 @@ set(phosphorengineruntime_public_HDRS
     include/PhosphorEngineRuntime/IWorkspaceHost.h
     include/PhosphorEngineRuntime/Interfaces.h
     include/PhosphorEngineRuntime/LayoutBundleBuilder.h
+    include/PhosphorEngineRuntime/LayoutPickerToggle.h
     include/PhosphorEngineRuntime/LayoutPreviewSerialize.h
     include/PhosphorEngineRuntime/LayoutService.h
     include/PhosphorEngineRuntime/Logging.h

@@ -154,6 +154,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- phosphor-engine-runtime: the layout picker shortcut toggles the picker. A press while the picker is visible hides it,
+  as the cheatsheet shortcut does (`closeLayoutPickerOnPress`, `LayoutPickerToggle.h`). Before, the handler always
+  called `showLayoutPicker`, which keeps a visible picker open, so the picker stayed open on the second press.
+  ([workspace#181](https://github.com/phosphor-works/workspace/issues/181))
 - phosphor-scroll-engine: a mouse resize of a column that the strip centers (the focused column under
   `CenterFocusedColumn::Always`, a lone column under `alwaysCenterSingleColumn`, or a short column under
   `centerShortColumns`) keeps the width or height that the user released it at, bounded to the work area, and the

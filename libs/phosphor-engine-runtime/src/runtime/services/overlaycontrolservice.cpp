@@ -100,8 +100,14 @@ void OverlayControlService::highlightZone(const QString& zoneId)
         return;
     }
 
+    // The detector carries the highlight for its own listeners (the
+    // zoneHighlightChanged signal). The overlay draws the highlight from the
+    // slot state that only the overlay service writes, as the drag path does
+    // (dragzonespan.cpp). A rebuild of the zone lists stamps each zone from
+    // that slot state, so it cannot show a highlight set on the detector alone.
+    // The id is the zone's own, in the form the overlay's zone lists carry.
     m_zoneDetector->highlightZone(zone);
-    m_overlayService->updateGeometries();
+    m_overlayService->highlightZone(zone->id().toString());
 }
 
 void OverlayControlService::highlightZones(const QStringList& zoneIds)
@@ -122,28 +128,35 @@ void OverlayControlService::highlightZones(const QStringList& zoneIds)
     }
 
     QVector<PhosphorZones::Zone*> zones;
+    QStringList overlayIds;
     for (const auto& id : zoneIds) {
         auto uuidOpt = Utils::parseUuid(id);
         if (uuidOpt) {
             auto* zone = m_layoutRegistry->activeLayout()->zoneById(*uuidOpt);
             if (zone) {
                 zones.append(zone);
+                overlayIds.append(zone->id().toString());
             }
         }
     }
 
+    // Both stores, for the reason highlightZone gives.
     if (!zones.isEmpty()) {
         m_zoneDetector->highlightZones(zones);
-        m_overlayService->updateGeometries();
+        m_overlayService->highlightZones(overlayIds);
     }
 }
 
 void OverlayControlService::clearHighlight()
 {
-    if (!m_zoneDetector) {
-        return;
+    // Both stores, for the reason highlightZone gives: clearing the detector
+    // alone left the overlay highlight on screen.
+    if (m_zoneDetector) {
+        m_zoneDetector->clearHighlights();
     }
-    m_zoneDetector->clearHighlights();
+    if (m_overlayService) {
+        m_overlayService->clearHighlight();
+    }
 }
 
 // Window tracking and zone detection methods moved to separate adaptors

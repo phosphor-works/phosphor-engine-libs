@@ -154,6 +154,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 
 ### Fixed
 
+- `phosphor-engine-runtime`: `OverlayControlService::highlightZone()`, `highlightZones()` and `clearHighlight()`
+  change the overlay's highlight through `IOverlayService` as well as the zone detector's. They set the highlight on the
+  detector alone and rebuilt the zone lists, which take the highlight from the overlay's own state, so no zone lit
+  up ([workspace#182](https://github.com/phosphor-works/workspace/issues/182)).
 - phosphor-engine-runtime: the layout picker shortcut toggles the picker. A press while the picker is visible hides it,
   as the cheatsheet shortcut does (`closeLayoutPickerOnPress`, `LayoutPickerToggle.h`). Before, the handler always
   called `showLayoutPicker`, which keeps a visible picker open, so the picker stayed open on the second press.

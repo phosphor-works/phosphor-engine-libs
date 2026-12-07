@@ -259,6 +259,8 @@ public:
     Q_PROPERTY(QString defaultLayoutId READ defaultLayoutId WRITE setDefaultLayoutId NOTIFY defaultLayoutIdChanged)
     Q_PROPERTY(bool suppressDefaultLayoutAssignment READ suppressDefaultLayoutAssignment WRITE
                    setSuppressDefaultLayoutAssignment NOTIFY suppressDefaultLayoutAssignmentChanged)
+    Q_PROPERTY(bool sessionOnlyLayoutSwitches READ sessionOnlyLayoutSwitches WRITE setSessionOnlyLayoutSwitches NOTIFY
+                   sessionOnlyLayoutSwitchesChanged)
 
     // Layout filtering
     Q_PROPERTY(bool filterLayoutsByAspectRatio READ filterLayoutsByAspectRatio WRITE setFilterLayoutsByAspectRatio
@@ -1223,6 +1225,8 @@ public:
     void setDefaultLayoutId(const QString& layoutId) override;
     bool suppressDefaultLayoutAssignment() const override;
     void setSuppressDefaultLayoutAssignment(bool suppress) override;
+    bool sessionOnlyLayoutSwitches() const override;
+    void setSessionOnlyLayoutSwitches(bool sessionOnly) override;
 
     bool filterLayoutsByAspectRatio() const override;
     void setFilterLayoutsByAspectRatio(bool filter) override;

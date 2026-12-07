@@ -841,6 +841,7 @@ Q_SIGNALS:
     void snapAssistGraceMsChanged();
     void defaultLayoutIdChanged();
     void suppressDefaultLayoutAssignmentChanged();
+    void sessionOnlyLayoutSwitchesChanged();
     void filterLayoutsByAspectRatioChanged();
     // excludedApplications / excludedWindowClasses signals retired in v4
     // — see settings_interfaces.h for the rationale (lists folded into

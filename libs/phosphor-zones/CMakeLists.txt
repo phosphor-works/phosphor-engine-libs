@@ -155,6 +155,7 @@ set(phosphorzones_SRCS
     src/layoutregistry_rulehelpers.cpp
     src/layoutregistry_overrides.cpp
     src/layoutregistry_persistence.cpp
+    src/layoutregistry_session.cpp
     src/geometryutils.cpp
     src/layoutfactory.cpp
     src/layoutworker.cpp

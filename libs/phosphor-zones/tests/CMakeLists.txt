@@ -35,3 +35,4 @@ function(phosphorzones_add_test _name)
 endfunction()
 
 phosphorzones_add_test(test_scrollingtemplatestore_location test_scrollingtemplatestore_location.cpp)
+phosphorzones_add_test(test_layoutregistry_session test_layoutregistry_session.cpp)

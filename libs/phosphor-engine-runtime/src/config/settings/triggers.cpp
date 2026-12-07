@@ -164,6 +164,9 @@ P_STORE_GET(bool, suppressDefaultLayoutAssignment, snappingBehaviorWindowHandlin
             suppressDefaultLayoutAssignmentKey, bool)
 P_STORE_SET_BOOL(setSuppressDefaultLayoutAssignment, snappingBehaviorWindowHandlingGroup,
                  suppressDefaultLayoutAssignmentKey, suppressDefaultLayoutAssignmentChanged)
+P_STORE_GET(bool, sessionOnlyLayoutSwitches, snappingBehaviorWindowHandlingGroup, sessionOnlyLayoutSwitchesKey, bool)
+P_STORE_SET_BOOL(setSessionOnlyLayoutSwitches, snappingBehaviorWindowHandlingGroup, sessionOnlyLayoutSwitchesKey,
+                 sessionOnlyLayoutSwitchesChanged)
 
 QString Settings::defaultLayoutId() const
 {

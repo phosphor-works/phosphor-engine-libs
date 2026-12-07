@@ -284,6 +284,13 @@ public:
     {
         return false;
     }
+    // Off by default: a layout switch from a shortcut or the layout picker is
+    // saved as an assignment. When on, such a switch applies until the daemon
+    // stops, and the saved assignments do not change.
+    static bool sessionOnlyLayoutSwitches()
+    {
+        return false;
+    }
     static bool filterLayoutsByAspectRatio()
     {
         return true;

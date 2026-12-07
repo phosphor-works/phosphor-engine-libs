@@ -583,6 +583,13 @@ public:
     /// Off by default (every context gets the default, today's behavior).
     virtual bool suppressDefaultLayoutAssignment() const = 0;
     virtual void setSuppressDefaultLayoutAssignment(bool suppress) = 0;
+
+    /// When true, a layout switch from a shortcut or the layout picker applies
+    /// for the current session only: it is not saved as an assignment, and the
+    /// next session starts from the saved assignments. Mode-neutral. Off by
+    /// default (each switch is saved).
+    virtual bool sessionOnlyLayoutSwitches() const = 0;
+    virtual void setSessionOnlyLayoutSwitches(bool sessionOnly) = 0;
 };
 
 /**

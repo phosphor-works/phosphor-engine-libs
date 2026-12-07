@@ -19,6 +19,7 @@
 
 #include <QHash>
 #include <QPair>
+#include <QSet>
 #include <QSize>
 #include <QString>
 #include <QUuid>
@@ -436,6 +437,72 @@ public:
     /// test, exposed so other engines can gate cross-engine coordination on the
     /// global snap toggle. When unset, returns false (no provider ⇒ not preferred).
     bool snappingPreferred() const;
+
+    // ─── Session-only layout switches ─────────────────────────────────────
+    //
+    // A layout switch is an assignment write made while a LayoutSwitchScope
+    // is alive: the next and previous cycle, a quick slot, the layout picker.
+    // applyQuickLayout and the cycle open the scope themselves. Any other
+    // caller that switches a layout on the user's behalf opens one around its
+    // write. When the provider below returns true, a layout switch goes to an
+    // in-memory session layer and not to the rule store. Nothing of that
+    // layer is written to disk, so it is gone when the process ends.
+    //
+    // Resolution reads the session layer BEFORE the rule cascade. For a
+    // context (screen, desktop, activity), the most specific session entry
+    // wins: the exact tuple, then the desktop with any activity, then the
+    // activity on any desktop, then the screen alone. Its engine mode always
+    // applies, and each of its non-empty layout fields replaces the rule
+    // result for that field. This is the same result a saved rule at the top
+    // priority gives.
+    //
+    // A saved write (upsertAssignmentRule or removeAssignmentRule, which
+    // every saved assignment write goes through) drops each session entry on
+    // the same screen whose key covers the written tuple, so a saved
+    // assignment is never hidden by a session switch made before it. The
+    // exact-context readers (hasExplicitAssignment, exactContextEntry) read
+    // only the saved rules: they describe what is stored.
+
+    /// Inject a callback that returns true when a layout switch must apply
+    /// for the current session only. When unset or false, a layout switch
+    /// is saved like any other assignment. Read on every write, with no
+    /// caching. Same threading contract as the other providers.
+    void setSessionOnlyLayoutSwitchProvider(std::function<bool()> provider);
+
+    /// Marks the assignment writes made while it is alive as layout switches
+    /// (see the section comment above). Scopes nest. The registry must
+    /// outlive the scope.
+    class LayoutSwitchScope
+    {
+    public:
+        explicit LayoutSwitchScope(LayoutRegistry* registry)
+            : m_registry(registry)
+        {
+            if (m_registry) {
+                ++m_registry->m_layoutSwitchDepth;
+            }
+        }
+        ~LayoutSwitchScope()
+        {
+            if (m_registry) {
+                --m_registry->m_layoutSwitchDepth;
+            }
+        }
+        LayoutSwitchScope(const LayoutSwitchScope&) = delete;
+        LayoutSwitchScope& operator=(const LayoutSwitchScope&) = delete;
+
+    private:
+        LayoutRegistry* m_registry;
+    };
+
+    /// True when the session layer holds an entry for exactly this tuple.
+    bool hasSessionAssignment(const QString& screenId, int virtualDesktop, const QString& activity) const;
+
+    /// The number of entries in the session layer.
+    [[nodiscard]] int sessionAssignmentCount() const
+    {
+        return static_cast<int>(m_sessionAssignments.size());
+    }
 
     // ─── Assignments (per-context routing) ────────────────────────────────
 
@@ -1401,6 +1468,43 @@ private:
     bool upsertAssignmentRule(const QString& screenId, int virtualDesktop, const QString& activity,
                               const AssignmentEntry& entry);
 
+    // ─── Session layer (layoutregistry_session.cpp) ───────────────────────
+
+    /// True inside a LayoutSwitchScope when the session-only provider
+    /// returns true: the assignment writes then go to the session layer.
+    bool sessionLayoutSwitchActive() const;
+    /// The entry an assignment write starts from, so that the fields it
+    /// does not name survive: the session entry for exactly this tuple when
+    /// the write goes to the session layer and one exists, else the saved
+    /// exact-context rule, else an empty entry.
+    AssignmentEntry seedEntryForWrite(const QString& screenId, int virtualDesktop, const QString& activity) const;
+    /// Write @p entry to the session layer or to the rule store, as
+    /// sessionLayoutSwitchActive() selects. Returns what upsertAssignmentRule
+    /// returns for a saved write, and true for a session write.
+    bool writeAssignment(const QString& screenId, int virtualDesktop, const QString& activity,
+                         const AssignmentEntry& entry);
+    /// Remove the assignment of exactly this tuple from the layer that
+    /// writeAssignment would write. Returns true when something was removed.
+    bool eraseAssignment(const QString& screenId, int virtualDesktop, const QString& activity);
+    /// The most specific session entry that covers the context, or nullptr.
+    const AssignmentEntry* sessionAssignmentFor(const QString& screenId, int virtualDesktop,
+                                                const QString& activity) const;
+    /// Apply the session entry that covers the context to @p rules, the
+    /// result of the rule cascade. Returns @p rules unchanged when no session
+    /// entry covers the context.
+    std::optional<AssignmentEntry> applySessionAssignment(const QString& screenId, int virtualDesktop,
+                                                          const QString& activity, const ScreenShape& shape,
+                                                          std::optional<AssignmentEntry> rules) const;
+    /// Drop each session entry on @p screenId whose key covers the tuple.
+    void dropSessionAssignmentsCovering(const QString& screenId, int virtualDesktop, const QString& activity);
+    /// Drop each session entry that names @p layoutId as its snapping layout
+    /// or scrolling template. Returns the (screen, desktop) pairs dropped.
+    QSet<QPair<QString, int>> dropSessionAssignmentsNaming(const QString& layoutId);
+    /// Set the mode of each session entry that @p shouldFlip selects to
+    /// @p target. Returns the (screen, desktop) pairs changed.
+    QSet<QPair<QString, int>> flipSessionAssignmentModes(AssignmentEntry::Mode target,
+                                                         const std::function<bool(const AssignmentEntry&)>& shouldFlip);
+
     /// Remove the exact-shape context assignment rule for a tuple, if any.
     /// Returns true if a rule was removed.
     bool removeAssignmentRule(const QString& screenId, int virtualDesktop, const QString& activity);
@@ -1631,6 +1735,13 @@ private:
     /// a context with no explicit assignment gets no active layout until the
     /// user assigns one. See @ref setDefaultAssignmentSuppressedProvider.
     std::function<bool()> m_defaultAssignmentSuppressedProvider;
+    /// See setSessionOnlyLayoutSwitchProvider. Empty = every switch is saved.
+    std::function<bool()> m_sessionOnlyLayoutSwitchProvider;
+    /// The number of LayoutSwitchScope objects alive.
+    int m_layoutSwitchDepth = 0;
+    /// The session layer: the layout switches of this process that were not
+    /// saved, keyed by their exact (screen, desktop, activity) tuple.
+    QHash<CombinedAssignmentKey, AssignmentEntry> m_sessionAssignments;
     /// Borrowed unified rule store — the single assignment authority. The
     /// caller owns the store and must outlive the registry; always non-null
     /// (the ctor asserts it).

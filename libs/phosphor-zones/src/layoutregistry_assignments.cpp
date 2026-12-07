@@ -93,6 +93,11 @@ auto resolveWithScreenFallback(const QString& screenId, TryFn&& tryOne) -> declt
 bool LayoutRegistry::upsertAssignmentRule(const QString& screenId, int virtualDesktop, const QString& activity,
                                           const AssignmentEntry& entry)
 {
+    // A saved assignment replaces the session switches that would hide it.
+    // Done before the no-op guard below: an identical re-save must still
+    // bring the saved assignment back into force.
+    dropSessionAssignmentsCovering(screenId, virtualDesktop, activity);
+
     // Pass the entry's mode through `modeToWireString` so a future Mode
     // (e.g. Scrolling) round-trips without collapsing to Snapping/Autotile.
     // The earlier `bool autotile` shape silently produced "snapping" for any
@@ -197,9 +202,16 @@ bool LayoutRegistry::upsertAssignmentRule(const QString& screenId, int virtualDe
 
 bool LayoutRegistry::removeAssignmentRule(const QString& screenId, int virtualDesktop, const QString& activity)
 {
+    // Clearing a saved assignment clears the session switches that cover it
+    // too, so the context shows the result of the clear. The count is part
+    // of the result: a clear that removed only a session switch still
+    // changed what the context resolves to.
+    const qsizetype sessionBefore = m_sessionAssignments.size();
+    dropSessionAssignmentsCovering(screenId, virtualDesktop, activity);
+    const bool sessionDropped = m_sessionAssignments.size() != sessionBefore;
     const PWR::Rule* rule = findExactContextRule(screenId, virtualDesktop, activity);
     if (rule == nullptr) {
-        return false;
+        return sessionDropped;
     }
     // Symmetric with the rebuild paths' merge. findExactContextRule claims
     // MIXED rules (a context assignment the user also hung a SetOpacity or
@@ -498,6 +510,13 @@ bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
         }
     }
 
+    // The session switches can name the id too. Each one that does is
+    // dropped, and its context goes back to its saved assignment.
+    const QSet<QPair<QString, int>> sessionAffected = dropSessionAssignmentsNaming(layoutId);
+    for (const auto& [sid, desk] : sessionAffected) {
+        Q_EMIT layoutAssigned(sid, desk, nullptr);
+    }
+
     // Quick slots carry the same ids, so the scrub is not complete until they
     // are swept too — a slot still holding a deleted id would resurrect it on
     // the next shortcut press. Every mode's array is swept by id: the manual
@@ -527,7 +546,7 @@ bool LayoutRegistry::purgeLayoutIdFromAssignments(const QString& layoutId)
         // refresh is harmless. So the registry stays signal-free.
     }
 
-    return changed || slotRemoved;
+    return changed || slotRemoved || !sessionAffected.isEmpty();
 }
 
 // ── Mutators ────────────────────────────────────────────────────────────────
@@ -541,10 +560,7 @@ void LayoutRegistry::assignLayout(const QString& screenId, int virtualDesktop, c
         // lookup reads the stored rule's actions directly: a wider cascade
         // entry must NOT bleed its tilingAlgorithm into this narrower rule,
         // so only the rule pinning exactly this tuple seeds the entry.
-        AssignmentEntry entry;
-        if (const PWR::Rule* existing = findExactContextRule(screenId, virtualDesktop, activity)) {
-            entry = entryFromRuleMatchActions(*existing);
-        }
+        AssignmentEntry entry = seedEntryForWrite(screenId, virtualDesktop, activity);
         entry.mode = AssignmentEntry::Snapping;
         entry.snappingLayout = layout->id().toString();
         // The return value is deliberately IGNORED. upsertAssignmentRule
@@ -556,7 +572,7 @@ void LayoutRegistry::assignLayout(const QString& screenId, int virtualDesktop, c
         // issues precisely to force a re-derive must still fan out. This is
         // the shape that previously broke the scrolling→snapping restore
         // when a "duplicate" pass was suppressed.
-        upsertAssignmentRule(screenId, virtualDesktop, activity, entry);
+        writeAssignment(screenId, virtualDesktop, activity, entry);
         qCDebug(lcZonesLib) << "assignLayout: screen=" << screenId << "desktop=" << virtualDesktop
                             << "activity=" << (activity.isEmpty() ? QStringLiteral("(all)") : activity)
                             << "layout=" << layout->name();
@@ -565,7 +581,7 @@ void LayoutRegistry::assignLayout(const QString& screenId, int virtualDesktop, c
         // removeAssignmentRule deletes the rule outright only when nothing
         // else survives on it — a rule carrying other actions keeps them.
         // Skip the signal when there was nothing to remove.
-        if (!removeAssignmentRule(screenId, virtualDesktop, activity)) {
+        if (!eraseAssignment(screenId, virtualDesktop, activity)) {
             return;
         }
         qCDebug(lcZonesLib) << "assignLayout: removed screen=" << screenId << "desktop=" << virtualDesktop
@@ -614,15 +630,12 @@ void LayoutRegistry::assignLayoutById(const QString& screenId, int virtualDeskto
         // once, but it also makes every activity-scoped write copy the
         // broader entry's values rather than leave them where they are, which
         // is a different memory model and wants its own decision.
-        AssignmentEntry existing;
-        if (const PWR::Rule* rule = findExactContextRule(screenId, virtualDesktop, activity)) {
-            existing = entryFromRuleMatchActions(*rule);
-        }
+        const AssignmentEntry existing = seedEntryForWrite(screenId, virtualDesktop, activity);
         const AssignmentEntry entry = AssignmentEntry::fromLayoutId(layoutId, existing);
         // Emit unconditionally — see assignLayout: the write suppression is
         // real, but layoutAssigned drives the engine-screen re-derive and an
         // idempotent D-Bus assign must still reach it.
-        upsertAssignmentRule(screenId, virtualDesktop, activity, entry);
+        writeAssignment(screenId, virtualDesktop, activity, entry);
         Q_EMIT layoutAssigned(screenId, virtualDesktop, nullptr);
     } else {
         // Deliberate asymmetry with assignScrollingTemplate's unresolvable-id
@@ -649,10 +662,7 @@ void LayoutRegistry::assignScrollingTemplate(const QString& screenId, int virtua
     // the picker IS choosing scrolling semantics for the context, and a
     // template on a non-scrolling entry would be dead data the cascade never
     // reads.
-    AssignmentEntry entry;
-    if (const PWR::Rule* rule = findExactContextRule(screenId, virtualDesktop, activity)) {
-        entry = entryFromRuleMatchActions(*rule);
-    }
+    AssignmentEntry entry = seedEntryForWrite(screenId, virtualDesktop, activity);
     entry.mode = AssignmentEntry::Scrolling;
     // Three arguments, three stored values: the reserved word stores itself,
     // an empty argument clears the slot so the context inherits the configured
@@ -699,7 +709,7 @@ void LayoutRegistry::assignScrollingTemplate(const QString& screenId, int virtua
             entry.scrollingTemplateLayout = parsed.toString();
         }
     }
-    upsertAssignmentRule(screenId, virtualDesktop, activity, entry);
+    writeAssignment(screenId, virtualDesktop, activity, entry);
     // Emit unconditionally — see assignLayout: the write suppression is real,
     // but layoutAssigned drives the engine-screen re-derive (which pushes the
     // template vocabulary), and an idempotent re-apply must still reach it.
@@ -923,6 +933,11 @@ bool LayoutRegistry::hasExplicitSnappingModePin(const QString& sid, int virtualD
 {
     if (entry.mode != AssignmentEntry::Snapping) {
         return false;
+    }
+    // A session switch always states its mode, so a Snapping one is a mode
+    // pin in the same way as a saved rule with a SetEngineMode action.
+    if (const AssignmentEntry* session = sessionAssignmentFor(sid, virtualDesktop, activity)) {
+        return session->mode == AssignmentEntry::Snapping;
     }
     const PWR::Rule* exact = findExactContextRule(sid, virtualDesktop, activity);
     // `enabled` is belt-and-braces: the evaluator already skips disabled

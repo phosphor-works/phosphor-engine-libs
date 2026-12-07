@@ -1,0 +1,271 @@
+// SPDX-FileCopyrightText: 2026 Phosphor Works Team
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+// The session layer of LayoutRegistry: a layout switch made while the
+// session-only provider is on applies at once, is never written to the rule
+// store, and gives way to a saved assignment.
+
+#include <PhosphorZones/AssignmentEntry.h>
+#include <PhosphorZones/Layout.h>
+#include <PhosphorZones/LayoutRegistry.h>
+#include <PhosphorZones/Zone.h>
+
+#include <PhosphorRules/RuleStore.h>
+
+#include <QDir>
+#include <QRectF>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QUuid>
+
+#include <memory>
+
+using PhosphorZones::AssignmentEntry;
+using PhosphorZones::Layout;
+using PhosphorZones::LayoutRegistry;
+
+namespace {
+
+const QString Screen = QStringLiteral("screen-a");
+const QString Activity = QStringLiteral("activity-a");
+constexpr int Desktop = 1;
+
+} // namespace
+
+class TestLayoutRegistrySession : public QObject
+{
+    Q_OBJECT
+
+private:
+    std::unique_ptr<QTemporaryDir> m_dir;
+    std::unique_ptr<PhosphorRules::RuleStore> m_store;
+    std::unique_ptr<LayoutRegistry> m_registry;
+    Layout* m_first = nullptr;
+    Layout* m_second = nullptr;
+    bool m_sessionOnly = true;
+
+    QString rulesPath() const
+    {
+        return m_dir->path() + QStringLiteral("/rules.json");
+    }
+
+    Layout* addLayout(const QString& name)
+    {
+        auto* layout = new Layout(name);
+        auto* zone = new PhosphorZones::Zone();
+        zone->setRelativeGeometry(QRectF(0, 0, 1, 1));
+        layout->addZone(zone);
+        m_registry->addLayout(layout);
+        return layout;
+    }
+
+    /// What a fresh process reads back from the rule file: the saved
+    /// assignment of the context, with no session layer.
+    QString savedLayoutAfterRestart(const QString& activity = QString()) const
+    {
+        PhosphorRules::RuleStore store(rulesPath());
+        LayoutRegistry registry(&store, QStringLiteral("phosphor-zones-test/layouts"));
+        return registry.exactContextEntry(Screen, Desktop, activity).snappingLayout;
+    }
+
+    static QString idOf(const Layout* layout)
+    {
+        return layout->id().toString();
+    }
+
+private Q_SLOTS:
+    void init()
+    {
+        m_dir = std::make_unique<QTemporaryDir>();
+        QVERIFY(m_dir->isValid());
+        m_store = std::make_unique<PhosphorRules::RuleStore>(rulesPath());
+        m_registry = std::make_unique<LayoutRegistry>(m_store.get(), QStringLiteral("phosphor-zones-test/layouts"));
+        const QString layoutDir = m_dir->path() + QStringLiteral("/layouts");
+        QVERIFY(QDir().mkpath(layoutDir));
+        m_registry->setLayoutDirectory(layoutDir);
+        m_registry->setCurrentVirtualDesktop(Desktop);
+        m_sessionOnly = true;
+        m_registry->setSessionOnlyLayoutSwitchProvider([this]() {
+            return m_sessionOnly;
+        });
+        m_first = addLayout(QStringLiteral("First"));
+        m_second = addLayout(QStringLiteral("Second"));
+        // The saved assignment, made outside a layout switch.
+        m_registry->assignLayout(Screen, Desktop, QString(), m_first);
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+    }
+
+    void cleanup()
+    {
+        m_registry.reset();
+        m_store.reset();
+        m_dir.reset();
+    }
+
+    void sessionCycle_appliesWithoutSaving()
+    {
+        QSignalSpy assigned(m_registry.get(), &LayoutRegistry::layoutAssigned);
+        m_registry->cycleToNextLayout(Screen);
+
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+        QCOMPARE(m_registry->assignmentIdForScreen(Screen, Desktop, QString()), idOf(m_second));
+        QVERIFY(!assigned.isEmpty());
+        QVERIFY(m_registry->hasSessionAssignment(Screen, Desktop, QString()));
+        // The saved assignment does not change, in memory or on disk.
+        QCOMPARE(m_registry->exactContextEntry(Screen, Desktop, QString()).snappingLayout, idOf(m_first));
+        QCOMPARE(savedLayoutAfterRestart(), idOf(m_first));
+    }
+
+    void rememberCycle_saves()
+    {
+        m_sessionOnly = false;
+        m_registry->cycleToNextLayout(Screen);
+
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QCOMPARE(savedLayoutAfterRestart(), idOf(m_second));
+    }
+
+    void sessionQuickSlot_appliesWithoutSaving()
+    {
+        m_registry->setQuickLayoutSlot(AssignmentEntry::Snapping, 2, idOf(m_second));
+        m_registry->applyQuickLayout(AssignmentEntry::Snapping, 2, Screen);
+
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+        QCOMPARE(savedLayoutAfterRestart(), idOf(m_first));
+    }
+
+    void writeOutsideScope_isSaved()
+    {
+        // The settings app writes outside a layout switch: always saved.
+        m_registry->assignLayoutById(Screen, Desktop, QString(), idOf(m_second));
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QCOMPARE(savedLayoutAfterRestart(), idOf(m_second));
+    }
+
+    void callerScope_routesToSession()
+    {
+        {
+            const LayoutRegistry::LayoutSwitchScope layoutSwitch(m_registry.get());
+            m_registry->assignLayoutById(Screen, Desktop, Activity, idOf(m_second));
+        }
+        QVERIFY(m_registry->hasSessionAssignment(Screen, Desktop, Activity));
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, Activity), m_second);
+        // Another activity keeps the saved assignment.
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QStringLiteral("activity-b")), m_first);
+        QVERIFY(!m_registry->hasExplicitAssignment(Screen, Desktop, Activity));
+
+        // After the scope, a write is saved again.
+        m_registry->assignLayoutById(Screen, Desktop, QString(), idOf(m_first));
+        QCOMPARE(savedLayoutAfterRestart(), idOf(m_first));
+    }
+
+    void savedWrite_replacesCoveringSessionSwitch()
+    {
+        m_registry->cycleToNextLayout(Screen);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_second);
+
+        // An identical re-save of the stored assignment still brings it back.
+        AssignmentEntry entry;
+        entry.mode = AssignmentEntry::Snapping;
+        entry.snappingLayout = idOf(m_first);
+        m_registry->setAssignmentEntryDirect(Screen, Desktop, QString(), entry);
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_first);
+    }
+
+    void savedWrite_narrowerTupleReplacesWiderSessionSwitch()
+    {
+        m_registry->cycleToNextLayout(Screen); // session entry at (screen, desktop, "")
+        AssignmentEntry entry;
+        entry.mode = AssignmentEntry::Snapping;
+        entry.snappingLayout = idOf(m_first);
+        m_registry->setAssignmentEntryDirect(Screen, Desktop, Activity, entry);
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, Activity), m_first);
+    }
+
+    void savedClear_dropsSessionSwitch()
+    {
+        m_registry->cycleToNextLayout(Screen);
+        m_registry->clearAssignment(Screen, Desktop, QString());
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QVERIFY(!m_registry->hasExplicitAssignment(Screen, Desktop, QString()));
+    }
+
+    void sessionSwitch_keepsSavedActivityAssignment()
+    {
+        // The quick-slot path writes the desktop with any activity and, in
+        // Remember mode, deletes the saved rule of the current activity. A
+        // session switch must leave that saved rule alone and still win.
+        m_registry->assignLayout(Screen, Desktop, Activity, m_first);
+        m_registry->setCurrentActivity(Activity);
+        m_registry->setQuickLayoutSlot(AssignmentEntry::Snapping, 2, idOf(m_second));
+        m_registry->applyQuickLayout(AssignmentEntry::Snapping, 2, Screen);
+
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, Activity), m_second);
+        QVERIFY(m_registry->hasExplicitAssignment(Screen, Desktop, Activity));
+        QCOMPARE(savedLayoutAfterRestart(Activity), idOf(m_first));
+    }
+
+    void sessionSwitch_storesNoActivityShadowOfItsOwn()
+    {
+        // A session switch on the current activity, then a quick slot that
+        // writes the wider tuple: the narrower session entry is removed so
+        // the newer switch is the one in force.
+        m_registry->setCurrentActivity(Activity);
+        {
+            const LayoutRegistry::LayoutSwitchScope layoutSwitch(m_registry.get());
+            m_registry->assignLayout(Screen, Desktop, Activity, m_second);
+        }
+        m_registry->setQuickLayoutSlot(AssignmentEntry::Snapping, 1, idOf(m_first));
+        m_registry->applyQuickLayout(AssignmentEntry::Snapping, 1, Screen);
+
+        QVERIFY(!m_registry->hasSessionAssignment(Screen, Desktop, Activity));
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, Activity), m_first);
+    }
+
+    void sessionTemplate_appliesWithoutSaving()
+    {
+        const QString templateId = QUuid::createUuid().toString();
+        {
+            const LayoutRegistry::LayoutSwitchScope layoutSwitch(m_registry.get());
+            m_registry->assignScrollingTemplate(Screen, Desktop, QString(), templateId);
+        }
+        QCOMPARE(m_registry->modeForScreen(Screen, Desktop, QString()), AssignmentEntry::Scrolling);
+        QCOMPARE(m_registry->scrollingTemplateLayoutForScreen(Screen, Desktop, QString()), templateId);
+        const AssignmentEntry saved = m_registry->exactContextEntry(Screen, Desktop, QString());
+        QCOMPARE(saved.mode, AssignmentEntry::Snapping);
+        QVERIFY(saved.scrollingTemplateLayout.isEmpty());
+    }
+
+    void deletedLayout_dropsSessionSwitch()
+    {
+        m_registry->cycleToNextLayout(Screen);
+        QVERIFY(m_registry->purgeLayoutIdFromAssignments(idOf(m_second)));
+
+        QCOMPARE(m_registry->sessionAssignmentCount(), 0);
+        QCOMPARE(m_registry->layoutForScreen(Screen, Desktop, QString()), m_first);
+    }
+
+    void autotileDisable_flipsSessionSwitch()
+    {
+        {
+            const LayoutRegistry::LayoutSwitchScope layoutSwitch(m_registry.get());
+            m_registry->assignLayoutById(Screen, Desktop, QString(), QStringLiteral("autotile:columns"));
+        }
+        QCOMPARE(m_registry->modeForScreen(Screen, Desktop, QString()), AssignmentEntry::Autotile);
+        m_registry->clearAutotileAssignments();
+        QCOMPARE(m_registry->modeForScreen(Screen, Desktop, QString()), AssignmentEntry::Snapping);
+        QCOMPARE(m_registry->restoreAutotileAssignments(), 0);
+        QCOMPARE(m_registry->modeForScreen(Screen, Desktop, QString()), AssignmentEntry::Autotile);
+    }
+};
+
+QTEST_GUILESS_MAIN(TestLayoutRegistrySession)
+#include "test_layoutregistry_session.moc"

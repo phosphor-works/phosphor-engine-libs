@@ -320,6 +320,10 @@ PhosphorZones::Layout* LayoutRegistry::defaultLayout() const
 // tests; keep its scrolling routing in step with the controller's.
 PhosphorZones::Layout* LayoutRegistry::cycleLayoutImpl(const QString& screenId, int direction)
 {
+    // A cycle is a layout switch: with the session-only provider on, its
+    // writes stay in the session layer.
+    const LayoutSwitchScope layoutSwitch(this);
+
     // No layout-list early-out here: the scrolling branch below cycles the
     // TEMPLATE store and must work with zero manual layouts loaded. The
     // layout walk guards itself (visible.isEmpty()).
@@ -768,6 +772,9 @@ PhosphorZones::Layout* LayoutRegistry::layoutForShortcut(AssignmentEntry::Mode m
 
 void LayoutRegistry::applyQuickLayout(AssignmentEntry::Mode mode, int number, const QString& screenId)
 {
+    // A quick slot is a layout switch, like the cycle.
+    const LayoutSwitchScope layoutSwitch(this);
+
     qCInfo(lcZonesLib) << "applyQuickLayout: mode=" << mode << "number=" << number << "screen=" << screenId;
 
     // Quick-slot shortcuts are explicit bindings. If the user cleared the
